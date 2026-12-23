@@ -21,7 +21,7 @@
       <div class="app-page-head">
         <div>
           <h1>Billing</h1>
-          <p>Your Kinlo subscription: $19.99 a month, renews automatically until you cancel.</p>
+          <p>Your Kinlo subscription: <span id="planPrice">$19.99</span> a month, renews automatically until you cancel.</p>
         </div>
       </div>
 
@@ -88,7 +88,9 @@
         el('note').textContent = '';
         el('pastDue').hidden = true;
 
-        fact('Plan', '$19.99 a month');
+        var price = S.price(me);
+        el('planPrice').textContent = price;
+        fact('Plan', price + ' a month');
         if (c.founding_number) fact('Founding creator', '#' + c.founding_number);
         if (st === 'trialing' && b.trial_ends_at) {
           var left = S.daysUntil(b.trial_ends_at);
@@ -112,12 +114,12 @@
           if (b.trial_ends_at) fact('Free until', S.date(b.trial_ends_at));
           else if (b.trial_days) fact('Free trial', b.trial_days + ' days');
           if (b.approval_expires_at) fact('Activate by', S.date(b.approval_expires_at));
-          el('note').textContent = 'You’re approved but not subscribed yet. $0 today if your free trial has more than 2 days left, then $19.99/month. Renews automatically until you cancel; cancel any time here.';
+          el('note').textContent = 'You’re approved but not subscribed yet. $0 today if your free trial has more than 2 days left, then ' + price + '/month. Renews automatically until you cancel; cancel any time here.';
         }
         if (st === 'canceled') {
           el('note').textContent = c.canceled_reason === 'approval_expired'
             ? 'Your approval expired before the profile was turned on. Apply again to be reviewed.'
-            : 'Your subscription ended. Subscribing again charges $19.99 today and renews automatically every month until you cancel.';
+            : 'Your subscription ended. Subscribing again charges ' + price + ' today and renews automatically every month until you cancel.';
         }
         if (st === 'hidden:payment') {
           fact('Payment', 'Failed. Update your card to show your profile again');

@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "body": {
+    "as": "client",
+    "inquiry": {
+      "id": "5b0c0000-0000-4000-8000-000000000001",
+      "status": "replied",
+      "created_at": "2026-11-20T14:03:11.52+00:00",
+      "first_reply_at": "2026-11-21T09:00:00+00:00",
+      "brief": {
+        "event_date": "2027-06-14",
+        "date_flexible": true,
+        "budget": "$500-$1,500",
+        "people_count": 40,
+        "phone": "555-0100"
+      }
+    },
+    "other": {
+      "id": "c1a2b3c4-0000-4000-8000-000000000001",
+      "name": "Maya Films",
+      "slug": "maya-films",
+      "avatar_path": null,
+      "avatar_src": null,
+      "category_slug": "film",
+      "city": "Austin",
+      "available": true
+    },
+    "can_reply": true,
+    "messages": [
+      {
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "sender": "me",
+        "body": "Hi! We are planning a small wedding in June near Austin and would love a short film of the day.",
+        "created_at": "2026-11-20T14:03:11.52+00:00"
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000002",
+        "sender": "them",
+        "body": "Yes, I am free that day. Could you tell me a bit more about the venue?",
+        "created_at": "2026-11-21T09:00:00+00:00"
+      }
+    ],
+    "has_more": true,
+    "next_before": "a1000000-0000-4000-8000-000000000001",
+    "review": {
+      "already_reviewed": false,
+      "status": null,
+      "eligible_from": "2026-12-29T14:03:11.52+00:00",
+      "can_review_now": false,
+      "reason": "too_early"
+    }
+  }
+}

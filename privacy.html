@@ -1,38 +1,267 @@
 <!DOCTYPE html>
+<!--
+  DRAFT — to be reviewed by a lawyer before launch.
+  Every statement below was checked against the backend code on 2026-12-23 (nexus-backend migrations 0001-0008,
+  src/lib/email.ts, src/lib/http.ts hashIp, src/app/api/account/route.ts, src/app/api/cron/[job]/route.ts,
+  cleanup_old_rows, purge_user_data) and the front end (no analytics or ad scripts; localStorage/sessionStorage keys
+  listed in "Cookies and storage"). If the code changes, update this page.
+  Owner placeholders are marked [LIKE THIS] with class "lg-ph".
+-->
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy · Kinlo</title>
-  <link rel="stylesheet" href="css/base.css?v=live27">
-  <link rel="stylesheet" href="css/nav.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .legal-wrap { max-width: 820px; margin: 120px auto 80px; padding: 0 24px; line-height: 1.7; }
-    .legal-wrap h1 { font-size: 2.5rem; margin-bottom: 8px; }
-    .legal-meta { color: #94A3B8; font-size: 0.9rem; margin-bottom: 40px; }
-    .legal-wrap h2 { font-size: 1.25rem; margin-top: 32px; color: #E2E8F0; }
-    .legal-wrap p { color: #CBD5E1; }
-    .legal-wrap a { color: #60A5FA; }
-  </style>
+  <meta name="description" content="What Kinlo collects and why, who processes it, how long we keep it, and how to delete your account. We do not sell or share personal information for ads.">
+  <link rel="canonical" href="https://usekinlo.com/privacy">
+  <meta property="og:site_name" content="Kinlo">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Privacy Policy · Kinlo">
+  <meta property="og:description" content="What Kinlo collects, why, who processes it, how long we keep it, and your choices.">
+  <meta property="og:url" content="https://usekinlo.com/privacy">
+  <meta property="og:image" content="https://usekinlo.com/assets/og/kinlo-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/assets/react-footer/marketplace-architecture.css?v=18">
+  <link rel="stylesheet" href="/css/explore.css?v=20">
+  <link rel="stylesheet" href="/css/legal.css?v=1">
 </head>
+
 <body>
-  <div class="legal-wrap">
-    <a href="/" style="text-decoration:none;font-size:0.9rem;">← Back to Kinlo</a>
-    <h1>Privacy Policy &amp; Security</h1>
-    <p class="legal-meta">Effective Date: December 2026 · Kinlo (usekinlo.com)</p>
+  <header>
+    <nav class="nx-explore-nav lg-legal-nav" aria-label="Main Navigation">
+      <a href="/" class="nx-nav-brand">
+        <span class="nx-nav-brand-dot" aria-hidden="true"></span>
+        <span>kinlo.</span>
+      </a>
+      <div class="nx-nav-links">
+        <a href="/" class="nx-nav-link">Overview</a>
+        <a href="/explore" class="nx-nav-link">Explore</a>
+        <a href="/pricing" class="nx-nav-link">Pricing</a>
+        <a href="/terms" class="nx-nav-link">Terms</a>
+      </div>
+      <div class="nx-nav-actions">
+        <a href="/login" class="nx-nav-link">Log in</a>
+        <a href="/#join" class="nx-nav-apply-btn"><span>Join as a creator</span><span aria-hidden="true">→</span></a>
+      </div>
+    </nav>
+  </header>
 
-    <h2>1. Information We Collect</h2>
-    <p>We collect account details (name, email), creator storefront information (bio, portfolio media, service packages, gear), and client inquiry details submitted through Kinlo.</p>
+  <main class="lg-main" id="privacy">
+    <p class="lg-draft" role="note" data-legal-draft>Draft — to be reviewed by a lawyer before launch.</p>
+    <p class="lg-kicker">Legal</p>
+    <h1>Privacy Policy</h1>
+    <p class="lg-meta">
+      Effective <b data-effective-date="2026-12-23">December 23, 2026</b> · Applies with Terms version <b data-terms-version>2026-12-23</b><br>
+      Questions or requests: <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> · See also our <a href="/terms">Terms of Service</a>.
+    </p>
 
-    <h2>2. Zero Data Selling</h2>
-    <p>Kinlo never sells your personal data, email address, or client leads to third-party brokers. Inquiry details are routed solely to the creator you choose to contact.</p>
+    <div class="lg-summary">
+      <h2>The short version</h2>
+      <ul>
+        <li>We collect what we need to run a directory: your email, your name, your date of birth (creators, or clients when we ask), what you put on your profile, and the inquiries, messages, saves, reviews and reports you send.</li>
+        <li>We have <strong>no advertising or analytics trackers</strong>. We use only the cookies that keep you signed in.</li>
+        <li>We <strong>do not sell</strong> your personal information, and we <strong>do not share</strong> it for cross-context behavioral advertising.</li>
+        <li>You can delete your account yourself at any time, and you can stop update emails with one click.</li>
+      </ul>
+    </div>
 
-    <h2>3. Payments &amp; Authentication</h2>
-    <p>Payment credentials are handled directly by Stripe. Authentication is powered by Supabase Auth using secure HttpOnly session cookies and one-time email codes or Google OAuth.</p>
+    <ol class="lg-toc" aria-label="Contents">
+      <li><a href="#who">1. Who we are</a></li>
+      <li><a href="#collect">2. What we collect and why</a></li>
+      <li><a href="#public">3. What other people can see</a></li>
+      <li><a href="#processors">4. Service providers (processors)</a></li>
+      <li><a href="#cookies">5. Cookies and storage on your device</a></li>
+      <li><a href="#emails">6. Emails and unsubscribing</a></li>
+      <li><a href="#retention">7. How long we keep data</a></li>
+      <li><a href="#rights">8. Your rights and choices</a></li>
+      <li><a href="#ccpa">9. California residents (CCPA/CPRA)</a></li>
+      <li><a href="#delete">10. Deleting your account</a></li>
+      <li><a href="#children">11. Children</a></li>
+      <li><a href="#security">12. Security</a></li>
+      <li><a href="#transfers">13. Where data is processed</a></li>
+      <li><a href="#changes">14. Changes to this policy</a></li>
+      <li><a href="#contact">15. Contact</a></li>
+    </ol>
 
-    <h2>4. Your Rights (CCPA / GDPR)</h2>
-    <p>You may request export or deletion of your account and storefront data at any time from your dashboard or by contacting support.</p>
-  </div>
+    <section id="who">
+      <h2>1. Who we are</h2>
+      <p>Kinlo (usekinlo.com) is a directory where clients find and contact independent creators and teachers in the United States. Kinlo is operated by <span class="lg-ph">[LEGAL ENTITY NAME]</span>, <span class="lg-ph">[REGISTERED ADDRESS]</span>, which is responsible for your personal information. Contact: <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>.</p>
+    </section>
+
+    <section id="collect">
+      <h2>2. What we collect and why</h2>
+      <div class="lg-table-wrap">
+        <table class="lg-table">
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">From whom</th><th scope="col">Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Email address</strong></td><td>Everyone with an account; people who join the waiting list</td><td>To sign you in with a one-time code, to send the emails described in section 6, and to identify your account.</td></tr>
+            <tr><td><strong>Google account details</strong> (your email address, name and profile picture link, as Google provides them)</td><td>People who choose "Continue with Google"</td><td>To sign you in. We do not get your Google password or access to your other Google data.</td></tr>
+            <tr><td><strong>Display name</strong></td><td>Everyone with an account</td><td>To show who an inquiry or message is from, and on a creator's profile.</td></tr>
+            <tr><td><strong>Date of birth</strong></td><td>Creators (always); clients only when we ask</td><td>To make sure Kinlo is used only by adults (18+). It is not shown to other users.</td></tr>
+            <tr><td><strong>"I'm 18 or older" confirmation</strong></td><td>Clients</td><td>To let you contact creators. We record that you confirmed it, which wording you confirmed, and when.</td></tr>
+            <tr><td><strong>Consent records</strong>: which version of the Terms you accepted, when, where (for example email code, Google, the application form) and a hashed IP address</td><td>Everyone with an account</td><td>To show that you accepted the Terms and to ask you again when they change. The IP address is stored only as a keyed hash (a one-way code), not as the address itself.</td></tr>
+            <tr><td><strong>Creator profile</strong>: name, headline, about text, craft, city, region, country, whether you work remotely, prices, services and classes, links (portfolio, website, Instagram, YouTube/Vimeo/TikTok videos), photos, gear and specialty tags, and claims</td><td>Creators</td><td>To show your public profile and let clients find you.</td></tr>
+            <tr><td><strong>Creator contact details</strong>: the email address and phone number you give for clients</td><td>Creators</td><td>To show to signed-in adult clients who want to contact you.</td></tr>
+            <tr><td><strong>Creator billing</strong>: Stripe customer and subscription IDs, subscription status and dates, and a card "fingerprint" from Stripe (a code that identifies a card without revealing its number)</td><td>Creators</td><td>To run your membership, and to stop the same card getting the free period more than once. We never see or store your full card number.</td></tr>
+            <tr><td><strong>Application details</strong>: the link or referral code you came from, and a hashed IP address</td><td>Creators</td><td>To know which campaigns bring creators to Kinlo, and to spot duplicate or fake applications and fake reviews.</td></tr>
+            <tr><td><strong>Inquiries and messages</strong>: your name, the date, whether it is flexible, budget, number of people, phone number (if you add one), your message and replies, and a hashed IP address</td><td>Clients and creators</td><td>To deliver your inquiry and conversation to the other person, and to prevent spam and abuse.</td></tr>
+            <tr><td><strong>Saved creators</strong></td><td>Signed-in clients</td><td>To keep your shortlist in your account.</td></tr>
+            <tr><td><strong>Reviews</strong>: rating, text, date, and a hashed IP address</td><td>Clients</td><td>To show reviews on creator profiles and to detect fake reviews.</td></tr>
+            <tr><td><strong>Reports and blocks</strong>: what was reported and why; whom a creator blocked</td><td>Signed-in users</td><td>To keep Kinlo safe and act on problems.</td></tr>
+            <tr><td><strong>Waiting-list requests</strong>: email, what you need, craft, city, date, budget, the link you came from, and a hashed IP address</td><td>People who join the waiting list on our home page</td><td>To tell you when matching creators are available, and to stop spam.</td></tr>
+            <tr><td><strong>Technical data</strong>: IP address, browser and device information, and the pages and API addresses requested</td><td>Everyone who visits</td><td>Processed by our hosting, database and bot-check providers to deliver the site, keep it secure and limit abuse. Our own rate-limit records store only a keyed hash of your IP address or email.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>We use this information only for the purposes above, to comply with the law, and to protect Kinlo and its users. We do not use it to build advertising profiles, and we do not make decisions about you with legal or similarly significant effects by automated means only. A person reviews every creator application.</p>
+    </section>
+
+    <section id="public">
+      <h2>3. What other people can see</h2>
+      <ul>
+        <li><strong>Anyone</strong> can see a live creator's public profile: name, headline, about text, craft, city and region, prices, services and classes, approved photos, links, claims and published reviews. Reviews are shown with their rating, text and date, without the reviewer's name.</li>
+        <li><strong>Signed-in clients who have confirmed they are 18 or older</strong> can see a creator's contact email and phone number.</li>
+        <li><strong>The creator you contact</strong> sees your name, your inquiry details and your messages, and gets your inquiry by email.</li>
+        <li><strong>Kinlo staff</strong> can see account and application details, and conversations when needed to deal with a report or to keep Kinlo safe.</li>
+      </ul>
+    </section>
+
+    <section id="processors">
+      <h2>4. Service providers (processors)</h2>
+      <p>We use these companies to run Kinlo. They process personal information for us, under contract, and not for their own advertising.</p>
+      <div class="lg-table-wrap">
+        <table class="lg-table">
+          <thead><tr><th scope="col">Provider</th><th scope="col">What it does for us</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Supabase</strong></td><td>Our database, sign-in (email codes and Google sign-in) and file storage for creators' photos.</td></tr>
+            <tr><td><strong>Stripe</strong></td><td>Creator membership payments, Stripe Checkout and the billing portal. Stripe handles card details directly.</td></tr>
+            <tr><td><strong>Resend</strong></td><td>Sends our emails (sign-in codes, inquiry and message alerts, account and billing emails, update emails).</td></tr>
+            <tr><td><strong>Cloudflare Turnstile</strong></td><td>A bot check on public forms. It runs in your browser and looks at technical signals to tell people from bots.</td></tr>
+            <tr><td><strong>Vercel</strong></td><td>Hosts the website and runs our server code, which means it handles every request, including your IP address.</td></tr>
+            <tr><td><strong>Google</strong></td><td>Only if you choose Google sign-in. Our pages also load fonts from Google Fonts, so your browser requests them from Google's servers, which receive your IP address.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>We may also disclose information if the law requires it, to protect someone's safety, to enforce our Terms, or as part of a merger or sale of Kinlo (and we would tell you).</p>
+    </section>
+
+    <section id="cookies">
+      <h2>5. Cookies and storage on your device</h2>
+      <ul>
+        <li><strong>Cookies:</strong> only the sign-in session cookies set when you sign in, which keep you signed in. They are needed for the site to work. We do not use advertising, analytics or tracking cookies, and we have no analytics or advertising scripts on Kinlo.</li>
+        <li><strong>Storage in your browser</strong> (localStorage and sessionStorage, which stay on your device and are not cookies): your saved-creators shortlist on this device, unsent drafts of an inquiry or a creator application, whether you started signing up as a creator, which page to return to after signing in, and the campaign link you arrived from (so it can be added to your application). You can clear these at any time in your browser settings.</li>
+        <li>Cloudflare Turnstile and Google (for fonts and Google sign-in) may set or read their own data in your browser under their own policies.</li>
+      </ul>
+      <p>Because we do not use tracking, there is nothing to opt out of. We treat a Global Privacy Control signal as a request to opt out of sale and sharing, which we already do not do.</p>
+    </section>
+
+    <section id="emails">
+      <h2>6. Emails and unsubscribing</h2>
+      <ul>
+        <li><strong>Service emails</strong> are sent because you need them to use Kinlo: sign-in codes, new inquiries and messages, application decisions, free-period and billing reminders, and important account notices. These do not have an unsubscribe link. To stop them, delete your account.</li>
+        <li><strong>Update emails</strong> (for creators, the weekly summary of your inquiries) have an <strong>unsubscribe link</strong> at the bottom. One click opens a page where you confirm, and you will not get update emails again. Email apps that offer a one-click "Unsubscribe" button use the same link.</li>
+        <li>If you joined the waiting list, we only email you about that request.</li>
+      </ul>
+    </section>
+
+    <section id="retention">
+      <h2>7. How long we keep data</h2>
+      <div class="lg-table-wrap">
+        <table class="lg-table">
+          <thead><tr><th scope="col">Data</th><th scope="col">How long</th></tr></thead>
+          <tbody>
+            <tr><td>Your account, profile, photos, inquiries, messages, saves, reviews, consent records and billing records in our database</td><td>Until you delete your account (or until you remove the item, where you can, such as a photo or a saved creator). There is no automatic expiry while your account exists.</td></tr>
+            <tr><td>Copies of our emails in our send queue</td><td>Deleted 30 days after sending (or 30 days after a failed attempt).</td></tr>
+            <tr><td>Rate-limit records (hashed IP address or email)</td><td>Deleted after 2 days.</td></tr>
+            <tr><td>Records of Stripe events we processed (event ID and type only)</td><td>Deleted after 90 days.</td></tr>
+            <tr><td>Waiting-list requests</td><td>Until you ask us to delete them, or until you delete a Kinlo account with the same email address.</td></tr>
+            <tr><td>Database backups kept by Supabase</td><td>Overwritten on Supabase's backup schedule for our plan <span class="lg-ph">[CONFIRM: e.g. 7 days]</span>.</td></tr>
+            <tr><td>Server logs kept by Vercel and Supabase</td><td>For the period set by each provider for our plan <span class="lg-ph">[CONFIRM]</span>. Our own error logs remove email addresses.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>What we keep after you delete your account, and why:</strong></p>
+      <ul>
+        <li>Your email address on our do-not-email list, if you unsubscribed, so we never send you update emails again.</li>
+        <li>Card fingerprints of cards used for a creator membership, so the same card cannot get the free period twice. These do not include card numbers and are not linked to your name.</li>
+        <li>Reports you filed (without your account linked to them) and records of moderation actions taken by Kinlo staff, to keep Kinlo safe.</li>
+        <li>Payment and invoice records held by Stripe, which Stripe keeps under its own legal obligations.</li>
+      </ul>
+    </section>
+
+    <section id="rights">
+      <h2>8. Your rights and choices</h2>
+      <ul>
+        <li><strong>See and correct:</strong> you can see and edit your profile and account details in your account. For a copy of the personal information we hold about you, email us.</li>
+        <li><strong>Delete:</strong> delete your account yourself (section 10), or email us.</li>
+        <li><strong>Unsubscribe</strong> from update emails using the link in them.</li>
+        <li><strong>Withdraw consent:</strong> you can stop using Kinlo and delete your account at any time.</li>
+      </ul>
+      <p>To make a request, email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> from the address on your account. We may need to confirm it is you. We will answer within 45 days. You will not be treated differently for using your rights. If we refuse a request, you can appeal by replying to our answer, and we will look at it again.</p>
+    </section>
+
+    <section id="ccpa">
+      <h2>9. California residents (CCPA/CPRA)</h2>
+      <p>If you live in California, you have the right to know what personal information we collect, use and disclose; to get a copy of it; to correct it; to delete it; to opt out of its sale or sharing; to limit the use of sensitive personal information; and not to be discriminated against for using these rights.</p>
+      <ul>
+        <li><strong>We do not sell personal information, and we do not share it for cross-context behavioral advertising.</strong> We have not done so in the past 12 months. We have no actual knowledge of selling or sharing the personal information of anyone under 16.</li>
+        <li>Categories we collect (described in section 2): identifiers (email, name, hashed IP address, account IDs); personal records (phone number, if given); characteristics of protected classifications (age, through date of birth or an 18+ confirmation); commercial information (creator membership status and billing records); internet activity (technical data, inquiries and messages); approximate location (the city you give); professional information (creator profiles); and inferences we do not make.</li>
+        <li>Sensitive personal information: we do not collect sensitive personal information as defined by California law, and we do not use personal information to infer characteristics about you.</li>
+        <li>Sources: you, the people you deal with on Kinlo, and our service providers (section 4).</li>
+        <li>We disclose these categories only to the service providers in section 4, for the business purposes in section 2, and to other users as described in section 3.</li>
+        <li>Retention: see section 7.</li>
+      </ul>
+      <p>To use your rights, email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>. An authorised agent may make a request for you with your signed permission; we may ask you to confirm your identity directly.</p>
+    </section>
+
+    <section id="delete">
+      <h2>10. Deleting your account</h2>
+      <p>You can delete your account yourself, at any time: creators from <a href="/seller/account">your account page</a>, clients from <a href="/seeker/dashboard">your dashboard</a>. When you confirm:</p>
+      <ol>
+        <li>any creator membership is cancelled straight away (no further charges);</li>
+        <li>the photos you uploaded are deleted from storage;</li>
+        <li>your account, profile, date of birth, consent records, inquiries and their messages, saved creators, reviews you wrote, queued emails to you and waiting-list requests with your email address are deleted from our database;</li>
+        <li>your customer record at Stripe is deleted (Stripe keeps payment records it must keep by law).</li>
+      </ol>
+      <p>Deletion cannot be undone. Conversations you had with other people are removed for them too. Section 7 lists what we keep.</p>
+    </section>
+
+    <section id="children">
+      <h2>11. Children</h2>
+      <p>Kinlo is not for anyone under 18, and we do not knowingly collect personal information from children. If someone gives a date of birth that shows they are under 18, they cannot apply or contact creators. If you think a child has given us personal information, email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> and we will delete it.</p>
+    </section>
+
+    <section id="security">
+      <h2>12. Security</h2>
+      <p>We protect personal information with measures such as encrypted connections (HTTPS), sign-in without passwords, database access rules so each person can reach only their own data, private photo storage served through short-lived links, keyed hashing of IP addresses, an authenticator-app second step for Kinlo staff accounts, and rate limits and bot checks against abuse. No system is perfectly secure. If a breach affects your personal information, we will tell you as the law requires.</p>
+    </section>
+
+    <section id="transfers">
+      <h2>13. Where data is processed</h2>
+      <p>Kinlo is run for people in the United States. Our service providers may process data in the United States and in other countries where they or their subprocessors operate. <span class="lg-ph">[CONFIRM: Supabase project region and Vercel function region]</span>. If you use Kinlo from outside the United States, your information will be transferred to and processed in the United States.</p>
+    </section>
+
+    <section id="changes">
+      <h2>14. Changes to this policy</h2>
+      <p>We will post any change here with a new effective date. If a change matters, we will also tell you by email or on Kinlo before it applies.</p>
+    </section>
+
+    <section id="contact">
+      <h2>15. Contact</h2>
+      <p>Email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>. Post: <span class="lg-ph">[LEGAL ENTITY NAME]</span>, <span class="lg-ph">[REGISTERED ADDRESS]</span>.</p>
+      <a class="lg-back" href="/">← Back to Kinlo</a>
+    </section>
+  </main>
+
+  <div id="nexus-footer-root"></div>
+  <script src="/assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>
 </body>
+
 </html>

@@ -426,23 +426,36 @@ def test_save_signed_out_uses_this_device(make):
 
 def test_save_signed_in_posts_to_api(make):
     p = make(cookie="client")
-    p.fulfil(re.compile(r"/api/saves\?"), 200, {"total": 1, "page": 1, "page_size": 24, "items": [
-        {"id": "22222222-2222-4222-8222-222222222222", "slug": "north-sky-aerial", "display_name": "North Sky Aerial", "available": True}]},
-        method="GET")
+    # GET /api/saves?ids_only=1: every saved id (the 30th save must still show as saved)
+    others = ["33333333-3333-4333-8333-%012d" % i for i in range(29)]
+    p.fulfil(re.compile(r"/api/saves\?ids_only=1$"), 200, {
+        "total": 30, "ids": others + ["22222222-2222-4222-8222-222222222222"], "truncated": False}, method="GET")
     p.fulfil("**/api/saves", 200, {"ok": True, "saved": True}, method="POST")
     page = p.goto("/c/maya-films")
     save = page.locator("#cpxSave")
     expect(save).to_have_attribute("aria-pressed", "false")
-    expect(page.locator("#shortlistBadgeCount")).to_have_text("1")
+    expect(page.locator("#shortlistBadgeCount")).to_have_text("30")
     with page.expect_request(lambda r: r.url.endswith("/api/saves") and r.method == "POST") as req:
         save.click()
     assert req.value.post_data_json == {"creator_id": MAYA_ID, "on": True}
     expect(save).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#shortlistBadgeCount")).to_have_text("2")
+    expect(page.locator("#shortlistBadgeCount")).to_have_text("31")
     assert page.evaluate("localStorage.getItem('nexus_shortlist_v1')") is None
-    # already-saved state comes from GET /api/saves
+    # already-saved state comes from GET /api/saves?ids_only=1 (the last of 30 ids)
     page.goto(BASE_URL + "/c/north-sky-aerial", wait_until="networkidle")
     expect(page.locator("#cpxSave")).to_have_attribute("aria-pressed", "true")
+    gets = [r.url for r in p.api_calls("/api/saves", "GET")]
+    assert gets and all(u.endswith("/api/saves?ids_only=1") for u in gets), gets
+
+
+def test_saved_hearts_fall_back_to_cards_from_an_older_server(make):
+    p = make(cookie="client")
+    p.fulfil(re.compile(r"/api/saves\?"), 200, {"total": 1, "page": 1, "page_size": 24, "items": [
+        {"id": "22222222-2222-4222-8222-222222222222", "slug": "north-sky-aerial", "display_name": "North Sky Aerial", "available": True}]},
+        method="GET")
+    page = p.goto("/c/north-sky-aerial")
+    expect(page.locator("#cpxSave")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#shortlistBadgeCount")).to_have_text("1")
 
 
 def test_report_signed_out_prompts_sign_in(make):
@@ -545,7 +558,7 @@ def test_join_form_sends_token_and_waits_for_ok(make):
     page.select_option("#jnBudget", "$750 to $2,000")
     with page.expect_request(lambda r: r.url.endswith("/api/waitlist") and r.method == "PATCH") as req2:
         page.locator("#jnClientMore button[type=submit]").click()
-    assert req2.value.post_data_json == {"edit_token": "mock-edit-token", "date": "June 14", "budget": "$750 to $2,000"}
+    assert req2.value.post_data_json == {"edit_token": "5e1d7c2a-9b3f-4e6a-8c1d-2f7a9b0c3d4e", "date": "June 14", "budget": "$750 to $2,000"}
     expect(page.locator("#jnClientMore button[type=submit]")).to_have_text("Saved")
 
 

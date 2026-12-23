@@ -8,18 +8,24 @@ Common error codes: `401 unauthenticated` (send to `/login?redirect=`), `403 for
 `400 invalid_input`, `409 invalid_state` / `limit_reached` / `already_enrolled`, `429 rate_limited` (has `retry-after`).
 
 Server side: `supabase/migrations/0006_reads.sql` (server-only read functions), `0007_public_images.sql`
-(the public image check), `nexus-backend/src/app/api/**`.
+(the public image check), `0008_page_gaps.sql` (phase 4B: moderation names, hide notes, thread review state,
+creator reviews, claim delete, saved ids), `nexus-backend/src/app/api/**`.
 
 | Method + path | Who | Query / body | Answer (one line) |
 |---|---|---|---|
 | `GET /api/img/<creator_id>/<file>.<jpg\|png\|webp>` | anyone (no cookie needed) | `w` (accepted, ignored for now) | `302` to a signed storage link (30 min), `cache-control: public, max-age=1440, s-maxage=60`; anything not public, malformed or missing → `404 {"error":"not_found"}`; `429` past 1200 a 5 min per address |
 | `GET /api/inquiries` | signed in | `as=creator\|client` (default: creator if you have a creator profile), `status=new\|replied\|closed\|blocked`, `page` (1–500) | `{as, total, page, page_size: 20, items: [{id, status, created_at, last_message_at, other, brief, last_message}]}` |
-| `GET /api/inquiries/[id]` | the client who sent it or the creator it was sent to; anyone else gets 404 | `before=<message id>` (older page), `limit` (1–50, default 50) | `{as, inquiry: {id, status, created_at, first_reply_at, brief}, other, can_reply, messages: [{id, sender: 'me'\|'them', body, created_at}], has_more, next_before}` |
+| `GET /api/inquiries/[id]` | the client who sent it or the creator it was sent to; anyone else gets 404 | `before=<message id>` (older page), `limit` (1–50, default 50) | `{as, inquiry: {id, status, created_at, first_reply_at, brief}, other, can_reply, messages: [{id, sender: 'me'\|'them', body, created_at}], has_more, next_before, review}`; client view: `other.id` (creator id, for reporting) and `review: {already_reviewed, status, eligible_from, can_review_now, reason}`; creator view: `review: null` |
 | `GET /api/saves` | signed in | `page` | `{total, page, page_size: 24, items: [card + {available, saved_at}]}` |
+| `GET /api/saves?ids_only=1` | signed in | – | `{total, ids: [creator id, newest first, ≤ 1000], truncated}` (for the hearts on public pages) |
+| `GET /api/creator/reviews` | creator (any status) | `page` | `{total, page, page_size: 20, published: {count, average}, items: [{id, inquiry_id, rating, body, status, created_at, client_name, disputed, disputed_at, dispute_reason, dispute_open, can_dispute}]}` |
+| `DELETE /api/creator/claims/[id]` | creator (not rejected) | – | `{ok: true}`; someone else's or unknown id → `404 not_found` |
+| `GET /api/me` (additions) | signed in | – | `creator.created_at` (submission date) and `price: {monthly_cents}` (`app_settings.monthly_price_cents`, else 1999). There is no `current_period_end`: `creator_billing` does not store it. |
+| `GET /api/admin/moderation` | admin + MFA | – | `{media, reviews, reports, claims, signed_url_expires_in: 300}`; every item has `creator: {id, display_name, slug, status}` (a report: the creator it is about, or null); media images have `signed_url` (5 min) |
 | `GET /api/creator` | creator (any status) | – | `{creator: {...own columns, avatar_url, cover_url, contact_email, contact_phone}, services, media: [{..., signed_url}], claims, signed_url_expires_in: 300}` |
 | `POST /api/creator/media/upload-url` | creator (not rejected) | `{content_type: 'image/jpeg'\|'image/png'\|'image/webp', size: bytes ≤ 8388608}` | `{signed_url, token, storage_path, method: 'PUT', headers, max_bytes, expires_in: 7200}` |
 | `GET /api/admin/applications/[id]` | admin + MFA | – | `{creator: {...all columns, avatar_url, cover_url}, email, billing, services, media: [{..., status, signed_url}], claims, duplicate, history, signed_url_expires_in}` |
-| `GET /api/admin/creators` | admin + MFA | `q` (name, slug or email, ≤ 254), `status` (any creator status), `page` | `{total, page, page_size: 50, items: [{id, slug, display_name, email, status, hidden_reason, ...}]}` |
+| `GET /api/admin/creators` | admin + MFA | `q` (name, slug or email, ≤ 254), `status` (any creator status), `page` | `{total, page, page_size: 50, items: [{id, slug, display_name, email, status, hidden_reason, hidden_note, hidden_at, ...}]}` (`hidden_note`: the reason typed on the latest admin hide, only while hidden by an admin) |
 | `GET /api/admin/analytics` | admin + MFA | – | `{creators_by_status, hidden_by_reason, founding, trials_ending_7d, approved_not_activated, past_due, mrr, inquiries, applications_7d, renewals_14d, generated_at}` |
 | `GET /api/auth/mfa` | signed in | – | `{enrolled, factors: [{id, friendly_name, status, created_at}], current_level, next_level}` |
 | `POST /api/auth/mfa/enroll` | signed in (no verified app yet) | no body | `{factor_id, qr_code (data URI), secret, uri}` |
@@ -192,3 +198,28 @@ Show `qr_code` in an `<img src>`, the secret in a copyable field, then ask for a
 `POST /api/auth/mfa/verify {"factor_id": "9d1e…", "code": "123456"}` → `{"ok": true, "level": "aal2"}`.
 After sign-in on later visits: `GET /api/auth/mfa`; if `next_level === 'aal2' && current_level !== 'aal2'`, ask for
 a code and verify with the verified factor's id. Limits: 5 tries a minute, 20 an hour (`429` after that).
+
+### Phase 4B additions (0008)
+
+`GET /api/inquiries/[id]` as the client now has `other.id` and a `review` block worked out with the same rules
+as `POST /api/reviews`:
+```json
+"review": { "already_reviewed": false, "status": null, "eligible_from": "2026-11-27T14:03:11.52+00:00",
+            "can_review_now": true, "reason": null }
+```
+`reason` is `null` (show the form), `"too_early"` (show `eligible_from`: 7 days after the inquiry and after
+the account was made), `"already_reviewed"` (`status` is that review's `pending|published|rejected`) or
+`"not_eligible"` (no reply yet, or not allowed; a blocked client is never told more). Report the creator
+with `POST /api/reports {"target_type": "creator", "target_id": other.id, "reason": "..."}`.
+
+`GET /api/creator/reviews` →
+```json
+{ "total": 1, "page": 1, "page_size": 20, "published": { "count": 1, "average": 5 },
+  "items": [{ "id": "7e1a…", "inquiry_id": "5b0c…", "rating": 5, "body": "Lovely film", "status": "published",
+              "created_at": "…", "client_name": "Sam", "disputed": false, "disputed_at": null,
+              "dispute_reason": null, "dispute_open": false, "can_dispute": true }] }
+```
+Dispute with the existing `POST /api/reviews/[id]/dispute {"reason": "5 to 1000 characters"}` (once per review;
+again, or someone else's → `404 not_found`).
+
+`GET /api/saves?ids_only=1` → `{"total": 2, "ids": ["c2…", "c1…"], "truncated": false}`.

@@ -193,6 +193,11 @@ export const threadQuery = z.object({
   limit: z.preprocess(blank, z.coerce.number().int().min(1).max(50).default(50)),
 })
 export const pageQuery = z.object({ page })
+// GET /api/saves: ?ids_only=1 (or true) returns every saved id instead of a page of cards.
+export const savesQuery = z.object({
+  page,
+  ids_only: z.preprocess(blank, z.enum(['1', 'true', '0', 'false']).optional()).transform((v) => v === '1' || v === 'true'),
+})
 export const adminCreatorsQuery = z.object({
   q: z.preprocess(blank, z.string().trim().max(254).optional()),
   status: z.preprocess(blank, z.enum(CREATOR_STATUSES).optional()),

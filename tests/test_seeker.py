@@ -527,6 +527,49 @@ def test_report_conversation_and_message(make):
     ]
 
 
+def test_report_creator_from_thread(make):
+    p = make()
+    p.goto(f"/seeker/messages/{I1}")
+    ready(p.page)
+    pg = p.page
+    pg.click("#reportCreatorBtn")
+    modal = pg.locator('[data-modal="report"]')
+    expect(modal).to_contain_text("Report this creator")
+    expect(modal).to_contain_text("Maya Films\u2019s profile")
+    pg.fill("#reportReason", "The portfolio photos belong to another studio.")
+    modal.locator(".app-btn-danger").click()
+    expect(modal).to_have_count(0)
+    assert p.bodies("POST", r"/api/reports$") == [
+        {"target_type": "creator", "target_id": C1, "reason": "The portfolio photos belong to another studio."}]
+    assert not p.errors, p.errors
+
+
+def test_review_state_from_server(make):
+    # too early: the date comes from review.eligible_from (account age counted), no form
+    p = make()
+    p.variant(re.compile(r".*/api/inquiries/[^/?]+(\?.*)?$"), "client-review_soon", method="GET")
+    p.goto(f"/seeker/messages/{I1}")
+    ready(p.page)
+    expect(p.page.locator("#reviewLater")).to_contain_text("Dec 29, 2026")
+    expect(p.page.locator("#reviewForm")).to_have_count(0)
+
+    # already reviewed: says so up front, no form to submit twice
+    q = make()
+    q.variant(re.compile(r".*/api/inquiries/[^/?]+(\?.*)?$"), "client-reviewed", method="GET")
+    q.goto(f"/seeker/messages/{I1}")
+    ready(q.page)
+    expect(q.page.locator("#reviewDone")).to_contain_text("once our team has checked it")
+    expect(q.page.locator("#review")).to_contain_text("Your review")
+    expect(q.page.locator("#reviewForm")).to_have_count(0)
+
+    r = make()
+    r.variant(re.compile(r".*/api/inquiries/[^/?]+(\?.*)?$"), "client-review_published", method="GET")
+    r.goto(f"/seeker/messages/{I1}")
+    ready(r.page)
+    expect(r.page.locator("#reviewDone")).to_contain_text("is on their profile")
+    assert not (p.errors or q.errors or r.errors)
+
+
 def test_report_error_stays_open(make):
     p = make()
     p.variant(REPORTS, "rate_limited", method="POST")

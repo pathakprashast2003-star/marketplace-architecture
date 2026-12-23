@@ -16,6 +16,7 @@
       }
     },
     "other": {
+      "id": "c1a2b3c4-0000-4000-8000-000000000001",
       "name": "Maya Films",
       "slug": "maya-films",
       "avatar_path": null,
@@ -40,6 +41,13 @@
       }
     ],
     "has_more": true,
-    "next_before": "a1000000-0000-4000-8000-000000000001"
+    "next_before": "a1000000-0000-4000-8000-000000000001",
+    "review": {
+      "already_reviewed": false,
+      "status": null,
+      "eligible_from": "2026-11-27T14:03:11.52+00:00",
+      "can_review_now": true,
+      "reason": null
+    }
   }
 }

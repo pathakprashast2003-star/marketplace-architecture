@@ -282,6 +282,10 @@ def test_sellers_table(browser):
     expect(first.locator("a[href='/c/clay-and-co']")).to_be_visible()
     expect(page.locator("#rows")).to_contain_text("cancels at period end")
     expect(page.locator("#rows")).to_contain_text("Hidden · by admin")
+    # the reason typed when hiding (from admin_log), only on the admin-hidden row
+    hidden = page.locator("#rows tr[data-id='0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b08']")
+    expect(hidden.locator(".adm-hide-note")).to_have_text("Reason: Copied photos from another studio (Dec 21, 2026)")
+    expect(page.locator("#rows .adm-hide-note")).to_have_count(1)
     expect(page.locator("#pager-text")).to_have_text("Showing 1–6 of 6")
     close(s)
 
@@ -357,8 +361,13 @@ def test_moderation_queues_and_actions(browser):
     path = "/api/admin/moderation"
     expect(page.get_by_role("tab", name="Media 2")).to_have_attribute("aria-selected", "true")
     expect(page.locator(".adm-mod-item")).to_have_count(2)
-    page.locator(".adm-mod-item").first.get_by_role("button", name="Show image").click()
+    # the image and the creator's name come with the queue: no extra detail fetch
+    expect(page.locator(".adm-mod-preview")).to_have_count(1)
     expect(page.locator(".adm-mod-preview")).to_be_visible()
+    expect(page.locator(".adm-mod-item").first).to_contain_text("Maya Films")
+    expect(page.locator(".adm-mod-item").first).to_contain_text("/maya-films")
+    expect(page.locator(".adm-mod-item").first.get_by_role("link", name="Maya Films")).to_have_attribute("href", "/admin/queue?id=" + C1)
+    assert not any("/api/admin/applications/" in u for u in s.gets)
     page.locator(".adm-mod-item").first.get_by_role("button", name="Approve").click()
     expect(page.locator(".adm-mod-item")).to_have_count(1)
     page.locator(".adm-mod-item").first.get_by_role("button", name="Remove").click()
@@ -372,6 +381,7 @@ def test_moderation_queues_and_actions(browser):
     page.locator(".adm-mod-item").first.get_by_role("button", name="Reject").click()
 
     page.get_by_role("tab", name="Reports 1").click()
+    expect(page.locator(".adm-mod-item").first.get_by_role("link", name="Clay & Co Pottery")).to_be_visible()
     page.locator(".adm-mod-item").first.get_by_role("button", name="Dismiss").click()
     expect(page.get_by_text("No open reports.")).to_be_visible()
 
@@ -395,6 +405,18 @@ def test_moderation_report_actioned(browser):
     s.page.locator(".adm-mod-item").first.get_by_role("button", name="Dealt with").click()
     expect(s.page.get_by_text("No open reports.")).to_be_visible()
     assert s.posts("/api/admin/moderation")[0][2] == {"type": "report", "id": "af1a0000-0000-4000-8000-000000000001", "status": "actioned"}
+    close(s)
+
+
+def test_moderation_image_unavailable_and_unknown_report_creator(browser):
+    s = open_page(browser, "/admin/moderation", mocks={"/api/me": "admin", "/api/admin/moderation": "no_image"})
+    page = s.page
+    expect(page.locator(".adm-mod-item").first).to_contain_text("This image is not available any more.")
+    expect(page.locator(".adm-mod-preview")).to_have_count(0)
+    page.get_by_role("tab", name="Reports 2").click()
+    second = page.locator(".adm-mod-item").nth(1)
+    expect(second).to_contain_text("Report about a message")
+    expect(second).to_contain_text("5b0c0000-0000-4000-8000-0000000000aa")
     close(s)
 
 

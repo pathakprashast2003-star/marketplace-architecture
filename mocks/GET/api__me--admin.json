@@ -14,6 +14,9 @@
     },
     "role": "admin",
     "creator": null,
-    "billing": null
+    "billing": null,
+    "price": {
+      "monthly_cents": 1999
+    }
   }
 }

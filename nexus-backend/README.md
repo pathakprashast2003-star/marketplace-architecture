@@ -22,7 +22,7 @@ plan, tests first, adversarial review, fix, gate.
 | Path | What |
 |---|---|
 | `supabase/migrations/` | Tables, functions, security rules, storage. Run in order. |
-| `supabase/rollback/down.sql` | Undoes the migrations (destroys data). |
+| `supabase/rollback/down.sql` | Undoes the migrations (destroys data). `000N_down.sql` undoes one later migration (no data lost). |
 | `src/lib/` | Shared server code: auth, validation, billing, email, guards. |
 | `src/app/api/` | The routes (list below). |
 | `tests/db/` | Database tests on a real Postgres (security, concurrency, billing, inquiries). |
@@ -42,12 +42,14 @@ plan, tests first, adversarial review, fix, gate.
 | `POST /api/apply` | verified adult | Creator application |
 | `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile |
 | `GET /api/creator` | creator | Own full profile for the edit page (services, media with 5-minute image links, claims, contact) |
+| `GET /api/creator/reviews` | creator | Own reviews (any status) with dispute state; dispute via `POST /api/reviews/[id]/dispute` |
+| `DELETE /api/creator/claims/[id]` | creator | Remove one of their own claims (others answer 404) |
 | `POST /api/creator/media/upload-url` | creator | One-time upload link for a JPEG/PNG/WebP (≤ 8 MB) in the creator's own folder |
 | `GET /api/creators`, `/api/creators/[slug]` | anyone | Search (`q`, `category`, `city`, `tag`, price) and public profile |
 | `GET /api/creators/[slug]/contact` | verified adult | Creator contact details |
 | `GET /api/img/<creator_id>/<file>` | anyone | Public image: 302 to a 30-minute signed link if it is the avatar/cover or an approved image of a live creator, else 404. Cards and profiles give it ready-made as `avatar_src`/`cover_src`/`src` |
 | `POST /api/saves`, `/api/reports`, `/api/reviews` | signed in | Save, report, review |
-| `GET /api/saves` | signed in | My saved creators as search cards (24 a page) |
+| `GET /api/saves` | signed in | My saved creators as search cards (24 a page); `?ids_only=1` = every saved id (≤ 1000) |
 | `POST /api/inquiries`, `/[id]/messages`, `/[id]/block` | verified adult | Inquiry pipeline |
 | `GET /api/inquiries`, `/api/inquiries/[id]` | signed in | Inbox (`as`, `status`, `page`) and one thread (`before`, `limit`); others' threads answer 404 |
 | `GET /api/auth/mfa`, `POST /api/auth/mfa/enroll`, `/verify` | signed in | Authenticator app: status, add (QR + secret), check a 6-digit code (session becomes aal2) |
@@ -62,7 +64,7 @@ plan, tests first, adversarial review, fix, gate.
 
 ## Setup (once the accounts exist)
 
-1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0007`
+1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0008`
    (SQL editor or `supabase db push`). Turn on point-in-time recovery / daily backups.
 2. **Supabase Auth**:
    - Enable Email (set the email template to show the 6-digit `{{ .Token }}`) and Google.
@@ -97,7 +99,8 @@ Without a Postgres the database tests are skipped and say so.
 
 Table `app_settings`: `grace_days` (7), `min_completeness` (40), `ranking_mode`
 (`launch` or `weighted`), `founding_trial_days` (90), `standard_trial_days` (30),
-`approval_expiry_days` (30), `terms_version` (date of the current Terms; change it when the Terms
+`approval_expiry_days` (30), `monthly_price_cents` (1999 when unset; display only, shown on creator pages
+and in analytics: change it together with the Stripe price), `terms_version` (date of the current Terms; change it when the Terms
 change and everyone is asked to accept again), `adult_statement_version` (`v1`).
 
 ## Who must prove what

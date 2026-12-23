@@ -151,7 +151,7 @@
           var left = S.daysUntil(b.trial_ends_at);
           el('trialCard').hidden = false;
           el('trialDays').textContent = left != null && left > 0 ? left + (left === 1 ? ' day left' : ' days left') : 'Ends today';
-          el('trialNote').textContent = (b.cancel_at_period_end ? 'Ends ' : 'First charge of $19.99 on ') + S.date(b.trial_ends_at);
+          el('trialNote').textContent = (b.cancel_at_period_end ? 'Ends ' : 'First charge of ' + S.price(me) + ' on ') + S.date(b.trial_ends_at);
         }
         if (st === 'past_due') {
           el('pastDue').hidden = false;

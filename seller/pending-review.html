@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/seller.css">
 </head>
-<!-- /seller/pending-review: creators with status "applied". Reads /api/me (guard) and GET /api/creator (submitted date). -->
+<!-- /seller/pending-review: creators with status "applied". Reads /api/me (guard + creator.created_at, the submitted date; GET /api/creator only if it is missing). -->
 <body class="app-body">
   <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
   <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
@@ -77,6 +77,11 @@
         document.getElementById('statusPill').appendChild(S.pill(S.state(me)));
         document.getElementById('profileName').textContent = c.display_name || '';
         document.getElementById('needsReview').hidden = !c.needs_review;
+        // /api/me carries the submission date (creator.created_at); older servers did not, so fall back to /api/creator
+        if (c.created_at) {
+          document.getElementById('submitted').textContent = S.date(c.created_at) || 'Not known';
+          return;
+        }
         KinloApp.api('GET', '/api/creator').then(function (data) {
           var created = data && data.creator && data.creator.created_at;
           document.getElementById('submitted').textContent = created ? S.date(created) : 'Not known';

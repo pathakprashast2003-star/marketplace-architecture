@@ -110,8 +110,11 @@
       saves.ready = me().then(function (m) {
         saves.signedIn = !!m;
         if (!m || !App()) return;
-        return App().api('GET', '/api/saves?page=1').then(function (d) {
-          (d && d.items || []).forEach(function (it) { if (it && it.id) saves.ids[it.id] = true; });
+        // ids_only=1: every saved creator id (up to 1000), so every heart on the page is right, not just
+        // the first page of 24. An older server answers with cards instead; use their ids then.
+        return App().api('GET', '/api/saves?ids_only=1').then(function (d) {
+          var ids = d && Array.isArray(d.ids) ? d.ids : (d && d.items || []).map(function (it) { return it && it.id; });
+          ids.forEach(function (id) { if (typeof id === 'string' && id) saves.ids[id] = true; });
           saves.total = d && typeof d.total === 'number' ? d.total : null;
           saves.known = true;
         }).catch(function () { saves.known = false; });

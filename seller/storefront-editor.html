@@ -14,7 +14,7 @@
      Images: POST /api/creator/media/upload-url -> PUT signed_url -> POST /api/creator/media {kind:'image', storage_path}
      (avatar/cover: PATCH /api/creator {avatar_path|cover_path}). Video: POST /api/creator/media {kind:'video_link', url}.
      DELETE /api/creator/media/<id>. Services: POST /api/creator/services, PUT|DELETE /api/creator/services/<id>.
-     Claims: POST /api/creator/claims. Rules mirror nexus-backend/src/lib/schemas.ts. -->
+     Claims: POST /api/creator/claims, DELETE /api/creator/claims/<id>. Rules mirror nexus-backend/src/lib/schemas.ts. -->
 <body class="app-body">
   <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
   <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>

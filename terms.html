@@ -1,38 +1,288 @@
 <!DOCTYPE html>
+<!--
+  DRAFT — to be reviewed by a lawyer before launch.
+  Every statement below was checked against the backend code on 2026-12-23 (nexus-backend: migrations 0001-0008,
+  src/app/api/billing/*, src/app/api/account/route.ts, src/lib/email.ts). If the code changes, update this page.
+  The version shown here MUST equal app_settings.terms_version (migration 0005: "2026-12-23"). When this text
+  changes materially, bump BOTH (new date) so everyone is asked to accept the new version.
+  Owner placeholders are marked [LIKE THIS] with class "lg-ph".
+-->
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terms of Service · Kinlo</title>
-  <link rel="stylesheet" href="css/base.css?v=live27">
-  <link rel="stylesheet" href="css/nav.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .legal-wrap { max-width: 820px; margin: 120px auto 80px; padding: 0 24px; line-height: 1.7; }
-    .legal-wrap h1 { font-size: 2.5rem; margin-bottom: 8px; }
-    .legal-meta { color: #94A3B8; font-size: 0.9rem; margin-bottom: 40px; }
-    .legal-wrap h2 { font-size: 1.25rem; margin-top: 32px; color: #E2E8F0; }
-    .legal-wrap p, .legal-wrap li { color: #CBD5E1; }
-    .legal-wrap a { color: #60A5FA; }
-  </style>
+  <meta name="description" content="The rules for using Kinlo, the directory of independent creators and teachers: eligibility, creator membership, free period, auto-renewal and cancelling.">
+  <link rel="canonical" href="https://usekinlo.com/terms">
+  <meta property="og:site_name" content="Kinlo">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Terms of Service · Kinlo">
+  <meta property="og:description" content="The rules for using Kinlo: eligibility, creator membership, free trial, auto-renewal and cancellation.">
+  <meta property="og:url" content="https://usekinlo.com/terms">
+  <meta property="og:image" content="https://usekinlo.com/assets/og/kinlo-og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/assets/react-footer/marketplace-architecture.css?v=18">
+  <link rel="stylesheet" href="/css/explore.css?v=20">
+  <link rel="stylesheet" href="/css/legal.css?v=1">
 </head>
+
 <body>
-  <div class="legal-wrap">
-    <a href="/" style="text-decoration:none;font-size:0.9rem;">← Back to Kinlo</a>
-    <h1>Terms of Service &amp; Listing Agreement</h1>
-    <p class="legal-meta">Effective Date: December 2026 · Kinlo (usekinlo.com)</p>
+  <header>
+    <nav class="nx-explore-nav lg-legal-nav" aria-label="Main Navigation">
+      <a href="/" class="nx-nav-brand">
+        <span class="nx-nav-brand-dot" aria-hidden="true"></span>
+        <span>kinlo.</span>
+      </a>
+      <div class="nx-nav-links">
+        <a href="/" class="nx-nav-link">Overview</a>
+        <a href="/explore" class="nx-nav-link">Explore</a>
+        <a href="/pricing" class="nx-nav-link">Pricing</a>
+        <a href="/privacy" class="nx-nav-link">Privacy</a>
+      </div>
+      <div class="nx-nav-actions">
+        <a href="/login" class="nx-nav-link">Log in</a>
+        <a href="/#join" class="nx-nav-apply-btn"><span>Join as a creator</span><span aria-hidden="true">→</span></a>
+      </div>
+    </nav>
+  </header>
 
-    <h2>1. Zero-Escrow Directory Model</h2>
-    <p>Kinlo operates strictly as a curated discovery directory connecting independent creators, filmmakers, photographers, drone pilots, and teachers directly with clients. Kinlo does not hold funds in escrow, process project payments between clients and creators, or take any commission on bookings. Creators keep 100% of what they earn.</p>
+  <main class="lg-main" id="terms">
+    <p class="lg-draft" role="note" data-legal-draft>Draft — to be reviewed by a lawyer before launch.</p>
+    <p class="lg-kicker">Legal</p>
+    <h1>Terms of Service</h1>
+    <p class="lg-meta">
+      Version <b data-terms-version>2026-12-23</b> · Effective <b data-effective-date="2026-12-23">December 23, 2026</b><br>
+      Questions: <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> · Read with our <a href="/privacy">Privacy Policy</a>.
+    </p>
 
-    <h2>2. Founding 100 Membership &amp; Automatic Renewal</h2>
-    <p>Approved Founding 100 creators receive a 90-day free trial ($0.00 due at activation). Unless canceled prior to Day 90 via the Stripe Billing Portal, the subscription automatically renews at $19.99/month. Creators may cancel anytime with one click before the next billing cycle.</p>
+    <div class="lg-summary">
+      <h2>The short version</h2>
+      <ul>
+        <li>Kinlo is a directory. Clients find independent creators and teachers and contact them directly. We are not part of any deal you make, and we take no commission.</li>
+        <li>You must be 18 or older to use Kinlo.</li>
+        <li>Clients use Kinlo for free.</li>
+        <li>Creators pay <strong>$19.99 a month</strong> after a free period that starts on the day their profile is approved. The membership <strong>renews every month until you cancel</strong> in the Stripe billing portal.</li>
+        <li>Be honest, respect other people and their work, and don't use Kinlo for spam or anything illegal.</li>
+      </ul>
+    </div>
 
-    <h2>3. Creator Standards &amp; Moderation</h2>
-    <p>All creator profiles are subject to manual review. Kinlo reserves the right to suspend or delist any storefront that violates intellectual property rights, misrepresents credentials, or engages in spam or abusive conduct.</p>
+    <ol class="lg-toc" aria-label="Contents">
+      <li><a href="#who">1. Who we are</a></li>
+      <li><a href="#directory">2. What Kinlo is, and is not</a></li>
+      <li><a href="#eligibility">3. Who can use Kinlo (18+)</a></li>
+      <li><a href="#accounts">4. Accounts and signing in</a></li>
+      <li><a href="#clients">5. Using Kinlo as a client</a></li>
+      <li><a href="#listings">6. Creator listings and review</a></li>
+      <li><a href="#membership">7. Membership, free period, auto-renewal</a></li>
+      <li><a href="#content">8. Your content and the licence you give us</a></li>
+      <li><a href="#reviews">9. Reviews and reports</a></li>
+      <li><a href="#rules">10. Acceptable use and prohibited content</a></li>
+      <li><a href="#termination">11. Suspension, removal and deleting your account</a></li>
+      <li><a href="#third-parties">12. Other services we rely on</a></li>
+      <li><a href="#disclaimers">13. Disclaimers</a></li>
+      <li><a href="#liability">14. Limitation of liability</a></li>
+      <li><a href="#indemnity">15. Indemnity</a></li>
+      <li><a href="#law">16. Governing law and disputes</a></li>
+      <li><a href="#changes">17. Changes to these Terms</a></li>
+      <li><a href="#general">18. General</a></li>
+      <li><a href="#contact">19. Contact</a></li>
+    </ol>
 
-    <h2>4. Direct Contracting &amp; Liability</h2>
-    <p>All project agreements, deliverables, schedules, and payments are negotiated directly between the client and the creator. Kinlo is not a party to those agreements.</p>
-  </div>
+    <section id="who">
+      <h2>1. Who we are</h2>
+      <p>Kinlo ("Kinlo", "we", "us") runs the website at usekinlo.com. Kinlo is operated by <span class="lg-ph">[LEGAL ENTITY NAME]</span>, <span class="lg-ph">[REGISTERED ADDRESS]</span>. You can reach us at <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>.</p>
+      <p>These Terms are an agreement between you and Kinlo. By creating an account, or by using Kinlo to contact a creator or to list yourself, you agree to them. If you do not agree, please do not use Kinlo.</p>
+    </section>
+
+    <section id="directory">
+      <h2>2. What Kinlo is, and is not</h2>
+      <p>Kinlo is a directory of independent creators (for example videographers, photographers, drone pilots and artists) and teachers of classes (for example pottery, painting, cooking or music) in the United States. Clients browse profiles and send inquiries; creators reply and agree everything else with the client directly.</p>
+      <ul>
+        <li><strong>We are not a party to any deal.</strong> Any agreement about work, classes, dates, prices, deliverables, deposits, refunds or cancellations is between the client and the creator only.</li>
+        <li><strong>We do not handle payments between clients and creators</strong>, hold money, or take a commission or fee on any job. Clients pay creators however the two of them agree.</li>
+        <li><strong>Creators are not our employees or agents.</strong> They are independent businesses and people. We do not supervise their work.</li>
+        <li><strong>What we check is limited.</strong> A person at Kinlo reviews each creator application, and gallery photos are checked before they are shown. This does not mean we have verified a creator's identity, skills, licences, insurance or history. Claims on a profile are shown as self-reported unless they are marked as verified. Please make your own checks before you hire or book anyone.</li>
+      </ul>
+    </section>
+
+    <section id="eligibility">
+      <h2>3. Who can use Kinlo (18+)</h2>
+      <p>You must be at least 18 years old to create an account or use Kinlo's features. Creators give their date of birth when they apply. Clients confirm that they are 18 or older before they contact a creator, and we may also ask a client for a date of birth. If we learn that someone under 18 has an account, we will close it or limit it.</p>
+      <p>You must also be able to make a binding agreement, and you must not be barred from using Kinlo under any law that applies to you.</p>
+    </section>
+
+    <section id="accounts">
+      <h2>4. Accounts and signing in</h2>
+      <ul>
+        <li>Kinlo has no passwords. You sign in with a one-time code that we send to your email address, or with your Google account.</li>
+        <li>Keep access to your email account and your Google account secure. Anyone who can read your email can sign in to your Kinlo account.</li>
+        <li>An account is for one person. Give us accurate information and keep it up to date.</li>
+        <li>You are responsible for what happens in your account. Tell us at <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> straight away if you think someone else has used it.</li>
+        <li>When you sign up, we record that you accepted these Terms, which version you accepted and when.</li>
+      </ul>
+    </section>
+
+    <section id="clients">
+      <h2>5. Using Kinlo as a client</h2>
+      <ul>
+        <li>Browsing Kinlo and contacting creators is free for clients.</li>
+        <li>To send an inquiry or see a creator's contact details, you sign in with an email code or Google, accept the current Terms, and confirm you are 18 or older. How many contact details you can view per day is limited, to protect creators from scraping.</li>
+        <li>Your inquiry (your name, the details you enter and your message) is sent to the creator by email and appears in their Kinlo inbox. Only send what you are happy for the creator to see.</li>
+        <li>Use creators' contact details only to talk to them about hiring them or booking a class. Do not add them to mailing lists or pass them on.</li>
+        <li>A creator may decline your inquiry or block you from contacting them again.</li>
+      </ul>
+    </section>
+
+    <section id="listings">
+      <h2>6. Creator listings and review</h2>
+      <ul>
+        <li><strong>Applying.</strong> You apply with your real details, your date of birth (you must be 18 or older), your craft, your city and examples of your work. A person reviews every application. We may approve it, ask you to change something, or reject it. We do not have to give a reason, but we try to.</li>
+        <li><strong>Going live.</strong> After approval you go live by starting your membership (section 7). If you do not do this within 30 days of approval, the approval lapses and you can apply again.</li>
+        <li><strong>Keeping it accurate.</strong> Your profile, prices, services, classes and claims must be true and current. Large changes to an approved profile may be reviewed again.</li>
+        <li><strong>Your contact details</strong> (the email address and phone number you give for clients) are shown to signed-in clients who have confirmed they are 18 or older.</li>
+        <li><strong>Order of results.</strong> We decide the order in which profiles appear in search and on Kinlo's pages. It is worked out automatically. While Kinlo is new, more complete profiles come first, then Founding creators, then the most recently approved. Later we may switch to an order based on how complete a profile is, how quickly the creator replies to inquiries, how recently the profile was updated, how much interest it gets from clients, a temporary boost for newly approved profiles and a small boost for Founding creators. Nobody can pay Kinlo for a higher place.</li>
+        <li><strong>Your obligations to clients.</strong> You are responsible for the work and classes you offer, for any licences, permits, insurance and tax that your work needs (for example drone pilot certification), and for complying with the law. Use the personal information clients send you only to reply to them and to do the work they ask for.</li>
+        <li><strong>Founding creators.</strong> The first 100 creators we approve receive a Founding number and a longer free period (section 7). A Founding number, once given, stays with the profile.</li>
+      </ul>
+    </section>
+
+    <section id="membership">
+      <h2>7. Creator membership, free period and auto-renewal</h2>
+      <p class="lg-caps"><strong>Your membership renews automatically every month and your card is charged $19.99 each month until you cancel. You can cancel at any time in the Stripe billing portal, which you reach from the Billing page of your Kinlo account.</strong></p>
+      <h3>Price</h3>
+      <p>Creator membership costs <strong>$19.99 (US dollars) per month</strong><span class="lg-ph">[CONFIRM: "plus any sales tax that applies", if Stripe Tax is switched on]</span>. Clients pay nothing.</p>
+      <h3>The free period</h3>
+      <ul>
+        <li>Your free period <strong>starts on the day your profile is approved</strong>, not on the day you add your card. Founding creators (the first 100 approved) get <strong>90 days</strong>; other creators get <strong>30 days</strong>. Your approval email tells you how many free days you have.</li>
+        <li>To go live you add a card through Stripe Checkout. If free days remain, <strong>nothing is charged that day</strong>. Your first charge of $19.99 is taken automatically when the free period ends, and then once a month on the same day of the month.</li>
+        <li>If you add your card when less than about two days of the free period are left, there is no free period left to give, and the first monthly charge is taken when you subscribe.</li>
+        <li>The free period is given once. If you had a free period before, or you come back after cancelling, you are charged from the day you subscribe again. We may refuse a second free period where a card or account has already received one.</li>
+        <li>We email you before your free period ends (about 14, 7 and 3 days before) to remind you of the date and the price.</li>
+      </ul>
+      <h3>Cancelling</h3>
+      <ul>
+        <li>You can cancel at any time, online, in the Stripe billing portal: open <a href="/billing">Billing</a> in your account and choose to manage your membership. You do not need to contact us.</li>
+        <li>If you cancel during the free period, you will not be charged.</li>
+        <li>If you cancel after a payment, your membership <span class="lg-ph">[CONFIRM in the Stripe portal settings: "stays active until the end of the month you have paid for and is then not renewed"]</span>. When the membership ends, your profile is no longer shown.</li>
+        <li><strong>No refunds for partial months.</strong> Payments already made are not refunded, in whole or in part, unless the law requires it.</li>
+        <li>Deleting your Kinlo account cancels your membership immediately. There is no refund for the rest of that month.</li>
+      </ul>
+      <h3>Failed payments</h3>
+      <p>If a payment fails, your profile stays visible for a grace period of 7 days while you update your card in the billing portal. If payment still has not gone through after that, your profile is hidden until it does.</p>
+      <h3>Price changes</h3>
+      <p>If we change the monthly price, we will email you at least 30 days before the new price applies to you. If you do not want to pay the new price, you can cancel before it starts.</p>
+      <h3>Payments are handled by Stripe</h3>
+      <p>Card payments are processed by Stripe. We do not see or store your full card number. Stripe's own terms apply to payments.</p>
+    </section>
+
+    <section id="content">
+      <h2>8. Your content and the licence you give us</h2>
+      <p>"Your content" means what you put on Kinlo: profile text, photos, links to videos, services, classes, prices, messages, inquiries and reviews.</p>
+      <ul>
+        <li><strong>You keep ownership</strong> of your content.</li>
+        <li><strong>Licence to Kinlo.</strong> You give Kinlo a non-exclusive, worldwide, royalty-free licence to host, store, copy, resize, format and display your content on Kinlo, in Kinlo's search results and pages, and in the link previews that appear when someone shares a Kinlo page, for as long as it is on Kinlo. We use this licence only to run and show Kinlo. It ends when you remove the content or delete your account, except for copies that remain for a short time in backups.</li>
+        <li><strong>You promise</strong> that you own your content or have permission to use it, that people who can be recognised in your photos agreed to them being shown, and that your content does not break the law or anyone's rights.</li>
+        <li>Messages and inquiries are shown only to the people in that conversation, and to Kinlo staff when needed to deal with a report or to keep Kinlo safe.</li>
+        <li><strong>Copyright complaints.</strong> If you think content on Kinlo infringes your copyright, email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> with the page link, the work you own, and your contact details. We will look at it and remove content where that is the right thing to do. <span class="lg-ph">[OPTIONAL: name a registered DMCA agent here]</span></li>
+      </ul>
+    </section>
+
+    <section id="reviews">
+      <h2>9. Reviews and reports</h2>
+      <ul>
+        <li>A client can review a creator only after sending that creator an inquiry, and only once at least 7 days have passed since the inquiry (and since the client's account was created). One review per inquiry.</li>
+        <li>Reviews may be checked by a person before they appear. Published reviews show the rating, the text and the date; they do not show the reviewer's name.</li>
+        <li>Reviews must be honest and about your own experience. Do not write reviews for yourself, for someone you know, or in exchange for anything. Creators must not pressure clients about reviews.</li>
+        <li>A creator can dispute a review once. We may remove reviews that break these Terms. We do not edit what people wrote.</li>
+        <li>Signed-in users can report a profile, photo, inquiry, message or review. A person at Kinlo looks at each report and decides what to do. We may not always be able to tell you the outcome.</li>
+      </ul>
+    </section>
+
+    <section id="rules">
+      <h2>10. Acceptable use and prohibited content</h2>
+      <p>Do not use Kinlo to:</p>
+      <ul>
+        <li>break any law, or help someone else do so;</li>
+        <li>post content that is false or misleading, including fake profiles, fake reviews, or work that is not yours;</li>
+        <li>post sexual content, content involving minors in any sexual or unsafe way, hateful or violent content, or content that harasses, threatens or bullies anyone;</li>
+        <li>infringe anyone's copyright, trademark, privacy or other rights;</li>
+        <li>send spam, chain messages or unrelated advertising, or contact creators for anything other than real work or classes;</li>
+        <li>offer or ask for anything illegal or unsafe, including services that need a licence you do not hold;</li>
+        <li>collect other users' information by scraping, bots or any automated means, or copy the directory;</li>
+        <li>get around limits, bot checks, blocks, suspensions or the free-period rules, or open accounts to do so;</li>
+        <li>interfere with Kinlo's systems, probe them for weaknesses without our written permission, or upload malware;</li>
+        <li>pretend to be someone else, or to be connected with Kinlo when you are not.</li>
+      </ul>
+    </section>
+
+    <section id="termination">
+      <h2>11. Suspension, removal and deleting your account</h2>
+      <ul>
+        <li>We may hide or remove content, hide a profile, refuse an application, or suspend or close an account if we reasonably believe these Terms or the law have been broken, or to protect users or Kinlo. Where it is safe and lawful we will tell you why. If we close a creator account for a serious or repeated breach, payments already made are not refunded.</li>
+        <li>We may change, pause or stop parts of Kinlo. If we stop the creator membership altogether, we will cancel memberships so that no further charges are taken.</li>
+        <li><strong>You can delete your account at any time</strong> from your account page (<a href="/seller/account">creator account</a> or <a href="/seeker/dashboard">client dashboard</a>). Deleting cancels any membership, removes your uploaded files, and deletes your profile, inquiries, messages, saved creators and reviews. Our <a href="/privacy#retention">Privacy Policy</a> lists the few records we keep afterwards and why.</li>
+        <li>Sections 2, 8 (for content already shared, until removed), 13, 14, 15, 16 and 18 continue after your account ends.</li>
+      </ul>
+    </section>
+
+    <section id="third-parties">
+      <h2>12. Other services we rely on</h2>
+      <p>Kinlo uses other companies to run: Stripe for payments, Google if you choose Google sign-in, and others listed in our <a href="/privacy#processors">Privacy Policy</a>. Creator profiles may link to the creator's own website, Instagram, or videos on YouTube, Vimeo or TikTok. Those services and sites have their own terms and we are not responsible for them.</p>
+    </section>
+
+    <section id="disclaimers">
+      <h2>13. Disclaimers</h2>
+      <p class="lg-caps">Kinlo is provided "as is" and "as available". To the fullest extent the law allows, we make no promises or warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, title and non-infringement. We do not promise that Kinlo will always be available or free of errors, that any creator is qualified, licensed, insured or suitable, that information on profiles is accurate, or that you will get any number of inquiries, clients or bookings.</p>
+      <p>You are responsible for your dealings with other users. Take sensible care when you meet people you found online.</p>
+    </section>
+
+    <section id="liability">
+      <h2>14. Limitation of liability</h2>
+      <p class="lg-caps">To the fullest extent the law allows: (a) Kinlo is not liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, revenue, data or goodwill; (b) Kinlo is not liable for anything a creator or client does or fails to do, including the quality, safety or legality of any work or class, or any payment between them; and (c) Kinlo's total liability for all claims relating to Kinlo or these Terms is limited to the greater of the amount you paid Kinlo in the 12 months before the claim arose and US $100.</p>
+      <p>Some places do not allow some of these limits, so they may not all apply to you. Nothing in these Terms limits liability that cannot be limited by law.</p>
+    </section>
+
+    <section id="indemnity">
+      <h2>15. Indemnity</h2>
+      <p>If someone makes a claim against Kinlo because of your content, your dealings with another user, or your breach of these Terms or the law, you agree to cover Kinlo's reasonable losses and costs (including reasonable legal fees), to the extent the law allows. We will tell you about the claim and may choose to handle it ourselves.</p>
+    </section>
+
+    <section id="law">
+      <h2>16. Governing law and disputes</h2>
+      <p>These Terms are governed by the laws of the State of <span class="lg-ph">[STATE]</span> and the federal laws of the United States, without regard to conflict-of-law rules. Any dispute that is not resolved informally will be handled by the state or federal courts located in <span class="lg-ph">[COUNTY], [STATE]</span>, unless the law where you live gives you the right to bring a claim in your local courts.</p>
+      <p>Before starting any claim, please email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> so we can try to sort it out. <span class="lg-ph">[LAWYER TO DECIDE: arbitration / class-action waiver / small-claims carve-out]</span></p>
+    </section>
+
+    <section id="changes">
+      <h2>17. Changes to these Terms</h2>
+      <p>We may update these Terms. Each version has a version date, shown at the top of this page. When we make a change that matters, we publish the new version with a new date and <strong>ask you to accept it</strong> the next time you use your account. Until you accept the new version, you cannot send inquiries, view creators' contact details or apply as a creator. If you do not agree to the new version, you can delete your account. A change to the membership price follows section 7.</p>
+    </section>
+
+    <section id="general">
+      <h2>18. General</h2>
+      <ul>
+        <li>These Terms and the Privacy Policy are the whole agreement between you and Kinlo about Kinlo.</li>
+        <li>If a court finds part of these Terms unenforceable, the rest stays in effect.</li>
+        <li>If we do not enforce a right straight away, we can still enforce it later.</li>
+        <li>You may not transfer your account or these Terms to someone else. We may transfer them as part of a merger, sale or reorganisation, and will tell you if we do.</li>
+        <li>We send notices by email to the address on your account, or by showing them on Kinlo.</li>
+      </ul>
+    </section>
+
+    <section id="contact">
+      <h2>19. Contact</h2>
+      <p>Email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>. Post: <span class="lg-ph">[LEGAL ENTITY NAME]</span>, <span class="lg-ph">[REGISTERED ADDRESS]</span>.</p>
+      <a class="lg-back" href="/">← Back to Kinlo</a>
+    </section>
+  </main>
+
+  <div id="nexus-footer-root"></div>
+  <script src="/assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>
 </body>
+
 </html>

@@ -1,0 +1,23 @@
+# Kinlo — https://usekinlo.com
+# Public pages: /, /explore, /pricing, /c/<creator>, /hire/<category>/<city>, /terms, /privacy.
+# Signed-in app pages and the API are not for search engines. Creator photos (/api/img/) stay crawlable
+# so search results and link previews can show them.
+
+User-agent: *
+Allow: /api/img/
+Disallow: /api/
+Disallow: /app
+Disallow: /dashboard
+Disallow: /application-status
+Disallow: /apply
+Disallow: /onboarding
+Disallow: /billing
+Disallow: /inbox
+Disallow: /saved
+Disallow: /seller
+Disallow: /seeker
+Disallow: /admin
+Disallow: /auth/
+Disallow: /unsubscribe
+
+Sitemap: https://usekinlo.com/sitemap.xml

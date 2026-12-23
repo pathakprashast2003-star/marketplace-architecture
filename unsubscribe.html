@@ -1,23 +1,118 @@
 <!DOCTYPE html>
+<!--
+  /unsubscribe?t=<token>. Emails link to /api/unsubscribe?t=... (src/lib/email.ts), which shows its own confirm page.
+  This page is the same flow in the site's look, for anyone who lands on /unsubscribe: it reads ?t=, asks for a click
+  (so mail scanners that pre-open links do not unsubscribe people), then POSTs to /api/unsubscribe?t=<token> exactly
+  as the backend expects (token in the query string, no body) and shows the server's real answer.
+-->
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Unsubscribed · Kinlo</title>
-  <link rel="stylesheet" href="css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; padding: 24px; }
-    .box { max-width: 480px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 40px 32px; }
-    h1 { font-size: 1.75rem; margin: 0 0 12px; }
-    p { color: #94A3B8; margin-bottom: 24px; }
-    .btn { display: inline-block; background: #2563EB; color: #fff; padding: 10px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; }
-  </style>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Email preferences · Kinlo</title>
+  <meta name="description" content="Stop Kinlo update emails.">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/explore.css?v=20">
+  <link rel="stylesheet" href="/css/legal.css?v=1">
 </head>
+
 <body>
-  <div class="box">
-    <h1>You’re unsubscribed.</h1>
-    <p id="unsub-msg">You will no longer receive non-essential emails from Kinlo.</p>
-    <a class="btn" href="/">Return to Kinlo</a>
-  </div>
+  <header>
+    <nav class="nx-explore-nav lg-legal-nav" aria-label="Main Navigation">
+      <a href="/" class="nx-nav-brand">
+        <span class="nx-nav-brand-dot" aria-hidden="true"></span>
+        <span>kinlo.</span>
+      </a>
+      <div class="nx-nav-links">
+        <a href="/explore" class="nx-nav-link">Explore</a>
+        <a href="/privacy" class="nx-nav-link">Privacy</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="us-card" id="unsub" aria-live="polite">
+    <!-- state: ask (valid-looking link) -->
+    <div id="usAsk" hidden>
+      <h1>Stop Kinlo update emails?</h1>
+      <p>You will no longer get update emails, such as the weekly summary of your inquiries.</p>
+      <p>You will still get emails you need to use Kinlo: sign-in codes, new inquiries and messages, and account and billing notices.</p>
+      <div class="us-actions">
+        <button type="button" class="us-btn" id="usConfirm">Unsubscribe</button>
+        <a class="us-btn us-btn-ghost" href="/">Keep getting them</a>
+      </div>
+      <p class="us-status" id="usStatus" role="status"></p>
+    </div>
+
+    <!-- state: done (only after the server said yes) -->
+    <div id="usDone" hidden>
+      <h1>You're unsubscribed.</h1>
+      <p>You will not get Kinlo update emails any more. Emails about your own inquiries, messages and billing still arrive.</p>
+      <div class="us-actions"><a class="us-btn" href="/">Back to Kinlo</a></div>
+    </div>
+
+    <!-- state: bad or missing link -->
+    <div id="usBad" hidden>
+      <h1>This unsubscribe link doesn't work.</h1>
+      <p>It may be incomplete or changed. Please use the Unsubscribe link at the bottom of one of our emails again, or email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> and we will remove you.</p>
+      <div class="us-actions"><a class="us-btn us-btn-ghost" href="/">Back to Kinlo</a></div>
+    </div>
+
+    <noscript>
+      <h1>Stop Kinlo update emails</h1>
+      <p>This page needs JavaScript. You can also use the Unsubscribe link in the email itself, or email
+        <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>.</p>
+    </noscript>
+  </main>
+
+  <footer class="lg-foot">
+    <span>© Kinlo</span>
+    <a href="/terms">Terms</a>
+    <a href="/privacy">Privacy</a>
+    <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>
+  </footer>
+
+  <script src="/js/kinlo-app.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+      var t = new URLSearchParams(location.search).get('t') || '';
+      var ask = document.getElementById('usAsk');
+      var done = document.getElementById('usDone');
+      var bad = document.getElementById('usBad');
+      var btn = document.getElementById('usConfirm');
+      var status = document.getElementById('usStatus');
+
+      function show(el) {
+        [ask, done, bad].forEach(function (x) { x.hidden = x !== el; });
+      }
+
+      // Same limits the server checks first (src/app/api/unsubscribe/route.ts): present, at most 600 chars, "<email>.<signature>".
+      if (!t || t.length > 600 || t.indexOf('.') < 1) { show(bad); return; }
+      show(ask);
+
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.textContent = 'Unsubscribing…';
+        status.textContent = '';
+        status.className = 'us-status';
+        window.KinloApp.api('POST', '/api/unsubscribe?t=' + encodeURIComponent(t)).then(function () {
+          show(done);
+        }, function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Unsubscribe';
+          if (err && err.code === 'invalid_link') { show(bad); return; }
+          status.className = 'us-status is-error';
+          status.textContent = err && err.code === 'rate_limited'
+            ? 'Too many attempts from your network. Please wait a few minutes and try again.'
+            : window.KinloApp.message(err);
+        });
+      });
+    })();
+  </script>
 </body>
+
 </html>

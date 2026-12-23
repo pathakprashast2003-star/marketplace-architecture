@@ -1,6 +1,7 @@
 import { requireUser } from '@/lib/auth'
 import { adminClient } from '@/lib/db'
 import { json, route } from '@/lib/http'
+import { monthlyPriceCents } from '@/lib/price'
 import { serverClient } from '@/lib/supabase-server'
 
 // Everything the dashboard needs about the signed-in person. Read with their own permissions (RLS).
@@ -12,7 +13,7 @@ export const GET = route(async () => {
     supabase.from('user_roles').select('role').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('creators')
-      .select('id, slug, status, hidden_reason, canceled_reason, display_name, founding_number, approved_at, reject_reason, needs_review, referral_code')
+      .select('id, slug, status, hidden_reason, canceled_reason, display_name, founding_number, approved_at, reject_reason, needs_review, referral_code, created_at')
       .eq('user_id', user.id)
       .maybeSingle(),
   ])
@@ -24,8 +25,9 @@ export const GET = route(async () => {
         .maybeSingle()
     : { data: null }
   // Which Terms version is current, and has this person accepted it? The pages ask again when not.
+  // Also the monthly price shown on creator pages (same source as admin analytics).
   const [settings, consents] = await Promise.all([
-    adminClient().from('app_settings').select('key, value').in('key', ['terms_version', 'adult_statement_version']),
+    adminClient().from('app_settings').select('key, value').in('key', ['terms_version', 'adult_statement_version', 'monthly_price_cents']),
     supabase.from('consents').select('kind, version').eq('user_id', user.id),
   ])
   if (settings.error) throw new Error(`settings read failed: ${settings.error.message}`)
@@ -41,5 +43,6 @@ export const GET = route(async () => {
     role: role.data?.role ?? 'client',
     creator: creator.data,
     billing: billing.data,
+    price: { monthly_cents: monthlyPriceCents(settings.data?.find((r) => r.key === 'monthly_price_cents')?.value) },
   })
 })

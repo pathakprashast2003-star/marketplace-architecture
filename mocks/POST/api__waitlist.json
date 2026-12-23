@@ -2,7 +2,7 @@
   "status": 200,
   "body": {
     "ok": true,
-    "edit_token": "mock-edit-token",
+    "edit_token": "5e1d7c2a-9b3f-4e6a-8c1d-2f7a9b0c3d4e",
     "referral_code": "MOCKREF1"
   }
 }

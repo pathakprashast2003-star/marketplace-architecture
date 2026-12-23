@@ -4,6 +4,7 @@
     "media": [],
     "reviews": [],
     "reports": [],
-    "claims": []
+    "claims": [],
+    "signed_url_expires_in": 300
   }
 }

@@ -9,5 +9,7 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 60_000,
     fileParallelism: true,
+    // the local test Postgres allows 100 connections; more workers run out of them
+    maxWorkers: 4,
   },
 })

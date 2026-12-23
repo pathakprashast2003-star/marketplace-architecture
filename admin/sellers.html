@@ -173,7 +173,7 @@
       actions.appendChild(h('a', { class: 'app-btn app-btn-ghost app-btn-sm', href: '/admin/queue?id=' + encodeURIComponent(c.id), text: 'Details' }));
       return h('tr', { 'data-id': c.id }, [
         name,
-        h('td', null, [A.pill(c.status, c.hidden_reason), c.needs_review ? h('span', { class: 'adm-sub', text: 'Edits waiting' }) : null]),
+        h('td', null, [A.pill(c.status, c.hidden_reason), hideNote(c), c.needs_review ? h('span', { class: 'adm-sub', text: 'Edits waiting' }) : null]),
         h('td', { class: 'is-num', text: c.founding_number ? '#' + c.founding_number : '—' }),
         h('td', { text: billing }),
         h('td', { class: 'is-date', text: c.trial_ends_at ? A.date(c.trial_ends_at) : '—' }),
@@ -181,6 +181,13 @@
         h('td', { class: 'is-date', text: A.date(c.created_at) }),
         h('td', null, [actions])
       ]);
+    }
+
+    // Why an admin hid this creator: the reason typed when hiding (hidden_note), with the date.
+    function hideNote(c) {
+      if (c.status !== 'hidden' || c.hidden_reason !== 'admin') return null;
+      var when = c.hidden_at ? ' (' + A.date(c.hidden_at) + ')' : '';
+      return h('span', { class: 'adm-sub adm-hide-note', text: c.hidden_note ? 'Reason: ' + c.hidden_note + when : 'No reason given' + when });
     }
 
     var MSG = {

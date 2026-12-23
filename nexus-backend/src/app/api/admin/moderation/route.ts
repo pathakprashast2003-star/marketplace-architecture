@@ -3,19 +3,25 @@ import { requireAdmin } from '@/lib/auth'
 import { adminClient, rpc } from '@/lib/db'
 import { json, readJson, route } from '@/lib/http'
 import { adminModeration } from '@/lib/schemas'
+import { SIGNED_URL_SECONDS, signPaths } from '../../_lib/reads'
+
+type Item = Record<string, unknown>
+type Queue = { media: Array<Item & { kind: string; storage_path: string | null }>; reviews: Item[]; reports: Item[]; claims: Item[] }
 
 // What is waiting for a person: new media, new and disputed reviews, open reports, unverified claims.
+// Every item carries `creator: {id, display_name, slug, status}` (a report: the creator it is about, or
+// null). Pending images come with a 5-minute signed link (`signed_url`), signed by the server only after
+// the admin + MFA check; video links have signed_url null.
 export const GET = route(async () => {
-  await requireAdmin()
-  const db = adminClient()
-  const [media, reviews, reports, claims] = await Promise.all([
-    db.from('media').select('id, creator_id, kind, storage_path, url, provider, created_at').eq('status', 'pending').order('created_at').limit(100),
-    db.from('reviews').select('id, creator_id, rating, body, status, suspect, dispute_reason, dispute_open, created_at').or('status.eq.pending,dispute_open.eq.true').order('created_at').limit(100),
-    db.from('reports').select('id, target_type, target_id, reason, created_at').eq('status', 'open').order('created_at').limit(100),
-    db.from('creator_claims').select('id, creator_id, claim, created_at').eq('verified', false).order('created_at').limit(100),
-  ])
-  for (const r of [media, reviews, reports, claims]) if (r.error) throw new Error(`moderation query failed: ${r.error.message}`)
-  return json({ media: media.data, reviews: reviews.data, reports: reports.data, claims: claims.data })
+  const admin = await requireAdmin()
+  const q = await rpc<Queue>('admin_moderation_queue', { p_admin_id: admin.id })
+  const images = q.media.filter((m) => m.kind === 'image')
+  const urls = await signPaths(adminClient(), images.map((m) => m.storage_path))
+  return json({
+    ...q,
+    media: q.media.map((m) => ({ ...m, signed_url: m.kind === 'image' && m.storage_path ? (urls[m.storage_path] ?? null) : null })),
+    signed_url_expires_in: SIGNED_URL_SECONDS,
+  })
 })
 
 export const POST = route(async (req: NextRequest) => {

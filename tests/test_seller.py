@@ -108,14 +108,22 @@ def test_seller_mock_files_are_valid_and_shaped_right():
     assert set(inbox) == {"as", "total", "page", "page_size", "items"}
     assert set(inbox["items"][0]) == {"id", "status", "created_at", "last_message_at", "other", "brief", "last_message"}
     thread = load_mock("GET", "api__inquiries__[id]")["body"]
-    assert set(thread) == {"as", "inquiry", "other", "can_reply", "messages", "has_more", "next_before"}
+    assert set(thread) == {"as", "inquiry", "other", "can_reply", "messages", "has_more", "next_before", "review"}
+    assert thread["review"] is None  # the review block is for the client's view only
+    reviews = load_mock("GET", "api__creator__reviews")["body"]
+    assert set(reviews) == {"total", "items", "published", "page", "page_size"}
+    assert set(reviews["items"][0]) == {"id", "inquiry_id", "rating", "body", "status", "created_at", "client_name",
+                                        "disputed", "disputed_at", "dispute_reason", "dispute_open", "can_dispute"}
+    me = load_mock("GET", "api__me--creator-trialing")["body"]
+    assert me["price"] == {"monthly_cents": 1999} and me["creator"]["created_at"]
     assert load_mock("POST", "api__billing__checkout--creator-trialing")["body"] == {"error": "already_subscribed"}
 
 
 # ------------------------------------------------------------------ guards and redirects
 
 PAGES = ["/seller/pending-review", "/seller/reapply", "/seller/activate", "/seller/billing", "/seller/dashboard",
-         "/seller/storefront-editor", "/seller/messages", f"/seller/messages/{THREAD_ID}", "/seller/account"]
+         "/seller/storefront-editor", "/seller/messages", f"/seller/messages/{THREAD_ID}", "/seller/account",
+         "/seller/reviews"]
 
 
 @pytest.mark.parametrize("path", PAGES + ["/billing"])
@@ -148,6 +156,9 @@ def test_wrong_role_goes_home(browser, variant, dest, path):
     ("creator-rejected", "/seller/billing", "/seller/reapply"),
     ("creator-approved", "/seller/dashboard", "/seller/activate"),
     ("creator-approved", "/seller/messages", "/seller/activate"),
+    ("creator-approved", "/seller/reviews", "/seller/activate"),
+    ("creator-applied", "/seller/reviews", "/seller/pending-review"),
+    ("creator-rejected", "/seller/reviews", "/seller/reapply"),
     ("creator-hidden_payment", "/seller/dashboard", "/seller/activate"),
     ("creator-canceled", "/seller/dashboard", "/seller/activate"),
     ("creator-hidden_admin", "/seller/activate", "/seller/dashboard"),
@@ -179,6 +190,8 @@ ALLOWED = [
     ("creator-hidden_admin", "/seller/dashboard", "hidden by the Kinlo team"),
     ("creator-trialing", "/seller/storefront-editor", "Profile"),
     ("creator-trialing", "/seller/messages", "Messages"),
+    ("creator-trialing", "/seller/reviews", "Never showed up."),
+    ("creator-canceled", "/seller/reviews", "Reviews"),
     ("creator-trialing", f"/seller/messages/{THREAD_ID}", "Sam Carter"),
     ("creator-active", "/seller/account", "Delete account"),
 ]
@@ -206,11 +219,11 @@ def test_billing_short_url_serves_billing_page(browser):
 
 
 @pytest.mark.parametrize("variant,shown,hidden", [
-    ("creator-applied", ["Application", "Storefront", "Account", "Sign out"], ["Dashboard", "Messages", "Billing", "View my profile"]),
-    ("creator-rejected", ["Reapply", "Account"], ["Storefront", "Billing", "Messages", "Dashboard"]),
-    ("creator-approved", ["Activate", "Storefront", "Billing"], ["Dashboard", "Messages", "View my profile"]),
-    ("creator-trialing", ["Dashboard", "Messages", "Storefront", "Billing", "View my profile", "Sign out"], ["Activate"]),
-    ("creator-hidden_admin", ["Dashboard", "Messages", "Billing"], ["View my profile", "Activate"]),
+    ("creator-applied", ["Application", "Storefront", "Account", "Sign out"], ["Dashboard", "Messages", "Reviews", "Billing", "View my profile"]),
+    ("creator-rejected", ["Reapply", "Account"], ["Storefront", "Billing", "Messages", "Reviews", "Dashboard"]),
+    ("creator-approved", ["Activate", "Storefront", "Billing"], ["Dashboard", "Messages", "Reviews", "View my profile"]),
+    ("creator-trialing", ["Dashboard", "Messages", "Reviews", "Storefront", "Billing", "View my profile", "Sign out"], ["Activate"]),
+    ("creator-hidden_admin", ["Dashboard", "Messages", "Reviews", "Billing"], ["View my profile", "Activate"]),
 ])
 def test_nav_shows_only_what_the_status_allows(browser, variant, shown, hidden):
     home = {"creator-applied": "/seller/pending-review", "creator-rejected": "/seller/reapply",
@@ -241,12 +254,15 @@ def test_nav_sign_out_posts_and_goes_to_login(browser):
 
 def test_pending_review_shows_submitted_date_and_edit_link(browser):
     ctx, page = new_page(browser, "creator-applied")
+    creator_calls = []
+    page.on("request", lambda r: creator_calls.append(r.url) if re.search(r"/api/creator$", r.url) else None)
     open_page(page, "/seller/pending-review")
     page.wait_for_function("document.getElementById('submitted').textContent.indexOf('2026') !== -1")
     assert page.locator("#submitted").inner_text() == "Dec 18, 2026"
     assert "A person reviews every application" in page.locator("main").inner_text()
     assert page.get_by_role("link", name="Edit my profile").get_attribute("href") == "/seller/storefront-editor"
     assert page.locator("#needsReview").is_hidden()
+    assert creator_calls == []  # the date comes from /api/me (creator.created_at)
     ctx.close()
 
 
@@ -254,6 +270,7 @@ def test_pending_review_needs_review_notice_and_load_error(browser):
     ctx, page = new_page(browser, "creator-applied")
     me = me_body("creator-applied")
     me["creator"]["needs_review"] = True
+    del me["creator"]["created_at"]  # an older /api/me: falls back to GET /api/creator
     route_me(page, me)
     route_json(page, re.compile(r".*/api/creator$"), {"error": "server_error"}, 500)
     open_page(page, "/seller/pending-review")
@@ -296,6 +313,27 @@ def test_activate_approved_shows_real_numbers_and_disclosure(browser):
     d = page.locator("#disclosure").inner_text()
     assert "$19.99/month after the free trial" in d and "renews automatically" in d and "Cancel any time in Billing" in d
     assert "Activate by" in text
+    ctx.close()
+
+
+def test_price_comes_from_api_me(browser):
+    for variant, path in [("creator-approved", "/seller/activate"), ("creator-trialing", "/seller/billing"),
+                          ("creator-trialing", "/seller/dashboard"), ("creator-canceled", "/seller/billing")]:
+        ctx, page = new_page(browser, variant)
+        me = me_body(variant)
+        me["price"] = {"monthly_cents": 2499}
+        route_me(page, me)
+        open_page(page, path)
+        page.wait_for_function("document.body.innerText.indexOf('$24.99') !== -1")
+        assert "$19.99" not in page.locator("main").inner_text(), (variant, path)
+        ctx.close()
+    # no price in /api/me (older server): the $19.99 default stays
+    ctx, page = new_page(browser, "creator-approved")
+    me = me_body("creator-approved")
+    del me["price"]
+    route_me(page, me)
+    open_page(page, "/seller/activate")
+    page.wait_for_function("document.getElementById('disclosure').textContent.indexOf('$19.99') !== -1")
     ctx.close()
 
 
@@ -890,6 +928,123 @@ def test_editor_claim_add(browser):
     page.locator("#claims").get_by_text("Licensed pilot").wait_for()
     assert json.loads(got[0].post_data) == {"claim": "Licensed pilot"}
     assert "Self-reported" in page.locator("#claims li").last.inner_text()
+    ctx.close()
+
+
+def test_editor_claim_delete(browser):
+    ctx, page = editor(browser)
+    first = page.locator("#claims li").first
+    cid = first.get_attribute("data-claim-id")
+    assert cid == "2e5f6a7b-8c9d-4e0f-8a1b-3c4d5e6f7a8b"
+    dels = capture(page, re.compile(r".*/api/creator/claims/[^/]+$"), "DELETE", {"ok": True})
+    first.locator("[data-delete-claim]").click()
+    # cancel first: nothing sent
+    page.locator(".app-modal .app-btn-secondary").last.click()
+    page.wait_for_timeout(100)
+    assert dels == []
+    first.locator("[data-delete-claim]").click()
+    confirm_modal(page)
+    page.wait_for_function(f"!document.querySelector(\"[data-claim-id='{cid}']\")")
+    assert dels[0].url.endswith("/api/creator/claims/" + cid) and not dels[0].post_data
+    assert page.locator("#claims li").count() == 1
+    assert page.errors == []
+    ctx.close()
+
+
+def test_editor_claim_delete_errors(browser):
+    ctx, page = editor(browser)
+    capture(page, re.compile(r".*/api/creator/claims/[^/]+$"), "DELETE", {"error": "rate_limited"}, 429)
+    page.locator("#claims li").first.locator("[data-delete-claim]").click()
+    confirm_modal(page)
+    page.locator(".app-toast.is-error").wait_for()
+    assert page.locator("#claims li").count() == 2  # still there; the button works again
+    assert page.locator("#claims li").first.locator("[data-delete-claim]").is_enabled()
+    ctx.close()
+    # already gone on the server (another tab): dropped here too, no error toast
+    ctx, page = editor(browser)
+    capture(page, re.compile(r".*/api/creator/claims/[^/]+$"), "DELETE", {"error": "not_found"}, 404)
+    page.locator("#claims li").first.locator("[data-delete-claim]").click()
+    confirm_modal(page)
+    page.wait_for_function("document.querySelectorAll('#claims li').length === 1")
+    ctx.close()
+
+
+# ------------------------------------------------------------------ reviews
+
+def test_reviews_list_states_and_dispute(browser):
+    ctx, page = new_page(browser, "creator-trialing")
+    open_page(page, "/seller/reviews")
+    page.locator("[data-review-id]").first.wait_for()
+    assert page.locator("[data-review-id]").count() == 4
+    assert page.locator("#summary").inner_text() == "3.5 out of 5 from 2 published reviews"
+    statuses = page.locator("[data-review-id] [data-status]").evaluate_all("els => els.map(e => e.dataset.status)")
+    assert statuses == ["published", "published", "pending", "rejected"]
+    disputed = page.locator("[data-review-id='7e1a0000-0000-4000-8000-000000000002']")
+    assert "Disputed: Kinlo is checking" in disputed.inner_text()
+    assert "Your dispute: I never worked" in disputed.inner_text()
+    assert disputed.locator("[data-dispute-btn]").count() == 0
+    rejected = page.locator("[data-review-id='7e1a0000-0000-4000-8000-000000000004']")
+    assert rejected.locator("b").count() == 0 and "<b>spam</b>" in rejected.inner_text()  # text, never HTML
+    assert rejected.locator("[data-dispute-btn]").count() == 0
+    assert "No written review." in page.locator("[data-review-id='7e1a0000-0000-4000-8000-000000000003']").inner_text()
+
+    got = capture(page, re.compile(r".*/api/reviews/[^/]+/dispute$"), "POST", {"ok": True})
+    page.locator("[data-review-id='7e1a0000-0000-4000-8000-000000000001'] [data-dispute-btn]").click()
+    modal = page.locator('[data-modal="dispute"]')
+    modal.locator(".app-btn-primary").click()
+    assert "at least 5" in page.locator("#disputeError").inner_text()
+    assert got == []
+    page.fill("#disputeReason", "  This person never booked me.  ")
+    with page.expect_response(re.compile(r".*/api/creator/reviews\?page=1$")):
+        modal.locator(".app-btn-primary").click()
+    assert got[0].url.endswith("/api/reviews/7e1a0000-0000-4000-8000-000000000001/dispute")
+    assert json.loads(got[0].post_data) == {"reason": "This person never booked me."}
+    page.locator(".app-toast.is-success").wait_for()
+    assert page.errors == []
+    ctx.close()
+
+
+def test_reviews_dispute_refused_and_error(browser):
+    ctx, page = new_page(browser, "creator-trialing")
+    capture(page, re.compile(r".*/api/reviews/[^/]+/dispute$"), "POST", {"error": "not_found"}, 404)
+    open_page(page, "/seller/reviews")
+    page.locator("[data-dispute-btn]").first.click()
+    page.fill("#disputeReason", "Not a real client")
+    page.locator('[data-modal="dispute"] .app-btn-primary').click()
+    page.locator(".app-toast.is-error").get_by_text("can’t be disputed").wait_for()
+    assert page.locator('[data-modal="dispute"]').count() == 0
+    ctx.close()
+    ctx, page = new_page(browser, "creator-trialing")
+    capture(page, re.compile(r".*/api/reviews/[^/]+/dispute$"), "POST", {"error": "rate_limited"}, 429)
+    open_page(page, "/seller/reviews")
+    page.locator("[data-dispute-btn]").first.click()
+    page.fill("#disputeReason", "Not a real client")
+    page.locator('[data-modal="dispute"] .app-btn-primary').click()
+    page.locator("#disputeError").get_by_text("Too many").wait_for()
+    assert page.locator('[data-modal="dispute"]').is_visible()
+    ctx.close()
+
+
+def test_reviews_empty_error_and_pages(browser):
+    ctx, page = new_page(browser, "creator-trialing")
+    page.route(re.compile(r".*/api/creator/reviews\?.*"), lambda r: r.continue_(headers={**r.request.headers, "x-mock": "empty"}))
+    open_page(page, "/seller/reviews")
+    page.get_by_text("No reviews yet").wait_for()
+    assert page.locator("#summary").is_hidden()
+    ctx.close()
+    ctx, page = new_page(browser, "creator-trialing")
+    page.route(re.compile(r".*/api/creator/reviews\?.*"), lambda r: r.continue_(headers={**r.request.headers, "x-mock": "error"}))
+    open_page(page, "/seller/reviews")
+    page.locator("#list [role=alert]").get_by_text("couldn’t load your reviews").wait_for()
+    ctx.close()
+    ctx, page = new_page(browser, "creator-trialing", width=390)
+    page.route(re.compile(r".*/api/creator/reviews\?.*"), lambda r: r.continue_(headers={**r.request.headers, "x-mock": "paged"}))
+    open_page(page, "/seller/reviews")
+    page.locator("#pageInfo").get_by_text("Page 1 of 3").wait_for()
+    with page.expect_request(re.compile(r".*/api/creator/reviews\?page=2$")):
+        page.locator("#next").click()
+    assert "page=2" in page.url
+    assert no_overflow(page)
     ctx.close()
 
 

@@ -16,6 +16,7 @@
       }
     },
     "other": {
+      "id": "c1a2b3c4-0000-4000-8000-000000000009",
       "name": "Old Studio",
       "slug": "old-studio",
       "avatar_path": null,
@@ -34,6 +35,13 @@
       }
     ],
     "has_more": false,
-    "next_before": null
+    "next_before": null,
+    "review": {
+      "already_reviewed": false,
+      "status": null,
+      "eligible_from": null,
+      "can_review_now": false,
+      "reason": "not_eligible"
+    }
   }
 }

@@ -636,9 +636,45 @@
       var p = document.createElement('span');
       p.className = 'app-pill ' + (c.verified ? 'is-success' : 'is-neutral');
       p.textContent = c.verified ? 'Verified by Kinlo' : 'Self-reported';
+      li.setAttribute('data-claim-id', c.id || '');
+      var right = document.createElement('span');
+      right.className = 'seller-row';
+      right.appendChild(p);
+      if (c.id) {
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'app-btn app-btn-ghost app-btn-sm';
+        del.textContent = 'Delete';
+        del.setAttribute('data-delete-claim', '');
+        del.setAttribute('aria-label', 'Delete \u201c' + c.claim + '\u201d');
+        del.addEventListener('click', function () { deleteClaim(c, del); });
+        right.appendChild(del);
+      }
       li.appendChild(t);
-      li.appendChild(p);
+      li.appendChild(right);
       host.appendChild(li);
+    });
+  }
+
+  // DELETE /api/creator/claims/<id>: only the creator's own claims (others answer 404).
+  function deleteClaim(c, btn) {
+    A.confirm({ title: 'Delete \u201c' + c.claim + '\u201d?', body: 'It is removed from your profile' + (c.verified ? ', including the Verified by Kinlo mark' : '') + '.', confirmText: 'Delete', danger: true }).then(function (yes) {
+      if (!yes) return;
+      S.busy(btn, true);
+      A.api('DELETE', '/api/creator/claims/' + encodeURIComponent(c.id)).then(function () {
+        data.claims = (data.claims || []).filter(function (x) { return x.id !== c.id; });
+        renderClaims();
+        A.toast('Credential deleted', { type: 'success' });
+      }, function (err) {
+        S.busy(btn, false);
+        if (err && err.code === 'not_found') {
+          // already gone (deleted in another tab): drop it here too
+          data.claims = (data.claims || []).filter(function (x) { return x.id !== c.id; });
+          renderClaims();
+          return;
+        }
+        A.toast(err, { type: 'error' });
+      });
     });
   }
 
@@ -653,7 +689,10 @@
     A.api('POST', '/api/creator/claims', { claim: v }).then(function (res) {
       S.busy(btn, false);
       el('claimText').value = '';
-      data.claims = (data.claims || []).concat([{ id: res && res.id, claim: v, verified: false, created_at: new Date().toISOString() }]);
+      // adding the same text again returns the existing claim's id: keep one row for it
+      var newId = res && res.id;
+      data.claims = (data.claims || []).filter(function (x) { return !newId || x.id !== newId; })
+        .concat([{ id: newId, claim: v, verified: false, created_at: new Date().toISOString() }]);
       renderClaims();
       A.toast('Added', { type: 'success' });
     }, function (e2) {

@@ -141,9 +141,9 @@ def test_me_mock_default_is_signed_out():
     assert "application/json" in headers.get("Content-Type", "")
 
 
-ME_KEYS = {"email_verified", "terms", "adult_confirmed", "profile", "role", "creator", "billing"}
+ME_KEYS = {"email_verified", "terms", "adult_confirmed", "profile", "role", "creator", "billing", "price"}
 CREATOR_KEYS = {"id", "slug", "status", "hidden_reason", "canceled_reason", "display_name", "founding_number",
-                "approved_at", "reject_reason", "needs_review", "referral_code"}
+                "approved_at", "reject_reason", "needs_review", "referral_code", "created_at"}
 BILLING_KEYS = {"trial_days", "trial_ends_at", "approval_expires_at", "stripe_status", "cancel_at_period_end",
                 "past_due_since"}
 
@@ -162,6 +162,7 @@ def test_me_mock_variants_match_the_real_shape(variant, role, status):
     assert set(me["terms"]) == {"current_version", "accepted"}
     assert set(me["profile"]) == {"display_name", "age_gate", "dob_required"}
     assert me["role"] == role
+    assert set(me["price"]) == {"monthly_cents"} and isinstance(me["price"]["monthly_cents"], int)
     if status:
         assert set(me["creator"]) == CREATOR_KEYS and me["creator"]["status"] == status
         assert set(me["billing"]) == BILLING_KEYS

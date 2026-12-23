@@ -92,7 +92,8 @@
           return;
         }
 
-        fact(facts, 'Price', '$19.99 a month');
+        var price = S.price(me);
+        fact(facts, 'Price', price + ' a month');
         if (c.founding_number) fact(facts, 'Founding creator', '#' + c.founding_number, 'founding');
 
         var trialLeft = S.daysUntil(b.trial_ends_at);
@@ -108,9 +109,9 @@
           }
           if (b.approval_expires_at) fact(facts, 'Activate by', S.date(b.approval_expires_at), 'expires');
           disclosure.textContent = hasTrial
-            ? '$0 today. $19.99/month after the free trial ends. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.' +
+            ? '$0 today. ' + price + '/month after the free trial ends. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.' +
               ' If fewer than 2 days of the free trial are left when you finish, billing starts right away.'
-            : '$19.99 is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
+            : price + ' is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
           btn.textContent = hasTrial ? 'Start free trial' : 'Subscribe and turn on my profile';
           if (b.approval_expires_at) {
             var left = S.daysUntil(b.approval_expires_at);
@@ -122,7 +123,7 @@
           title.textContent = 'Your profile is hidden until payment is fixed';
           lead.textContent = 'Your last payment didn’t go through, so people can’t see your profile right now. Update your card to show it again.';
           if (b.past_due_since) fact(facts, 'Payment failed on', S.date(b.past_due_since));
-          disclosure.textContent = 'Paying the open invoice turns your profile back on. $19.99/month, renews automatically until you cancel. Cancel any time in Billing.';
+          disclosure.textContent = 'Paying the open invoice turns your profile back on. ' + price + '/month, renews automatically until you cancel. Cancel any time in Billing.';
           btn.textContent = 'Start a new subscription';
           btn.className = 'app-btn app-btn-secondary';
           portal.hidden = false;
@@ -132,7 +133,7 @@
         } else {
           title.textContent = 'Welcome back. Turn your profile on again';
           lead.textContent = 'Your subscription ended, so your profile is not shown. Subscribe again to go live.';
-          disclosure.textContent = 'The free trial is only for the first time, so $19.99 is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
+          disclosure.textContent = 'The free trial is only for the first time, so ' + price + ' is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
           btn.textContent = 'Subscribe again';
           portal.hidden = false;
           portal.textContent = 'Past invoices';

@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db'
 import { rateLimit } from '@/lib/guards'
 import { json, readJson, route } from '@/lib/http'
 import { withCardSrc } from '@/lib/images'
-import { pageQuery, saveSet } from '@/lib/schemas'
+import { savesQuery, saveSet } from '@/lib/schemas'
 import { query, readLimit } from '../_lib/reads'
 
 export const POST = route(async (req: NextRequest) => {
@@ -19,10 +19,16 @@ const SAVES_PAGE = 24
 
 // My saved creators, newest first, as search cards. A creator who is no longer public comes back
 // with available=false and only id/slug/name, so the page can offer "remove".
+// ?ids_only=1: just the ids of everything I saved (newest first, at most 1000), for the hearts on
+// public pages: {ids, total, truncated}.
 export const GET = route(async (req: NextRequest) => {
   const user = await requireUser()
-  const q = query(req, pageQuery)
+  const q = query(req, savesQuery)
   await readLimit(user.id, 'saves')
+  if (q.ids_only) {
+    const out = await rpc<{ ids: string[]; total: number; truncated: boolean }>('list_saved_ids', { p_user_id: user.id })
+    return json(out)
+  }
   const out = await rpc<{ total: number; items: unknown[] }>('list_saves', {
     p_user_id: user.id,
     p_limit: SAVES_PAGE,

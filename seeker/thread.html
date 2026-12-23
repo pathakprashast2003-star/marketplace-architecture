@@ -129,6 +129,14 @@
       rep.id = 'reportBtn';
       rep.addEventListener('click', function () { report('inquiry', inq.id, 'this conversation'); });
       head.appendChild(rep);
+      // other.id is the creator's id: lets the client report the profile itself
+      if (other.id) {
+        var repC = S.el('button', 'app-btn app-btn-ghost app-btn-sm', 'Report this creator');
+        repC.type = 'button';
+        repC.id = 'reportCreatorBtn';
+        repC.addEventListener('click', function () { report('creator', other.id, (other.name ? other.name + '\u2019s' : 'this creator\u2019s') + ' profile'); });
+        head.appendChild(repC);
+      }
       host.appendChild(head);
 
       // brief
@@ -169,8 +177,10 @@
       // reply
       host.appendChild(replyCard(inq, other));
 
-      // review (only after the creator has replied)
-      if (inq.first_reply_at) host.appendChild(reviewCard(inq, other));
+      // review: the server says up front whether one is possible (data.review). Without it, the old
+      // rule: only after the creator has replied, a week after the first message.
+      var rv = data.review;
+      if (rv ? rv.reason !== 'not_eligible' : inq.first_reply_at) host.appendChild(reviewCard(inq, other, rv));
     }
 
     function msgItem(m) {
@@ -294,10 +304,28 @@
       return c;
     }
 
-    function reviewCard(inq, other) {
-      var c = card('Leave a review', 'review');
-      var opensAt = new Date(new Date(inq.created_at).getTime() + 7 * 24 * 3600 * 1000);
-      if (!isNaN(opensAt) && opensAt > new Date()) {
+    function reviewCard(inq, other, rv) {
+      var c = card(rv && rv.already_reviewed ? 'Your review' : 'Leave a review', 'review');
+      if (rv && rv.already_reviewed) {
+        var said = {
+          published: 'Your review of ' + (other.name || 'this creator') + ' is on their profile. Thank you.',
+          rejected: 'Your review of ' + (other.name || 'this creator') + ' was not published after our team checked it.'
+        }[rv.status] || 'Thanks for your review. It will appear on ' + (other.name || 'the creator') + '\u2019s profile once our team has checked it.';
+        var p0 = S.el('p', 'app-muted', said);
+        p0.id = 'reviewDone';
+        c.appendChild(p0);
+        return c;
+      }
+      var opensAt = rv ? (rv.eligible_from ? new Date(rv.eligible_from) : null)
+        : new Date(new Date(inq.created_at).getTime() + 7 * 24 * 3600 * 1000);
+      if (rv && rv.reason === 'too_early' && opensAt && !isNaN(opensAt)) {
+        var n0 = S.el('p', 'app-muted', 'You can review ' + (other.name || 'this creator') + ' from ' +
+          S.date(opensAt.toISOString()) + '. Reviews open a week after your first message, once your account is a week old.');
+        n0.id = 'reviewLater';
+        c.appendChild(n0);
+        return c;
+      }
+      if (!rv && opensAt && !isNaN(opensAt) && opensAt > new Date()) {
         var n = S.el('p', 'app-muted', 'You can review ' + (other.name || 'this creator') + ' from ' +
           S.date(opensAt.toISOString()) + ', a week after your first message.');
         n.id = 'reviewLater';
@@ -408,7 +436,7 @@
       err.hidden = true;
       body.appendChild(err);
       var h = KinloApp.modal({
-        title: type === 'message' ? 'Report this message' : 'Report this conversation',
+        title: type === 'message' ? 'Report this message' : type === 'creator' ? 'Report this creator' : 'Report this conversation',
         body: body,
         actions: [
           { label: 'Cancel', kind: 'secondary', value: false },

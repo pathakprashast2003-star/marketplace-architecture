@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "total": 0,
+    "items": [],
+    "published": {
+      "count": 0,
+      "average": null
+    },
+    "page": 1,
+    "page_size": 20
+  }
+}

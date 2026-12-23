@@ -6,7 +6,7 @@
  *       statuses: creator states this page serves (KinloApp.creatorState values, 'hidden' = both hidden kinds).
  *       Others are sent to their right home by KinloApp.guard.
  *   KinloSeller.state(me), .label(state), .pill(state) -> status helpers
- *   KinloSeller.date(iso), .dateTime(iso), .money(cents), .daysUntil(iso)
+ *   KinloSeller.date(iso), .dateTime(iso), .money(cents), .daysUntil(iso), .price(me) -> "$19.99" (from /api/me)
  *   KinloSeller.busy(btn, on), .startCheckout(btn, errEl), .openPortal(btn, errEl)
  */
 (function () {
@@ -49,6 +49,7 @@
     if (has(['approved', 'hidden:payment', 'canceled'])) items.push(['Activate', '/seller/activate']);
     if (has(['trialing', 'active', 'past_due', 'hidden:admin'])) items.push(['Dashboard', '/seller/dashboard']);
     if (has(['trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Messages', '/seller/messages']);
+    if (has(['trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Reviews', '/seller/reviews']);
     if (s !== 'rejected') items.push(['Storefront', '/seller/storefront-editor']);
     if (has(['approved', 'trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Billing', '/seller/billing']);
     if (has(LIVE) && me.creator && me.creator.slug) items.push(['View my profile', '/c/' + encodeURIComponent(me.creator.slug)]);
@@ -142,6 +143,15 @@
     return '$' + dollars.toLocaleString('en-US', {
       minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2
     });
+  }
+
+  // The monthly plan price from /api/me (price.monthly_cents, from app_settings), as "$19.99".
+  // Falls back to $19.99 when /api/me has no price (older server).
+  var DEFAULT_MONTHLY_CENTS = 1999;
+  function price(me) {
+    var c = me && me.price && me.price.monthly_cents;
+    c = typeof c === 'number' && isFinite(c) && c > 0 && Math.floor(c) === c ? c : DEFAULT_MONTHLY_CENTS;
+    return '$' + (c / 100).toFixed(2);
   }
 
   function busy(btn, on) {
@@ -288,6 +298,7 @@
     dateTime: dateTime,
     daysUntil: daysUntil,
     money: money,
+    price: price,
     busy: busy,
     startCheckout: startCheckout,
     openPortal: openPortal

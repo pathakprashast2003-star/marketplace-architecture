@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Reviews · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
+  <style>
+    .rv-list { list-style: none; margin: 0; padding: 0; }
+    .rv-item { padding: 16px 0; border-top: 1px solid var(--k-line); }
+    .rv-item:first-child { border-top: 0; padding-top: 0; }
+    .rv-stars { color: #b45309; letter-spacing: 1px; font-size: 16px; }
+    .rv-body { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rv-dispute { margin: 8px 0 0; font-size: 14px; color: var(--k-muted); overflow-wrap: anywhere; }
+    .rv-summary { font-size: 15px; margin: 0 0 16px; }
+  </style>
+</head>
+<!-- /seller/reviews (?page=). GET /api/creator/reviews?page= -> {total, page, page_size, items, published}.
+     Dispute: POST /api/reviews/<id>/dispute {reason} (5-1000 characters, once per review). -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Reviews</h1>
+          <p>Reviews from people who contacted you. Kinlo checks every review before it appears on your profile.</p>
+        </div>
+      </div>
+
+      <section class="app-card seller-card" aria-live="polite" aria-busy="true" id="listCard">
+        <p class="rv-summary" id="summary" hidden></p>
+        <div id="list"><div class="app-skel seller-skel"></div><div class="app-skel seller-skel" style="margin-top:12px"></div></div>
+        <div class="seller-pager" id="pager" hidden>
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="prev">Newer</button>
+          <span class="seller-fine" id="pageInfo"></span>
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="next">Older</button>
+        </div>
+      </section>
+      <p class="seller-fine" style="margin-top:16px">Think a review is unfair or not from a real client? Dispute it once and a person at Kinlo looks at it. The review stays where it is until then.</p>
+    </main>
+  </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var page = Math.max(1, Math.min(500, parseInt(new URLSearchParams(location.search).get('page'), 10) || 1));
+      var el = function (id) { return document.getElementById(id); };
+      var STATUS = {
+        pending: ['Waiting for Kinlo', 'pending'],
+        published: ['On your profile', 'success'],
+        rejected: ['Not published', 'neutral']
+      };
+
+      function node(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      function syncUrl() {
+        history.replaceState(null, '', location.pathname + (page > 1 ? '?page=' + page : ''));
+      }
+
+      function item(r) {
+        var li = node('li', 'rv-item');
+        li.setAttribute('data-review-id', r.id);
+        var top = node('div', 'seller-spread');
+        var left = node('div', 'seller-row');
+        var stars = Math.max(0, Math.min(5, r.rating | 0));
+        var st = node('span', 'rv-stars', '\u2605\u2605\u2605\u2605\u2605'.slice(0, stars) + '\u2606\u2606\u2606\u2606\u2606'.slice(0, 5 - stars));
+        st.setAttribute('aria-label', stars + ' out of 5');
+        st.setAttribute('role', 'img');
+        left.appendChild(st);
+        var s = STATUS[r.status] || [r.status, 'neutral'];
+        var pill = node('span', 'app-pill is-' + s[1], s[0]);
+        pill.setAttribute('data-status', r.status);
+        left.appendChild(pill);
+        if (r.disputed) {
+          var dp = node('span', 'app-pill ' + (r.dispute_open ? 'is-warning' : 'is-neutral'), r.dispute_open ? 'Disputed: Kinlo is checking' : 'Dispute looked at');
+          dp.setAttribute('data-dispute', r.dispute_open ? 'open' : 'closed');
+          left.appendChild(dp);
+        }
+        top.appendChild(left);
+        top.appendChild(node('span', 'seller-fine', (r.client_name ? r.client_name + ' \u00b7 ' : '') + S.date(r.created_at)));
+        li.appendChild(top);
+        li.appendChild(r.body ? node('p', 'rv-body', r.body) : node('p', 'rv-body app-muted', 'No written review.'));
+        if (r.disputed && r.dispute_reason) li.appendChild(node('p', 'rv-dispute', 'Your dispute: ' + r.dispute_reason));
+        if (r.can_dispute) {
+          var b = node('button', 'app-btn app-btn-ghost app-btn-sm', 'Dispute this review');
+          b.type = 'button';
+          b.setAttribute('data-dispute-btn', '');
+          b.style.marginTop = '8px';
+          b.addEventListener('click', function () { dispute(r, b); });
+          li.appendChild(b);
+        }
+        return li;
+      }
+
+      function dispute(r, btn) {
+        var body = node('form', 'app-form');
+        body.noValidate = true;
+        body.appendChild(node('p', null, 'Tell Kinlo why this review is wrong (for example, you never worked with this person). You can dispute a review once.'));
+        var f = node('div', 'app-field');
+        var lab = node('label', null, 'Reason');
+        lab.setAttribute('for', 'disputeReason');
+        var ta = node('textarea', 'app-textarea');
+        ta.id = 'disputeReason';
+        ta.maxLength = 1000;
+        ta.rows = 4;
+        f.appendChild(lab);
+        f.appendChild(ta);
+        body.appendChild(f);
+        var err = node('p', 'app-error');
+        err.id = 'disputeError';
+        err.setAttribute('role', 'alert');
+        err.hidden = true;
+        body.appendChild(err);
+        var h = A.modal({
+          title: 'Dispute this review',
+          body: body,
+          actions: [
+            { label: 'Cancel', kind: 'secondary', value: false },
+            { label: 'Send dispute', kind: 'primary', onClick: function (handle) { submit(handle); return false; } }
+          ]
+        });
+        h.el.setAttribute('data-modal', 'dispute');
+        body.addEventListener('submit', function (e) { e.preventDefault(); submit(h); });
+        setTimeout(function () { ta.focus(); }, 0);
+
+        function submit(handle) {
+          err.hidden = true;
+          var reason = ta.value.trim();
+          if (reason.length < 5) { err.textContent = 'Please give a reason (at least 5 characters).'; err.hidden = false; ta.focus(); return; }
+          var go = handle.el.querySelector('.app-btn-primary');
+          go.disabled = true;
+          go.textContent = 'Sending\u2026';
+          A.api('POST', '/api/reviews/' + encodeURIComponent(r.id) + '/dispute', { reason: reason }).then(function () {
+            handle.close(true);
+            A.toast('Dispute sent. A person at Kinlo will look at it.', { type: 'success' });
+            load();
+          }).catch(function (e) {
+            go.disabled = false;
+            go.textContent = 'Send dispute';
+            if (e.code === 'not_found') {
+              // already disputed, or the review is gone: show the real state
+              handle.close(false);
+              A.toast('This review can\u2019t be disputed any more. The list has been refreshed.', { type: 'error' });
+              load();
+              return;
+            }
+            err.textContent = A.message(e);
+            err.hidden = false;
+          });
+        }
+      }
+
+      function load() {
+        var list = el('list');
+        el('listCard').setAttribute('aria-busy', 'true');
+        el('pager').hidden = true;
+        A.api('GET', '/api/creator/reviews?page=' + page).then(function (data) {
+          el('listCard').setAttribute('aria-busy', 'false');
+          var items = (data && data.items) || [];
+          var total = (data && data.total) || 0;
+          var size = (data && data.page_size) || 20;
+          var pub = data && data.published;
+          var sum = el('summary');
+          if (pub && pub.count > 0 && pub.average != null) {
+            sum.hidden = false;
+            sum.textContent = Number(pub.average).toFixed(1) + ' out of 5 from ' + pub.count + (pub.count === 1 ? ' published review' : ' published reviews');
+          } else {
+            sum.hidden = true;
+          }
+          list.innerHTML = '';
+          if (!items.length) {
+            if (page > 1 && total > 0) { page = 1; syncUrl(); load(); return; }
+            var box = node('div', 'app-empty');
+            box.appendChild(node('p', 'app-empty-title', 'No reviews yet'));
+            box.appendChild(node('p', null, 'A client can review you a week after you reply to their inquiry. New reviews show up here first.'));
+            list.appendChild(box);
+            return;
+          }
+          var ul = node('ul', 'rv-list');
+          items.forEach(function (r) { ul.appendChild(item(r)); });
+          list.appendChild(ul);
+          var pages = Math.max(1, Math.ceil(total / size));
+          if (pages > 1) {
+            el('pager').hidden = false;
+            el('pageInfo').textContent = 'Page ' + page + ' of ' + pages + ' \u00b7 ' + total + ' reviews';
+            el('prev').disabled = page <= 1;
+            el('next').disabled = page >= pages;
+          }
+        }, function (err) {
+          el('listCard').setAttribute('aria-busy', 'false');
+          list.innerHTML = '';
+          var p = node('p', 'app-error', 'We couldn\u2019t load your reviews. ' + A.message(err));
+          p.setAttribute('role', 'alert');
+          var b = node('button', 'app-btn app-btn-secondary app-btn-sm', 'Try again');
+          b.type = 'button';
+          b.addEventListener('click', load);
+          list.appendChild(p);
+          list.appendChild(b);
+        });
+      }
+
+      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/reviews' }).then(function (me) {
+        if (!me) return;
+        el('prev').addEventListener('click', function () { if (page > 1) { page--; syncUrl(); load(); } });
+        el('next').addEventListener('click', function () { page++; syncUrl(); load(); });
+        load();
+      });
+    })();
+  </script>
+</body>
+</html>

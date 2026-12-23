@@ -23,7 +23,9 @@
         "stripe_status": "trialing",
         "trial_ends_at": "2027-01-31T10:00:00+00:00",
         "past_due_since": null,
-        "cancel_at_period_end": false
+        "cancel_at_period_end": false,
+        "hidden_note": null,
+        "hidden_at": null
       },
       {
         "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b06",
@@ -43,7 +45,9 @@
         "stripe_status": "active",
         "trial_ends_at": null,
         "past_due_since": null,
-        "cancel_at_period_end": true
+        "cancel_at_period_end": true,
+        "hidden_note": null,
+        "hidden_at": null
       },
       {
         "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b07",
@@ -63,7 +67,9 @@
         "stripe_status": "past_due",
         "trial_ends_at": null,
         "past_due_since": "2026-12-19T10:00:00+00:00",
-        "cancel_at_period_end": false
+        "cancel_at_period_end": false,
+        "hidden_note": null,
+        "hidden_at": null
       },
       {
         "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b08",
@@ -83,7 +89,9 @@
         "stripe_status": "active",
         "trial_ends_at": null,
         "past_due_since": null,
-        "cancel_at_period_end": false
+        "cancel_at_period_end": false,
+        "hidden_note": "Copied photos from another studio",
+        "hidden_at": "2026-12-21T16:20:00+00:00"
       },
       {
         "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b09",
@@ -103,7 +111,9 @@
         "stripe_status": "past_due",
         "trial_ends_at": null,
         "past_due_since": "2026-12-01T10:00:00+00:00",
-        "cancel_at_period_end": false
+        "cancel_at_period_end": false,
+        "hidden_note": null,
+        "hidden_at": null
       },
       {
         "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b01",
@@ -123,7 +133,9 @@
         "stripe_status": null,
         "trial_ends_at": null,
         "past_due_since": null,
-        "cancel_at_period_end": false
+        "cancel_at_period_end": false,
+        "hidden_note": null,
+        "hidden_at": null
       }
     ]
   }
