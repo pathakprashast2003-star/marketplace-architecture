@@ -1,0 +1,506 @@
+{
+  "status": 200,
+  "body": {
+    "results": [
+      {
+        "id": "44440000-0000-4000-8000-000000000000",
+        "slug": "maya-films-0",
+        "display_name": "Maya Films 1",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440001-0000-4000-8000-000000000001",
+        "slug": "north-sky-aerial-1",
+        "display_name": "North Sky Aerial 2",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440002-0000-4000-8000-000000000002",
+        "slug": "clay-and-kiln-2",
+        "display_name": "Clay and Kiln Studio 3",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440003-0000-4000-8000-000000000003",
+        "slug": "maya-films-3",
+        "display_name": "Maya Films 4",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440004-0000-4000-8000-000000000004",
+        "slug": "north-sky-aerial-4",
+        "display_name": "North Sky Aerial 5",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440005-0000-4000-8000-000000000005",
+        "slug": "clay-and-kiln-5",
+        "display_name": "Clay and Kiln Studio 6",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440006-0000-4000-8000-000000000006",
+        "slug": "maya-films-6",
+        "display_name": "Maya Films 7",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440007-0000-4000-8000-000000000007",
+        "slug": "north-sky-aerial-7",
+        "display_name": "North Sky Aerial 8",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440008-0000-4000-8000-000000000008",
+        "slug": "clay-and-kiln-8",
+        "display_name": "Clay and Kiln Studio 9",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440009-0000-4000-8000-000000000009",
+        "slug": "maya-films-9",
+        "display_name": "Maya Films 10",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440010-0000-4000-8000-000000000010",
+        "slug": "north-sky-aerial-10",
+        "display_name": "North Sky Aerial 11",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440011-0000-4000-8000-000000000011",
+        "slug": "clay-and-kiln-11",
+        "display_name": "Clay and Kiln Studio 12",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440012-0000-4000-8000-000000000012",
+        "slug": "maya-films-12",
+        "display_name": "Maya Films 13",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440013-0000-4000-8000-000000000013",
+        "slug": "north-sky-aerial-13",
+        "display_name": "North Sky Aerial 14",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440014-0000-4000-8000-000000000014",
+        "slug": "clay-and-kiln-14",
+        "display_name": "Clay and Kiln Studio 15",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440015-0000-4000-8000-000000000015",
+        "slug": "maya-films-15",
+        "display_name": "Maya Films 16",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440016-0000-4000-8000-000000000016",
+        "slug": "north-sky-aerial-16",
+        "display_name": "North Sky Aerial 17",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440017-0000-4000-8000-000000000017",
+        "slug": "clay-and-kiln-17",
+        "display_name": "Clay and Kiln Studio 18",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440018-0000-4000-8000-000000000018",
+        "slug": "maya-films-18",
+        "display_name": "Maya Films 19",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440019-0000-4000-8000-000000000019",
+        "slug": "north-sky-aerial-19",
+        "display_name": "North Sky Aerial 20",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440020-0000-4000-8000-000000000020",
+        "slug": "clay-and-kiln-20",
+        "display_name": "Clay and Kiln Studio 21",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "44440021-0000-4000-8000-000000000021",
+        "slug": "maya-films-21",
+        "display_name": "Maya Films 22",
+        "headline": "Wedding and event films, shot like a feature",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 150000,
+        "price_on_request": false,
+        "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+        "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+        "founding_number": 7,
+        "tags": [
+          "Drone",
+          "Weddings"
+        ],
+        "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+        "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "44440022-0000-4000-8000-000000000022",
+        "slug": "north-sky-aerial-22",
+        "display_name": "North Sky Aerial 23",
+        "headline": "FAA Part 107 drone pilot for real estate and events",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": false,
+        "starting_price_cents": 45000,
+        "price_on_request": false,
+        "avatar_path": null,
+        "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+        "founding_number": 12,
+        "tags": [
+          "Real estate",
+          "Drone"
+        ],
+        "avatar_src": null,
+        "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      },
+      {
+        "id": "44440023-0000-4000-8000-000000000023",
+        "slug": "clay-and-kiln-23",
+        "display_name": "Clay and Kiln Studio 24",
+        "headline": "Beginner wheel-throwing classes, small groups",
+        "category_slug": "pottery",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [
+          "Wheel throwing"
+        ],
+        "avatar_src": null,
+        "cover_src": null
+      }
+    ],
+    "total": 30,
+    "page": 1,
+    "page_size": 24
+  }
+}

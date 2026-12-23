@@ -1,26 +1,63 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Update &amp; Reapply · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
-    .card { max-width: 580px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; padding: 40px; }
-    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(239,68,68,0.14); color: #F87171; font-size: 0.8rem; font-weight: 600; margin-bottom: 16px; }
-    h1 { font-size: 1.85rem; margin: 0 0 12px; }
-    .note { background: rgba(255,255,255,0.04); border-left: 3px solid #F87171; padding: 14px 16px; border-radius: 8px; color: #E2E8F0; margin: 20px 0 28px; }
-    .btn { display: inline-block; background: #2563EB; color: #fff; padding: 12px 24px; border-radius: 999px; text-decoration: none; font-weight: 600; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Your application · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
 </head>
-<body>
-  <div class="card">
-    <div class="pill">Needs Updates</div>
-    <h1>Let’s polish your application.</h1>
-    <p style="color:#94A3B8;">Review the feedback below, update your portfolio or service details, and resubmit in one click.</p>
-    <div class="note" id="rejection-note">Please add at least 2 portfolio samples or a showreel link and clear service pricing.</div>
-    <a class="btn" href="/seller_onboarding.html">Edit &amp; Resubmit</a>
+<!-- /seller/reapply: creators with status "rejected". Shows creator.reject_reason from /api/me; resubmitting
+     happens on /seller/onboarding, which POSTs /api/apply again. -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Your application wasn’t approved this time</h1>
+          <p>A person read your application. Here is what they said. You can fix it and apply again.</p>
+        </div>
+      </div>
+
+      <section class="app-card seller-card" aria-labelledby="reasonTitle">
+        <div class="seller-spread">
+          <h2 id="reasonTitle">Reviewer’s note</h2>
+          <span id="statusPill"></span>
+        </div>
+        <p class="seller-quote" id="reason"></p>
+      </section>
+
+      <section class="app-card seller-card" aria-labelledby="againTitle">
+        <h2 id="againTitle">Apply again</h2>
+        <p class="seller-note">Change what the note asks for, then send your application again. A person reviews it
+          again from the start.</p>
+        <div class="seller-row">
+          <a class="app-btn app-btn-primary" id="resubmit" href="/seller/onboarding">Edit and resubmit</a>
+        </div>
+      </section>
+      <p class="seller-fine">Think this was a mistake? Email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>.</p>
+    </main>
   </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      S.boot({ statuses: ['rejected'] }).then(function (me) {
+        if (!me) return;
+        document.getElementById('statusPill').appendChild(S.pill(S.state(me)));
+        var reason = me.creator && me.creator.reject_reason;
+        var el = document.getElementById('reason');
+        el.textContent = reason && String(reason).trim() ? reason : 'The reviewer didn\u2019t leave a note.';
+      });
+    })();
+  </script>
 </body>
 </html>

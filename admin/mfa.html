@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Authenticator app · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/app">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout" id="layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Authenticator app</h1>
+          <p>Admin pages need a second step: a 6-digit code from an authenticator app on your phone (Google Authenticator, 1Password, Authy and similar).</p>
+        </div>
+      </div>
+      <div id="not-admin" class="app-banner" hidden>Only Kinlo admins need this. Your account works without it, so you can skip this page.</div>
+      <div class="app-card" id="card" aria-live="polite">
+        <p class="app-muted">Checking your account…</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var card = document.getElementById('card');
+    var me = null;
+    var params = new URLSearchParams(location.search);
+
+    var MSG = {
+      invalid_code: "That code didn't match. Codes change every 30 seconds, so use the one showing now.",
+      rate_limited: 'Too many tries. Wait a minute before trying again (the limit is 5 a minute and 20 an hour).',
+      invalid_input: 'Enter the 6 digits from your authenticator app.',
+      already_enrolled: 'An authenticator app is already set up on this account. Enter a code from it below.',
+      unauthenticated: 'Your session has expired. Please sign in again.'
+    };
+
+    // Only a path on this site; anything else (other sites, //host, javascript:) goes to the default.
+    function target() {
+      var r = params.get('redirect');
+      var fallback = me && me.role === 'admin' ? '/admin/queue' : KinloApp.homeFor(me);
+      if (!r || r.charAt(0) !== '/' || r.charAt(1) === '/' || r.charAt(1) === '\\') return fallback;
+      try {
+        var u = new URL(r, location.origin);
+        if (u.origin !== location.origin) return fallback;
+        if (/^\/admin\/mfa(\.html)?\/?$/.test(u.pathname)) return fallback;
+        return u.pathname + u.search + u.hash;
+      } catch (e) { return fallback; }
+    }
+
+    function show(nodes) {
+      card.innerHTML = '';
+      [].concat(nodes).forEach(function (n) { if (n) card.appendChild(n); });
+    }
+
+    function errorBox(err, retry) {
+      var btn = h('button', { type: 'button', class: 'app-btn app-btn-secondary', text: 'Try again' });
+      btn.addEventListener('click', retry);
+      return [h('p', { class: 'app-error', role: 'alert', text: A.text(err, MSG) }), h('div', { class: 'app-actions', style: 'margin-top:14px' }, [btn])];
+    }
+
+    function load() {
+      show(h('p', { class: 'app-muted', text: 'Checking your account…' }));
+      KinloApp.api('GET', '/api/auth/mfa').then(function (s) {
+        if (s.current_level === 'aal2') return done(true);
+        var verified = (s.factors || []).filter(function (f) { return f.status === 'verified'; })[0];
+        if (s.enrolled && verified) return askCode(verified.id, null);
+        if (me.role === 'admin') return enroll();
+        offerEnroll();
+      }, function (err) {
+        if (err.code === 'unauthenticated') return location.replace('/login?redirect=' + encodeURIComponent(location.pathname + location.search));
+        show(errorBox(err, load));
+      });
+    }
+
+    function offerEnroll() {
+      var btn = h('button', { type: 'button', class: 'app-btn app-btn-primary', text: 'Set up an authenticator app' });
+      btn.addEventListener('click', function () { enroll(btn); });
+      show([
+        h('h2', { text: 'Not set up' }),
+        h('p', { class: 'app-muted', style: 'margin-top:6px', text: 'You do not need an authenticator app for your account. Set one up only if Kinlo has asked you to.' }),
+        h('div', { class: 'app-actions', style: 'margin-top:16px' }, [btn, h('a', { class: 'app-btn app-btn-ghost', href: KinloApp.homeFor(me), text: 'Back to my home' })])
+      ]);
+    }
+
+    function enroll(btn) {
+      if (btn) A.busy(btn, true);
+      else show(h('p', { class: 'app-muted', text: 'Making your setup code…' }));
+      KinloApp.api('POST', '/api/auth/mfa/enroll').then(function (e) {
+        askCode(e.factor_id, e);
+      }, function (err) {
+        if (err.code === 'already_enrolled') {
+          KinloApp.toast(MSG.already_enrolled);
+          return KinloApp.api('GET', '/api/auth/mfa').then(function (s) {
+            var v = (s.factors || []).filter(function (f) { return f.status === 'verified'; })[0];
+            if (s.current_level === 'aal2') return done(true);
+            if (v) return askCode(v.id, null, MSG.already_enrolled);
+            show(errorBox(err, load));
+          }, function (e2) { show(errorBox(e2, load)); });
+        }
+        if (btn) A.busy(btn, false);
+        show(errorBox(err, load));
+      });
+    }
+
+    function askCode(factorId, setup, note) {
+      var nodes = [];
+      if (setup) {
+        var secret = h('input', { class: 'app-input', id: 'mfa-secret', readonly: true, value: setup.secret || '', 'aria-label': 'Setup key' });
+        var copy = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Copy' });
+        copy.addEventListener('click', function () {
+          secret.select();
+          var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(secret.value) : Promise.reject();
+          p.then(function () { KinloApp.toast('Setup key copied.', { type: 'success' }); },
+            function () { KinloApp.toast('Select the key and copy it by hand.'); });
+        });
+        nodes.push(h('h2', { text: 'Add Kinlo to your authenticator app' }));
+        nodes.push(h('ol', { class: 'adm-steps', style: 'margin-top:12px' }, [
+          h('li', { text: 'Open your authenticator app and choose to add an account.' }),
+          h('li', { text: 'Scan this QR code, or type the setup key instead.' }),
+          h('li', { text: 'Enter the 6-digit code the app shows.' })
+        ]));
+        if (setup.qr_code && /^data:image\//.test(setup.qr_code)) {
+          nodes.push(h('img', { class: 'adm-qr', id: 'mfa-qr', src: setup.qr_code, alt: 'QR code to add Kinlo to your authenticator app', style: 'margin-top:16px' }));
+        }
+        nodes.push(h('div', { class: 'app-field', style: 'margin-top:16px' }, [
+          h('label', { for: 'mfa-secret', text: "Setup key (if you can't scan)" }),
+          h('div', { class: 'adm-secret' }, [secret, copy])
+        ]));
+      } else {
+        nodes.push(h('h2', { text: 'Enter your code' }));
+        nodes.push(h('p', { class: 'app-muted', style: 'margin-top:6px', text: 'Open your authenticator app and enter the 6-digit code it shows for Kinlo.' }));
+      }
+      if (note) nodes.push(h('p', { class: 'app-banner', style: 'margin-top:12px', text: note }));
+
+      var code = h('input', {
+        class: 'app-input adm-code', id: 'mfa-code', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code',
+        pattern: '[0-9]{6}', required: true, 'aria-describedby': 'mfa-error'
+      });
+      var err = h('p', { class: 'app-error', id: 'mfa-error', role: 'alert' });
+      var submit = h('button', { type: 'submit', class: 'app-btn app-btn-primary', text: 'Confirm' });
+      var form = h('form', { class: 'app-form', id: 'mfa-form', novalidate: true, style: 'margin-top:18px' }, [
+        h('div', { class: 'app-field' }, [h('label', { for: 'mfa-code', text: '6-digit code' }), code, err]),
+        h('div', { class: 'app-actions' }, [submit])
+      ]);
+      code.addEventListener('input', function () {
+        code.value = code.value.replace(/\D/g, '').slice(0, 6);
+        code.removeAttribute('aria-invalid');
+        err.textContent = '';
+      });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!/^\d{6}$/.test(code.value)) {
+          code.setAttribute('aria-invalid', 'true');
+          err.textContent = MSG.invalid_input;
+          code.focus();
+          return;
+        }
+        A.busy(submit, true);
+        err.textContent = '';
+        KinloApp.api('POST', '/api/auth/mfa/verify', { factor_id: factorId, code: code.value }).then(function () {
+          done(false);
+        }, function (e2) {
+          A.busy(submit, false);
+          code.setAttribute('aria-invalid', 'true');
+          err.textContent = A.text(e2, MSG);
+          code.select();
+        });
+      });
+      nodes.push(form);
+      show(nodes);
+      code.focus();
+    }
+
+    function done(already) {
+      var to = target();
+      if (!already) {
+        show([h('h2', { text: 'Confirmed' }), h('p', { class: 'app-muted', style: 'margin-top:6px', text: 'Taking you on…' })]);
+        KinloApp.toast('Authenticator app confirmed.', { type: 'success' });
+        location.assign(to);
+        return;
+      }
+      show([
+        h('h2', { text: 'All set' }),
+        h('p', { class: 'app-muted', style: 'margin-top:6px', text: 'You have already confirmed with your authenticator app in this session.' }),
+        h('div', { class: 'app-actions', style: 'margin-top:16px' }, [h('a', { class: 'app-btn app-btn-primary', href: to, id: 'mfa-continue', text: 'Continue' })])
+      ]);
+    }
+
+    KinloAdmin.boot('mfa', { anyRole: true }).then(function (m) {
+      if (!m) return;
+      me = m;
+      if (m.role !== 'admin') {
+        document.getElementById('not-admin').hidden = false;
+        document.getElementById('adm-nav').remove();
+        document.getElementById('layout').classList.add('is-single');
+      }
+      load();
+    });
+  })();
+  </script>
+</body>
+</html>

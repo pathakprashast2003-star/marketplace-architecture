@@ -36,6 +36,7 @@ export const GET = route(async () => {
     email_verified: Boolean(user.email_confirmed_at),
     terms: { current_version: setting('terms_version'), accepted: has('terms', setting('terms_version')) },
     adult_confirmed: has('adult', setting('adult_statement_version')),
+    adult_statement_version: setting('adult_statement_version'),
     profile: profile.data,
     role: role.data?.role ?? 'client',
     creator: creator.data,

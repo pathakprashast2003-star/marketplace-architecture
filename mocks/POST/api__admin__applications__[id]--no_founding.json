@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "body": {
+    "ok": true,
+    "founding_number": null,
+    "trial_days": 30
+  }
+}

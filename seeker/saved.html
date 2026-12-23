@@ -1,23 +1,119 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Saved Talent · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .wrap { max-width: 960px; margin: 48px auto; padding: 0 24px; }
-    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Saved creators · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seeker.css">
 </head>
-<body>
-  <div class="wrap">
-    <a href="/seeker/dashboard.html" style="color:#60A5FA;text-decoration:none;">← Back to Inquiries</a>
-    <h1>Saved Talent Board</h1>
-    <div class="panel">
-      <p style="color:#94A3B8;">Creators you bookmarked on <code>/explore.html</code> (synced with <code>/api/saves</code>) will appear here.</p>
-    </div>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+
+  <header class="app-topbar">
+    <a class="app-brand" href="/">Kinlo</a>
+    <nav class="app-topbar-nav" aria-label="Site">
+      <a href="/explore">Explore creators</a>
+    </nav>
+    <div id="navUser"></div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <nav class="app-sidenav" aria-label="Your account">
+        <span class="app-sidenav-label">Your account</span>
+        <a href="/seeker/dashboard" data-nav="home">Home</a>
+        <a href="/seeker/messages" data-nav="messages">Messages</a>
+        <a href="/seeker/saved" data-nav="saved">Saved</a>
+        <a href="/explore">Explore creators</a>
+      </nav>
+    </aside>
+
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Saved creators</h1>
+          <p id="savedCount">Creators you bookmarked, newest first.</p>
+        </div>
+      </div>
+      <div id="grid" aria-live="polite"></div>
+      <div class="sk-pager" id="pager" hidden></div>
+    </main>
   </div>
+
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/js/consent-gate.js"></script>
+  <script src="/seeker/seeker.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var S = window.KinloSeeker;
+    var grid = document.getElementById('grid');
+    var pagerEl = document.getElementById('pager');
+    var countEl = document.getElementById('savedCount');
+    var page = Math.max(1, parseInt(new URLSearchParams(location.search).get('page'), 10) || 1);
+    var total = 0;
+
+    KinloApp.guard({ role: 'client' }).then(function (me) {
+      if (!me) return;
+      S.shell('saved');
+      load(page);
+    });
+
+    function setCount() {
+      countEl.textContent = total === 1 ? '1 saved creator.' : total + ' saved creators.';
+    }
+
+    function load(p) {
+      page = p;
+      S.loading(grid, 'Loading saved creators\u2026');
+      pagerEl.hidden = true;
+      KinloApp.api('GET', '/api/saves?page=' + p).then(function (data) {
+        var items = (data && data.items) || [];
+        total = data.total || 0;
+        setCount();
+        if (!items.length) {
+          if (p > 1 && total > 0) return load(1);
+          S.empty(grid, 'Nothing saved yet', 'Tap the bookmark on a creator\u2019s profile to keep them here.',
+            { label: 'Explore creators', href: '/explore' });
+          return;
+        }
+        grid.innerHTML = '';
+        var list = S.el('div', 'sk-cards');
+        items.forEach(function (it) { list.appendChild(S.creatorCard(it, unsave)); });
+        grid.appendChild(list);
+        S.pager(pagerEl, data, function (n) {
+          var u = new URL(location.href);
+          u.searchParams.set('page', n);
+          history.replaceState(null, '', u.pathname + u.search);
+          load(n);
+          window.scrollTo(0, 0);
+        });
+      }).catch(function (err) {
+        if (err.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname + location.search));
+        S.error(grid, err, function () { load(page); });
+      });
+    }
+
+    function unsave(item, btn, card) {
+      btn.disabled = true;
+      btn.textContent = 'Removing\u2026';
+      KinloApp.api('POST', '/api/saves', { creator_id: item.id, on: false }).then(function () {
+        card.remove();
+        total = Math.max(0, total - 1);
+        setCount();
+        KinloApp.toast((item.display_name || 'Creator') + ' removed from saved.', { type: 'success' });
+        if (!grid.querySelector('.sk-card')) load(page > 1 ? page - 1 : 1);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Remove';
+        KinloApp.toast(err, { type: 'error' });
+      });
+    }
+  })();
+  </script>
 </body>
 </html>

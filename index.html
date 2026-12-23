@@ -9,6 +9,7 @@
   <meta name="description"
     content="Hire reviewed filmmakers, drone pilots, photographers and artists, or learn from local teachers. Contact them directly. 0% commission.">
   <title>Kinlo · Find the Creative Edge</title>
+  <meta name="turnstile-sitekey" content="1x00000000000000000000BB">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%23E9520D' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +33,7 @@
   <link rel="stylesheet" href="css/section-motion.css?v=4">
   <link rel="stylesheet" href="css/perf.css?v=2">
   <link rel="stylesheet" href="css/mobile.css?v=7">
+  <link rel="stylesheet" href="css/public.css?v=1">
 </head>
 <body data-theme="sage">
   <div class="nx-scroll-progress" aria-hidden="true"></div>
@@ -44,9 +46,9 @@
       <a href="/explore">Explore</a>
       <a href="#showcase">Showcase</a>
       <a href="#join">Join</a>
-      <a href="#fees">Pricing</a>
+      <a href="/pricing">Pricing</a>
       <a href="#how">How it works</a>
-      <a href="#join" onclick="document.querySelector('.jn-tab[data-side=login]').click();document.getElementById('join').scrollIntoView({behavior:'smooth'});return false;">Log in</a>
+      <span data-nav-user data-nav-class="nx-snav-login"><a class="nx-snav-login" href="/login">Log in</a></span>
     </div>
     <button type="button" class="nx-snav-cta" onclick="openFoundingModal()">
       <span>Claim a spot</span>
@@ -58,7 +60,7 @@
     <a href="/explore">Explore</a>
     <a href="#showcase" class="is-active">Showcase</a>
     <a href="#join">Join</a>
-    <a href="#fees">Pricing</a>
+    <a href="/pricing">Pricing</a>
     <a href="#how">How it works</a>
   </nav>
   <div class="character-theme-capsules" role="tablist" aria-label="Slideshow Showcase">
@@ -88,6 +90,8 @@
       <span class="theme-timer-progress"></span>
     </button>
   </div>
+  <!-- Layout editor (design tool): only added to the page with ?edit=1, see js/theme-engine.js -->
+  <template id="editorTemplate">
   <button id="editorToggle" class="editor-toggle-btn" type="button" aria-label="Toggle Drag and Edit Mode">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -151,6 +155,7 @@
       </div>
     </div>
   </aside>
+  </template>
   <main id="hero" class="hero-viewport">
     <div class="bg-wave-layer" aria-hidden="true">
       <svg class="bg-wave-svg bg-wave-svg-desktop" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none">
@@ -316,7 +321,7 @@
             </div>
           </div>
           <div class="lz-wrap" id="lzWrap">
-            <div class="lz-stage" id="lzStage" aria-label="Interactive depth carousel of verified creators">
+            <div class="lz-stage" id="lzStage" aria-label="Sample creator profiles">
               <div class="lz-halo" aria-hidden="true"></div>
             </div>
             <div class="lz-controls">
@@ -381,9 +386,10 @@
                   </div>
                   <datalist id="jnCities"><option value="Online"></option><option value="Los Angeles"></option><option value="New York"></option><option value="London"></option></datalist>
                   <div class="jn-live-line"><span class="jn-live-dot" aria-hidden="true"></span><span>Human-reviewed roster · Matched by craft &amp; city</span></div>
+                  <div class="kp-turnstile" id="jnTs" aria-hidden="true"></div>
                   <button type="submit" class="jn-btn">Notify me when matched</button>
                   <ul class="jn-ticks">
-                    <li>We'll email you when matching creators are live. No account needed.</li>
+                    <li>We'll email you when matching creators are live. Free for clients.</li>
                     <li>You contact creators directly. No client fees.</li>
                   </ul>
                   <p class="jn-msg" aria-live="polite"></p>
@@ -400,6 +406,7 @@
                       <select id="jnBudget"><option value="">Choose</option><option>Under $250</option><option>$250 to $750</option><option>$750 to $2,000</option><option>$2,000+</option></select></div>
                   </div>
                   <button type="submit" class="jn-btn is-ghost">Save details</button>
+                  <p class="jn-msg" aria-live="polite"></p>
                 </form>
                 <div class="jn-share">
                   <span>Know someone hiring crew too?</span>
@@ -411,8 +418,8 @@
               <p class="jn-k">I'M A CREATOR OR TEACHER</p>
               <h3 id="jnKT">Claim a founding <em>spot.</em></h3>
               <p class="jn-p"><span class="jn-sub-long">Create your account, then build your profile while a person reviews it. Your 90 free days start when you're approved.</span><span class="jn-sub-short">Build your profile while a person reviews it. 90 days free from approval.</span></p>
-              <p class="jn-count">Limited to <b id="jnSpots">100</b> founding spots</p>
-              <div class="jn-track" aria-hidden="true"><i></i></div>
+              <p class="jn-count" id="jnCount" hidden><b id="jnSpots"></b> of <span id="jnSpotsTotal"></span> founding spots open</p>
+              <div class="jn-track" id="jnTrack" aria-hidden="true" hidden><i></i></div>
               <div class="jn-iab" id="jnIab" hidden>
                 <b>You're in the TikTok or Instagram browser.</b> Google sign-in doesn't work here. Open this page in Safari or Chrome, or use an email code below.
               </div>
@@ -589,7 +596,7 @@
                   <div class="ct-card-sub">Creator Membership</div>
                   <div class="ct-card-pill is-hero-pill"><span><span class="nx-count" data-count-from="20"
                         data-count-to="0" data-count-suffix="%">0%</span> Commission · Flat $<span class="nx-count"
-                        data-count-from="49.99" data-count-to="19.99" data-count-decimals="2">19.99</span>/mo</span>
+                        data-count-from="19.99" data-count-to="19.99" data-count-decimals="2">19.99</span>/mo</span>
                   </div>
                   <div class="ct-budget-impact is-win">On <span data-calc-budget>$5,000</span> · Keep <strong
                       data-calc-keep="nx">$5,000</strong></div>
@@ -803,7 +810,7 @@
                 </div>
                 <div class="nx-pipe-track"><span class="nx-pipe-fill" id="pipeFill3"></span></div>
               </div>
-              <div class="nx-pipe-step" id="pipeStep4" role="button" tabindex="0" title="Step 04: Verified Human Trust">
+              <div class="nx-pipe-step" id="pipeStep4" role="button" tabindex="0" title="Step 04: Reviewed by a person">
                 <div class="nx-pipe-meta">
                   <div class="nx-pipe-left">
                     <span class="nx-pipe-num">04</span>
@@ -969,10 +976,10 @@
                   <p class="nx-found-sub">
                     The first 100 approved creators and teachers list free for 90 days and keep a Founding badge on their profile for good.
                   </p>
-                  <div class="nx-seat-meter" aria-label="Founding spots available">
+                  <div class="nx-seat-meter" data-founding-meter aria-label="Founding spots available" hidden>
                     <div class="nx-seat-top">
-                      <span>Limited to 100 creators &amp; teachers</span>
-                      <span class="nx-seat-left">Open now</span>
+                      <span>Founding spots</span>
+                      <span class="nx-seat-left" data-founding-left></span>
                     </div>
                     <div class="nx-seat-track">
                       <div class="nx-seat-fill" style="width:0"></div>
@@ -1039,7 +1046,7 @@
                     <span class="nx-crit-num">04</span>
                     <div class="nx-crit-body">
                       <strong class="nx-crit-title">Real person</strong>
-                      <p class="nx-crit-desc">Verified email and profile that is genuinely you, not an agency.</p>
+                      <p class="nx-crit-desc">A confirmed email and a profile that is genuinely you, not an agency.</p>
                     </div>
                   </div>
                   <div class="nx-crit-item nx-crit-item-wide">
@@ -1067,7 +1074,11 @@
   <script src="js/fees-calculator.js?v=copy1" defer></script>
   <script src="assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>
   <script src="js/showcase-carousel.js?v=profile1" defer></script>
-  <script src="js/join-form.js?v=live27" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script src="js/auth-guard.js?v=1" defer></script>
+  <script src="js/kinlo-app.js?v=1" defer></script>
+  <script src="js/kinlo-public.js?v=1" defer></script>
+  <script src="js/join-form.js?v=api1" defer></script>
   <script src="js/protocol-conduit.js?v=copy1" defer></script>
   <script src="js/mobile-gestures.js?v=live27" defer></script>
   <script src="js/section-motion.js?v=11" defer></script>

@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "body": {
+    "state": "visible",
+    "creator": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "slug": "north-sky-aerial",
+      "display_name": "North Sky Aerial",
+      "headline": "FAA Part 107 drone pilot for real estate and events",
+      "category_slug": "aerial",
+      "city": "Denver",
+      "region": "CO",
+      "works_remote": false,
+      "starting_price_cents": 45000,
+      "price_on_request": false,
+      "tags": [
+        "Real estate",
+        "Drone"
+      ],
+      "avatar_path": null,
+      "cover_path": "22222222-2222-4222-8222-222222222222/bbbbbbbb-0000-4000-8000-000000000001.webp",
+      "founding_number": 12,
+      "about": "Drone photos and video for listings and events.",
+      "country": "US",
+      "portfolio_url": "https://northsky.example.com/",
+      "website_url": null,
+      "instagram_url": null,
+      "vimeo_url": null,
+      "youtube_url": null,
+      "avatar_src": null,
+      "cover_src": "/assets/card/cinema_posters/poster_1_drone.webp"
+    },
+    "services": [],
+    "media": [
+      {
+        "id": "66660005-0000-4000-8000-000000000000",
+        "kind": "image",
+        "storage_path": "22222222-2222-4222-8222-222222222222/cccccccc-0000-4000-8000-000000000005.webp",
+        "url": null,
+        "provider": null,
+        "src": "/assets/card/cinema_posters/poster_1_drone.webp"
+      }
+    ],
+    "claims": [],
+    "reviews": []
+  }
+}

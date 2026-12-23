@@ -1,0 +1,49 @@
+{
+  "status": 200,
+  "body": {
+    "creator": {
+      "id": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11",
+      "slug": "maya-lin",
+      "status": "applied",
+      "hidden_reason": null,
+      "canceled_reason": null,
+      "display_name": "Maya Lin",
+      "headline": "Documentary-style wedding films",
+      "about": "I film weddings and small events the way they actually feel. Two cameras, natural sound, no staged moments.",
+      "category_slug": "film",
+      "city": "Austin",
+      "region": "TX",
+      "country": "US",
+      "works_remote": false,
+      "starting_price_cents": 150000,
+      "price_on_request": false,
+      "portfolio_url": "https://vimeo.com/mayalinfilms",
+      "website_url": "https://mayalin.example.com/",
+      "instagram_url": "https://www.instagram.com/mayalinfilms",
+      "vimeo_url": null,
+      "youtube_url": null,
+      "tags": [
+        "Drone",
+        "Weddings",
+        "Sony FX3"
+      ],
+      "avatar_path": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/a1b2c3d4.webp",
+      "cover_path": null,
+      "founding_number": null,
+      "approved_at": null,
+      "reject_reason": null,
+      "needs_review": false,
+      "referral_code": "MAYA7K2Q",
+      "created_at": "2026-12-18T09:12:00.000Z",
+      "updated_at": "2026-12-21T16:40:00.000Z",
+      "avatar_url": "/assets/kai_bust.webp",
+      "cover_url": null,
+      "contact_email": "maya@example.com",
+      "contact_phone": null
+    },
+    "services": [],
+    "media": [],
+    "claims": [],
+    "signed_url_expires_in": 300
+  }
+}

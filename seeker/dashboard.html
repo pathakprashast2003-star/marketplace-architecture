@@ -1,30 +1,209 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Inquiries · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .wrap { max-width: 960px; margin: 48px auto; padding: 0 24px; }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
-    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px; }
-    .btn { background: #2563EB; color: #fff; padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 600; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Your home · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seeker.css">
 </head>
-<body>
-  <div class="wrap">
-    <div class="top">
-      <h1 style="margin:0;">Your Inquiries</h1>
-      <div style="display:flex;gap:12px;">
-        <a class="btn" style="background:rgba(255,255,255,0.08);" href="/seeker/saved.html">Saved Talent</a>
-        <a class="btn" href="/explore.html">Browse Creators</a>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+
+  <header class="app-topbar">
+    <a class="app-brand" href="/">Kinlo</a>
+    <nav class="app-topbar-nav" aria-label="Site">
+      <a href="/explore">Explore creators</a>
+    </nav>
+    <div id="navUser"></div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <nav class="app-sidenav" aria-label="Your account">
+        <span class="app-sidenav-label">Your account</span>
+        <a href="/seeker/dashboard" data-nav="home">Home</a>
+        <a href="/seeker/messages" data-nav="messages">Messages</a>
+        <a href="/seeker/saved" data-nav="saved">Saved</a>
+        <a href="/explore">Explore creators</a>
+      </nav>
+    </aside>
+
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1 id="hello">Your home</h1>
+          <p>Your inquiries to creators and the people you saved.</p>
+        </div>
+        <div class="app-actions">
+          <a class="app-btn app-btn-primary" href="/explore">Find a creator</a>
+        </div>
       </div>
-    </div>
-    <div class="panel">
-      <p style="color:#94A3B8;">Your submitted project briefs and their live status (Sent, Read, Responded) from <code>/api/inquiries</code> will appear here.</p>
-    </div>
+
+      <section class="app-card" aria-labelledby="inqTitle">
+        <div class="app-card-head">
+          <h2 id="inqTitle">Your inquiries</h2>
+          <a class="app-btn app-btn-ghost app-btn-sm" href="/seeker/messages" id="allMessages">All messages</a>
+        </div>
+        <div id="inquiries"></div>
+      </section>
+
+      <section class="app-card" aria-labelledby="savedTitle">
+        <div class="app-card-head">
+          <h2 id="savedTitle">Saved creators</h2>
+          <a class="app-btn app-btn-ghost app-btn-sm" href="/seeker/saved" id="allSaved">See all</a>
+        </div>
+        <div id="saved"></div>
+      </section>
+
+      <section class="app-card" aria-labelledby="accTitle">
+        <div class="app-card-head"><h2 id="accTitle">Account</h2></div>
+        <div class="sk-account">
+          <div class="sk-account-row">
+            <div>
+              <p><strong id="accName"></strong></p>
+              <p class="app-muted">Signed in to Kinlo as a client.</p>
+            </div>
+            <button type="button" class="app-btn app-btn-secondary" id="signOutBtn">Sign out</button>
+          </div>
+          <div class="app-divider"></div>
+          <div class="sk-account-row">
+            <div>
+              <p><strong>Delete account</strong></p>
+              <p class="app-muted">Removes your account, your messages and your saved creators for good.</p>
+            </div>
+            <button type="button" class="app-btn app-btn-danger" id="deleteBtn">Delete account</button>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
+
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/js/consent-gate.js"></script>
+  <script src="/seeker/seeker.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var S = window.KinloSeeker;
+    var inqHost = document.getElementById('inquiries');
+    var savedHost = document.getElementById('saved');
+
+    KinloApp.guard({ role: 'client' }).then(function (me) {
+      if (!me) return;
+      S.shell('home');
+      var name = (me.profile && me.profile.display_name) || '';
+      document.getElementById('accName').textContent = name || 'Your account';
+      if (name) document.getElementById('hello').textContent = 'Hi, ' + name.split(/\s+/)[0];
+      loadInquiries();
+      loadSaved();
+    });
+
+    function loadInquiries() {
+      S.loading(inqHost, 'Loading your inquiries\u2026');
+      KinloApp.api('GET', '/api/inquiries?as=client&page=1').then(function (data) {
+        var items = (data && data.items) || [];
+        if (!items.length) {
+          S.empty(inqHost, 'No inquiries yet',
+            'When you contact a creator, the conversation shows up here.',
+            { label: 'Explore creators', href: '/explore' });
+          return;
+        }
+        inqHost.innerHTML = '';
+        var ul = S.el('ul', 'sk-inbox');
+        items.slice(0, 6).forEach(function (it) { ul.appendChild(S.inquiryRow(it)); });
+        inqHost.appendChild(ul);
+        if (data.total > 6) {
+          var more = S.el('p', 'app-muted', 'Showing 6 of ' + data.total + '. ');
+          var a = S.el('a', null, 'See all messages');
+          a.href = '/seeker/messages';
+          more.appendChild(a);
+          more.style.marginTop = '12px';
+          inqHost.appendChild(more);
+        }
+      }).catch(function (err) {
+        if (err.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname));
+        S.error(inqHost, err, loadInquiries);
+      });
+    }
+
+    function loadSaved() {
+      S.loading(savedHost, 'Loading saved creators\u2026');
+      KinloApp.api('GET', '/api/saves?page=1').then(function (data) {
+        var items = (data && data.items) || [];
+        if (!items.length) {
+          S.empty(savedHost, 'Nothing saved yet', 'Tap the bookmark on a creator to keep them here.',
+            { label: 'Explore creators', href: '/explore' });
+          return;
+        }
+        savedHost.innerHTML = '';
+        var grid = S.el('div', 'sk-cards is-preview');
+        items.slice(0, 4).forEach(function (it) { grid.appendChild(S.creatorCard(it)); });
+        savedHost.appendChild(grid);
+        document.getElementById('allSaved').textContent = 'See all (' + data.total + ')';
+      }).catch(function (err) {
+        if (err.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname));
+        S.error(savedHost, err, loadSaved);
+      });
+    }
+
+    var signOutBtn = document.getElementById('signOutBtn');
+    signOutBtn.addEventListener('click', function () {
+      signOutBtn.disabled = true;
+      signOutBtn.textContent = 'Signing out\u2026';
+      KinloApp.signOut().catch(function () { signOutBtn.disabled = false; signOutBtn.textContent = 'Sign out'; });
+    });
+
+    document.getElementById('deleteBtn').addEventListener('click', function () {
+      var body = document.createElement('div');
+      body.className = 'app-form';
+      body.innerHTML =
+        '<p>This deletes your Kinlo account, your conversations with creators and your saved list. It can\u2019t be undone.</p>' +
+        '<div class="app-field"><label for="delConfirm">Type DELETE to confirm</label>' +
+        '<input id="delConfirm" class="app-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>' +
+        '<p class="app-error" id="delError" role="alert" hidden></p>';
+      var input = body.querySelector('#delConfirm');
+      var errEl = body.querySelector('#delError');
+      var handle = KinloApp.modal({
+        title: 'Delete your account?',
+        body: body,
+        actions: [
+          { label: 'Cancel', kind: 'secondary', value: false },
+          { label: 'Delete my account', kind: 'danger', onClick: function (h) {
+            errEl.hidden = true;
+            if (input.value.trim() !== 'DELETE') {
+              errEl.textContent = 'Please type DELETE in capital letters.';
+              errEl.hidden = false;
+              input.setAttribute('aria-invalid', 'true');
+              input.focus();
+              return false;
+            }
+            var btns = h.el.querySelectorAll('.app-modal-actions button');
+            btns.forEach(function (b) { b.disabled = true; });
+            var go = h.el.querySelector('.app-btn-danger');
+            go.textContent = 'Deleting\u2026';
+            KinloApp.api('DELETE', '/api/account').then(function () {
+              try { localStorage.removeItem('kinlo_intent'); } catch (e) { /* ignore */ }
+              h.close(true);
+              location.assign('/?account=deleted');
+            }).catch(function (err) {
+              btns.forEach(function (b) { b.disabled = false; });
+              go.textContent = 'Delete my account';
+              errEl.textContent = err.code === 'billing_unavailable'
+                ? 'We couldn\u2019t reach our payment provider, so nothing was deleted. Please try again in a minute.'
+                : KinloApp.message(err);
+              errEl.hidden = false;
+            });
+            return false;
+          } }
+        ]
+      });
+      handle.el.setAttribute('data-modal', 'delete-account');
+    });
+  })();
+  </script>
 </body>
 </html>

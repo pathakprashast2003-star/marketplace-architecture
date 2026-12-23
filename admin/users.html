@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Fix a birth date · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/admin/queue">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main">
+      <div class="app-page-head">
+        <div>
+          <h1>Fix a birth date</h1>
+          <p>For someone the age check stopped because they typed the wrong year (for example 2016 instead of 2006). It lets them enter their birth date once more.</p>
+        </div>
+      </div>
+      <div id="result" aria-live="polite"></div>
+      <section class="app-card">
+        <form class="app-form" id="reset-form" novalidate>
+          <div class="app-field">
+            <label for="u-email">Their sign-in email</label>
+            <input class="app-input" id="u-email" name="email" type="email" autocomplete="off" maxlength="254" required aria-describedby="u-email-error">
+            <p class="app-error" id="u-email-error"></p>
+          </div>
+          <div class="app-field">
+            <label for="u-reason">Reason</label>
+            <textarea class="app-textarea" id="u-reason" name="reason" maxlength="500" required aria-describedby="u-reason-help u-reason-error" placeholder="e.g. Sent ID on Dec 22, typed 2016 for 2006"></textarea>
+            <span class="app-hint" id="u-reason-help">3 to 500 characters. Kept in the admin log with their earlier birth year.</span>
+            <p class="app-error" id="u-reason-error"></p>
+          </div>
+          <div class="app-actions"><button type="submit" class="app-btn app-btn-primary" id="u-submit">Reset birth date…</button></div>
+        </form>
+      </section>
+      <section class="app-card">
+        <h2 style="font-size:17px;margin-bottom:10px">What this does</h2>
+        <ul class="adm-steps">
+          <li>Only works for people the age check stopped (blocked, or a birth date under 18).</li>
+          <li>Their birth date is cleared and they must type a real date next time; an "I'm 18 or older" tick no longer counts for them.</li>
+          <li>We email them to say they can try again.</li>
+          <li>At most two resets per person.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var form = document.getElementById('reset-form');
+    var email = document.getElementById('u-email'), reason = document.getElementById('u-reason');
+    var emailErr = document.getElementById('u-email-error'), reasonErr = document.getElementById('u-reason-error');
+    var result = document.getElementById('result'), submit = document.getElementById('u-submit');
+
+    var MSG = {
+      not_found: 'No Kinlo account uses that email. Check the spelling.',
+      limit_reached: "This person's birth date has already been reset twice, which is the limit. It can't be reset again here.",
+      invalid_state: "Nothing to reset: this account was not stopped by the age check, or more than one account matches that email (fix that one by hand).",
+      invalid_input: 'Check the email and the reason (3 to 500 characters).'
+    };
+
+    function clearErrors() {
+      emailErr.textContent = ''; reasonErr.textContent = '';
+      email.removeAttribute('aria-invalid'); reason.removeAttribute('aria-invalid');
+    }
+    email.addEventListener('input', clearErrors);
+    reason.addEventListener('input', clearErrors);
+
+    function showResult(kind, text) {
+      result.innerHTML = '';
+      result.appendChild(h('div', { class: 'app-banner is-' + kind, role: kind === 'danger' ? 'alert' : 'status', id: 'result-banner' }, [h('span', { text: text })]));
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearErrors();
+      var em = email.value.trim().toLowerCase(), rs = reason.value.trim(), bad = false;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || em.length > 254) {
+        emailErr.textContent = 'Enter a valid email address.'; email.setAttribute('aria-invalid', 'true'); bad = true;
+      }
+      if (rs.length < 3 || rs.length > 500) {
+        reasonErr.textContent = 'Write a reason of 3 to 500 characters.'; reason.setAttribute('aria-invalid', 'true'); bad = true;
+      }
+      if (bad) { (email.getAttribute('aria-invalid') ? email : reason).focus(); return; }
+
+      KinloApp.confirm({
+        title: 'Reset the birth date for ' + em + '?',
+        body: 'Their birth date is cleared so they can enter it once more, and we email them. This only works if the age check stopped them, and at most twice per person. Your reason is logged.',
+        confirmText: 'Reset birth date'
+      }).then(function (ok) {
+        if (!ok) return;
+        A.busy(submit, true);
+        result.innerHTML = '';
+        KinloApp.api('POST', '/api/admin/users', { action: 'reset_age_gate', email: em, reason: rs }).then(function () {
+          A.busy(submit, false);
+          showResult('success', 'Done. ' + em + ' can enter their birth date again, and we have emailed them.');
+          form.reset();
+        }, function (err) {
+          A.busy(submit, false);
+          if (err.code === 'mfa_required') return;
+          showResult(err.code === 'invalid_state' || err.code === 'limit_reached' ? 'warning' : 'danger', A.text(err, MSG));
+        });
+      });
+    });
+
+    KinloAdmin.boot('users');
+  })();
+  </script>
+</body>
+</html>

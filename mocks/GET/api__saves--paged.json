@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "body": {
+    "total": 30,
+    "page": 1,
+    "page_size": 24,
+    "items": [
+      {
+        "id": "c1a2b3c4-0000-4000-8000-000000000001",
+        "slug": "maya-films",
+        "display_name": "Maya Films",
+        "headline": "Wedding films that feel like the day did",
+        "category_slug": "film",
+        "city": "Austin",
+        "region": "TX",
+        "works_remote": false,
+        "starting_price_cents": 50000,
+        "price_on_request": false,
+        "avatar_path": "c1a2b3c4-0000-4000-8000-000000000001/avatar.jpg",
+        "cover_path": null,
+        "founding_number": 7,
+        "tags": [
+          "Drone"
+        ],
+        "available": true,
+        "saved_at": "2026-12-20T10:00:00+00:00",
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "c1a2b3c4-0000-4000-8000-000000000002",
+        "slug": "northlight-aerial",
+        "display_name": "Northlight Aerial",
+        "headline": "FAA Part 107 drone photo and video",
+        "category_slug": "aerial",
+        "city": "Denver",
+        "region": "CO",
+        "works_remote": true,
+        "starting_price_cents": null,
+        "price_on_request": true,
+        "avatar_path": null,
+        "cover_path": null,
+        "founding_number": null,
+        "tags": [],
+        "available": true,
+        "saved_at": "2026-12-18T10:00:00+00:00",
+        "avatar_src": null,
+        "cover_src": null
+      },
+      {
+        "id": "c1a2b3c4-0000-4000-8000-000000000003",
+        "slug": "old-studio",
+        "display_name": "Old Studio",
+        "available": false,
+        "saved_at": "2026-12-01T10:00:00+00:00"
+      }
+    ]
+  }
+}

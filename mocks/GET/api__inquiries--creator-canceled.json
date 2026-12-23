@@ -1,0 +1,125 @@
+{
+  "status": 200,
+  "body": {
+    "as": "creator",
+    "total": 6,
+    "page": 1,
+    "page_size": 20,
+    "items": [
+      {
+        "id": "5b0c1d2e-3f4a-4b5c-8d6e-7f8a9b0c1d2e",
+        "status": "new",
+        "created_at": "2026-12-22T14:03:11.520Z",
+        "last_message_at": "2026-12-22T14:03:11.520Z",
+        "other": {
+          "name": "Sam Carter"
+        },
+        "brief": {
+          "event_date": "2027-06-14",
+          "date_flexible": true,
+          "budget": "$500-$1,500",
+          "people_count": 40
+        },
+        "last_message": {
+          "preview": "Hi! We are planning a small wedding in June and love your films. Are you free on the 14th?",
+          "from": "them"
+        }
+      },
+      {
+        "id": "6c1d2e3f-4a5b-4c6d-9e7f-8a9b0c1d2e3f",
+        "status": "replied",
+        "created_at": "2026-12-20T09:30:00.000Z",
+        "last_message_at": "2026-12-21T18:12:00.000Z",
+        "other": {
+          "name": "Jordan Lee"
+        },
+        "brief": {
+          "event_date": null,
+          "date_flexible": false,
+          "budget": null,
+          "people_count": null
+        },
+        "last_message": {
+          "preview": "Thanks, that sounds great. Could you send a sample of a corporate video?",
+          "from": "them"
+        }
+      },
+      {
+        "id": "7d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
+        "status": "replied",
+        "created_at": "2026-12-18T10:00:00.000Z",
+        "last_message_at": "2026-12-19T08:00:00.000Z",
+        "other": {
+          "name": "Ana Ruiz"
+        },
+        "brief": {
+          "event_date": "2027-03-02",
+          "date_flexible": false,
+          "budget": "$800",
+          "people_count": 12
+        },
+        "last_message": {
+          "preview": "Yes, I'm free that day. I'll send a quote tomorrow.",
+          "from": "me"
+        }
+      },
+      {
+        "id": "8e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a6b",
+        "status": "closed",
+        "created_at": "2026-12-10T10:00:00.000Z",
+        "last_message_at": "2026-12-12T08:00:00.000Z",
+        "other": {
+          "name": "Lee Wong"
+        },
+        "brief": {
+          "event_date": "2027-01-15",
+          "date_flexible": true,
+          "budget": null,
+          "people_count": 2
+        },
+        "last_message": {
+          "preview": "No worries, thanks anyway!",
+          "from": "them"
+        }
+      },
+      {
+        "id": "9f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c",
+        "status": "blocked",
+        "created_at": "2026-12-05T10:00:00.000Z",
+        "last_message_at": "2026-12-05T10:00:00.000Z",
+        "other": {
+          "name": "Spam Account"
+        },
+        "brief": {
+          "event_date": null,
+          "date_flexible": false,
+          "budget": null,
+          "people_count": null
+        },
+        "last_message": {
+          "preview": "Buy followers cheap",
+          "from": "them"
+        }
+      },
+      {
+        "id": "0a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d",
+        "status": "new",
+        "created_at": "2026-12-04T10:00:00.000Z",
+        "last_message_at": "2026-12-04T10:00:00.000Z",
+        "other": {
+          "name": "Riley Park"
+        },
+        "brief": {
+          "event_date": "2027-08-20",
+          "date_flexible": false,
+          "budget": "$2,000",
+          "people_count": 120
+        },
+        "last_message": {
+          "preview": "Looking for a videographer for our company retreat.",
+          "from": "them"
+        }
+      }
+    ]
+  }
+}

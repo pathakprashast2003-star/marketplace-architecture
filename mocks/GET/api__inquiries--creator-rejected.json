@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": {
+    "as": "creator",
+    "total": 0,
+    "page": 1,
+    "page_size": 20,
+    "items": []
+  }
+}

@@ -1,6 +1,6 @@
-/* ── Kinlo sample creators: ONE shared list ─────────────────────────────────
-   Used by the Explore page, the creator profile page (/c/<slug>) and anywhere
-   else that needs creator data. Edit creators here only.
+/* ── Kinlo SAMPLE creators (pre-launch fallback only) ──────────────────────────
+   Shown on /explore and /c/<slug> only while GET /api/creators has zero live creators, always labelled
+   "Sample profiles — real creators appear at launch", never mixed with real ones. Not real people.
    Every path is relative to the site root ("assets/..."). */
 (function () {
   const P = 'assets/cinema_posters/';
@@ -21,7 +21,6 @@
       studioName: 'Vance Films',
       rateUnit: 'day',
       availability: 'open',
-      links: { instagram: '#', vimeo: '#', website: '#' },
       tagline: 'Every frame is a deliberate decision'
     },
     {
@@ -36,7 +35,6 @@
       approved: true,
       availability: 'not_available',
       rateUnit: 'project',
-      links: { website: '#', instagram: '#' },
       tagline: 'Light is the material and composition is the craft'
     },
     {
@@ -77,7 +75,6 @@
       availability: 'booked_until',
       availableFrom: 'Jan 10',
       rateUnit: 'day',
-      links: { instagram: '#', youtube: '#' },
       tagline: 'Smooth cinematic flight lines close to the action'
     },
     {
@@ -605,7 +602,6 @@
       rateUnit: c.rateUnit || 'day',
       availability: c.availability || '',
       availableFrom: c.availableFrom || '',
-      links: c.links || {},
       experience: t.experience.map((e, k) => ({ role: e[0], project: e[1], year: nowYear - 1 - k * 2 - (i % 2) })),
       credentials: t.credentials.map((x) => ({ name: x[0], issuer: x[1], until: x[2], checked: x[3] })),
       services: t.services.map((x) => ({ title: x[0], desc: x[1], price: Math.round(rate * x[2] / 5) * 5, unit: (c.rateUnit === 'project' ? 'per project' : x[3]), includes: x[4] })),
@@ -616,24 +612,14 @@
     };
   }
 
-  const TRUST_STATS = [
-    { rating: 5.0, reviewsCount: 28, billed: '$240k+ billed', sla: 'Replies under 1h', direct: true },
-    { rating: 4.9, reviewsCount: 34, billed: '$195k+ billed', sla: 'Replies under 1h', direct: true },
-    { rating: 5.0, reviewsCount: 22, billed: '$310k+ billed', sla: 'Replies under 2h', direct: true },
-    { rating: 4.9, reviewsCount: 19, billed: '$145k+ billed', sla: 'Replies under 1h', direct: true },
-    { rating: 4.8, reviewsCount: 16, billed: '$92k+ billed',  sla: 'Replies under 3h', direct: true }
-  ];
-
   window.KINLO_CREATORS = RAW.map((c, i) => {
     const heroImage = sharpSrc(c);
-    const trustStat = TRUST_STATS[i % TRUST_STATS.length];
     return Object.assign({}, c, {
       src: heroImage,
       slug: slug(c.creator),
       order: i,
       numericRate: parseInt(String(c.rate).replace(/[^0-9]/g, ''), 10) || 500,
       gear: getGearForCreator(c, i),
-      trust: trustStat,
       gallery: getGalleryForCreator(c, heroImage),
       profile: sampleProfile(c, i)
     });

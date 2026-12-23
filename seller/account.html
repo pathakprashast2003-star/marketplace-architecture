@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Account · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
+</head>
+<!-- /seller/account: sign out, delete account (DELETE /api/account), link to billing. Any creator status. -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Account</h1>
+          <p id="who"></p>
+        </div>
+      </div>
+
+      <section class="app-card seller-card" aria-labelledby="sessionTitle">
+        <h2 id="sessionTitle">Sign out</h2>
+        <p class="seller-note">Sign out of Kinlo on this device.</p>
+        <div class="seller-row">
+          <button type="button" class="app-btn app-btn-secondary" id="signout">Sign out</button>
+          <a class="app-btn app-btn-ghost" id="billingLink" href="/seller/billing" hidden>Billing</a>
+        </div>
+      </section>
+
+      <section class="app-card seller-card" aria-labelledby="deleteTitle">
+        <h2 id="deleteTitle">Delete account</h2>
+        <p class="seller-note">This deletes your account for good: your profile, photos, services, messages and saved
+          creators. Any subscription is cancelled first, so you won’t be charged again. This can’t be undone.</p>
+        <form class="app-form" id="deleteForm" novalidate>
+          <div class="app-field">
+            <label for="confirmText">Type DELETE to confirm</label>
+            <input class="app-input" id="confirmText" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:260px">
+          </div>
+          <p class="app-error" id="deleteError" role="alert" aria-live="assertive"></p>
+          <div><button type="submit" class="app-btn app-btn-danger" id="delete" disabled>Delete my account</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var el = function (id) { return document.getElementById(id); };
+
+      S.boot({ statuses: ['applied', 'rejected', 'approved', 'trialing', 'active', 'past_due', 'hidden', 'canceled'] }).then(function (me) {
+        if (!me) return;
+        var st = S.state(me);
+        el('who').textContent = 'Signed in as ' + ((me.creator && me.creator.display_name) || (me.profile && me.profile.display_name) || 'you') + '.';
+        el('billingLink').hidden = ['applied', 'rejected'].indexOf(st) !== -1;
+
+        el('signout').addEventListener('click', function () {
+          var b = el('signout');
+          S.busy(b, true);
+          A.signOut().catch(function () { S.busy(b, false); });
+        });
+
+        el('confirmText').addEventListener('input', function () {
+          el('delete').disabled = el('confirmText').value.trim() !== 'DELETE';
+        });
+
+        el('deleteForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (el('confirmText').value.trim() !== 'DELETE') return;
+          A.confirm({
+            title: 'Delete your account?',
+            body: 'Everything is removed for good and can\u2019t be brought back.',
+            confirmText: 'Delete for good',
+            danger: true
+          }).then(function (yes) {
+            if (!yes) return;
+            var b = el('delete');
+            el('deleteError').textContent = '';
+            S.busy(b, true);
+            A.api('DELETE', '/api/account').then(function () {
+              try { localStorage.removeItem('kinlo_intent'); } catch (err) { /* ignore */ }
+              location.assign('/');
+            }, function (err) {
+              S.busy(b, false);
+              el('deleteError').textContent = err.code === 'billing_unavailable'
+                ? 'We couldn\u2019t reach our payment provider to cancel your subscription, so nothing was deleted. Please try again in a minute.'
+                : A.message(err);
+            });
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

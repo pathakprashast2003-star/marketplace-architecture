@@ -13,8 +13,8 @@ def test_kinlo_creators_schema():
         assert len(creators) == 34
         for c in creators:
             assert "gear" in c and isinstance(c["gear"], list) and len(c["gear"]) >= 3
-            assert "trust" in c and isinstance(c["trust"], dict)
-            assert c["trust"]["rating"] >= 4.5
+            assert "trust" not in c   # no invented ratings, reviews or billing figures
+            assert "links" not in c   # no placeholder social links
             assert "gallery" in c and isinstance(c["gallery"], list) and len(c["gallery"]) == 4
             for g in c["gallery"]:
                 assert "src" in g and "caption" in g and "credit" in g

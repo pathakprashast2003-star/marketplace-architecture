@@ -1121,11 +1121,13 @@
   </style>
   <meta name="turnstile-sitekey" content="1x00000000000000000000BB">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-  <script src="/js/auth-guard.js?v=1"></script>
+  <script src="/js/auth-guard.js?v=2"></script>
+  <script src="/js/kinlo-app.js"></script>
   <style>
     .hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
     .jn-ts:empty { display: none; }
     .jn-ts { margin-top: 12px; }
+    .jn-hint { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: #B45309; }
   </style>
 </head>
 
@@ -1350,6 +1352,7 @@
                 </select>
               </div>
 
+              <p class="jn-hint" id="creatorDobHint" hidden>Creators must be 18 or older. We check this when you continue.</p>
               <button type="submit" class="jn-btn" id="creatorSaveAboutBtn">Complete sign-up &amp; build storefront
                 →</button>
               <p class="jn-msg" id="creatorMsg3" role="alert" aria-live="polite"></p>
@@ -1386,9 +1389,8 @@
             </div>
             <p class="jn-k">ACCOUNT CREATED</p>
             <h2>You're in! Welcome to <em>Kinlo.</em></h2>
-            <p class="jn-p">
-              Your founding creator account has been created. Next, we'll set up your showreel, bio, disciplines, and
-              pricing.
+            <p class="jn-p" id="creatorDoneText">
+              Your creator account is ready. Next, set up your profile: your work, services and rates.
             </p>
             <a class="jn-btn" id="creatorOnboardingLink" href="/seller/onboarding">Set up your profile →</a>
           </div>
@@ -1436,6 +1438,69 @@
 
       var $ = function (id) { return document.getElementById(id); };
       var swEl = $('jnSw');
+      var qs = new URLSearchParams(location.search);
+
+      // Where to go once signed in: a safe ?redirect= (kept in sessionStorage so it survives the Google
+      // round trip back to /signup?intent=…), else the person's home from /api/me.
+      KinloAuth.rememberRedirect(qs.get('redirect'));
+      // Where the creator came from, for the application (utm_source / ref on /signup links).
+      (function () {
+        var src = {};
+        if (qs.get('utm_source')) src.utm_source = qs.get('utm_source').slice(0, 100);
+        if (qs.get('ref')) src.ref = qs.get('ref').slice(0, 40);
+        if (src.utm_source || src.ref) {
+          try { sessionStorage.setItem('kinlo_src', JSON.stringify(src)); } catch (e) { /* private mode */ }
+        }
+      })();
+
+      function setIntent(intent) {
+        try {
+          if (intent === 'creator') localStorage.setItem('kinlo_intent', 'creator');
+          else localStorage.removeItem('kinlo_intent');
+        } catch (e) { /* private mode */ }
+      }
+
+      function destFor(me) {
+        return KinloAuth.pendingRedirect() || (me ? KinloApp.homeFor(me) : null);
+      }
+
+      function go(dest) {
+        KinloAuth.clearRedirect();
+        location.replace(dest);
+      }
+
+      function showCreatorStep(id) {
+        ['creatorStep1', 'creatorStep2', 'creatorStep3', 'creatorStepUnderage', 'creatorStepDone'].forEach(function (s) {
+          $(s).hidden = s !== id;
+        });
+      }
+
+      // Signed in already (back from Google, a return visit, or just verified on the creator card).
+      // Clients and existing creators go home by role and creator status; the Terms / birth-date gate on
+      // those pages (js/consent-gate.js) handles anything still missing. A new creator gives name + date
+      // of birth here once.
+      function routeSignedIn(me, side) {
+        if (side !== 'be') return go(destFor(me));
+        setIntent('creator');
+        var gate = me.profile && me.profile.age_gate;
+        if (me.creator || gate === 'passed') return go(destFor(me));
+        if (gate === 'blocked') return showCreatorStep('creatorStepUnderage');
+        showCreatorStep('creatorStep3');
+        if (me.profile && me.profile.display_name && !$('creatorName').value) $('creatorName').value = me.profile.display_name;
+        $('creatorName').focus();
+      }
+
+      // Google buttons: remember who is signing up and where to go back to.
+      $('clientGoogleBtn').addEventListener('click', function () {
+        setIntent('client');
+        var r = KinloAuth.pendingRedirect();
+        if (r) KinloAuth.rememberRedirect(r);
+      });
+      $('creatorGoogleBtn').addEventListener('click', function () {
+        setIntent('creator');
+        var r = KinloAuth.pendingRedirect();
+        if (r) KinloAuth.rememberRedirect(r);
+      });
       var tabs = document.querySelectorAll('.jn-tab');
 
       function setMode(mode) {
@@ -1635,8 +1700,19 @@
               busy(btn, false);
               return;
             }
-            say(msg, "You're in. Taking you to the directory…", 'ok');
-            setTimeout(function () { location.href = '/explore'; }, 600);
+            setIntent('client');
+            KinloApp.me({ fresh: true }).then(function (me) {
+              var dest = destFor(me);
+              if (!dest) {
+                busy(btn, false);
+                return say(msg, "You're signed in, but we couldn't load your account. Please reload the page and try again.", 'err');
+              }
+              say(msg, "You're in. Taking you to your account…", 'ok');
+              setTimeout(function () { go(dest); }, 400);
+            }, function (err) {
+              busy(btn, false);
+              say(msg, KinloApp.message(err), 'err');
+            });
           });
       });
 
@@ -1754,9 +1830,16 @@
               return;
             }
             clearInterval(resendTimer);
-            $('creatorStep2').hidden = true;
-            $('creatorStep3').hidden = false;
-            $('creatorName').focus();
+            setIntent('creator');
+            // A returning creator who already gave their birth date goes straight on.
+            KinloApp.me({ fresh: true }).then(function (me) {
+              if (me) return routeSignedIn(me, 'be');
+              showCreatorStep('creatorStep3');
+              $('creatorName').focus();
+            }, function () {
+              showCreatorStep('creatorStep3');
+              $('creatorName').focus();
+            });
           });
       });
 
@@ -1827,32 +1910,46 @@
         if (!y) { say(msg, 'Please choose your birth year.', 'err'); return bad($('dobYear')); }
         if (!isRealDate(y, m, d)) { say(msg, 'Please choose a real calendar date.', 'err'); return bad($('dobDay')); }
 
-        if (calcAge(y, m, d) < 18) {
-          $('creatorStep3').hidden = true;
-          $('creatorStepUnderage').hidden = false;
-          return;
-        }
-
+        // The age rule is the server's: its age_restricted answer shows the under-age screen. The
+        // client-side age is only a hint shown under the date (see syncDobHint).
         busy(btn, true);
         KinloAuth.post('/api/profile', {
           display_name: nameInput.value.trim(),
           date_of_birth: y + '-' + m + '-' + d
         })
           .then(function (r) {
-            busy(btn, false);
             if (r.error === 'age_restricted') {
-              $('creatorStep3').hidden = true;
-              $('creatorStepUnderage').hidden = false;
-              return;
+              busy(btn, false);
+              return showCreatorStep('creatorStepUnderage');
             }
-            if (!r.ok) return say(msg, KinloAuth.message(r, 'Something went wrong saving your details. Please try again.'), 'err');
-            $('creatorStep3').hidden = true;
-            $('creatorStepDone').hidden = false;
+            if (!r.ok) {
+              busy(btn, false);
+              return say(msg, KinloAuth.message(r, 'Something went wrong saving your details. Please try again.'), 'err');
+            }
+            setIntent('creator');
+            KinloApp.me({ fresh: true }).catch(function () { return null; }).then(function (me) {
+              busy(btn, false);
+              var dest = destFor(me) || '/seller/onboarding';
+              var link = $('creatorOnboardingLink');
+              link.href = dest;
+              if (dest.split('?')[0] !== '/seller/onboarding') {
+                link.textContent = 'Continue \u2192';
+                $('creatorDoneText').textContent = 'Your details are saved. Taking you on\u2026';
+              }
+              showCreatorStep('creatorStepDone');
+              link.addEventListener('click', function () { KinloAuth.clearRedirect(); });
+              setTimeout(function () { go(dest); }, 900);
+            });
           });
       });
 
+      function syncDobHint() {
+        var m = $('dobMonth').value, d = $('dobDay').value, y = $('dobYear').value;
+        $('creatorDobHint').hidden = !(m && d && y && isRealDate(y, m, d) && calcAge(y, m, d) < 18);
+      }
+      ['dobMonth', 'dobDay', 'dobYear'].forEach(function (id) { $(id).addEventListener('change', syncDobHint); });
+
       /* ── Initial URL intent routing ── */
-      var qs = new URLSearchParams(location.search);
       var intent = qs.get('intent');
       if (intent === 'creator' || qs.get('role') === 'creator') {
         setMode('be');
@@ -1864,23 +1961,11 @@
 
       // Back from Google (or already signed in): don't show step 1 again.
       // Clients go to the directory; creators continue with name + date of birth.
-      fetch('/api/me', { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      KinloApp.me()
         .catch(function () { return null; })
         .then(function (me) {
-          if (!me || me.authenticated === false || !me.profile) return; // not signed in
-          if (swEl.dataset.side !== 'be') return location.replace('/explore');
-          var gate = me.profile.age_gate;
-          $('creatorStep1').hidden = true;
-          $('creatorStep2').hidden = true;
-          if (gate === 'blocked') {
-            $('creatorStepUnderage').hidden = false;
-          } else if (gate === 'passed') {
-            $('creatorStepDone').hidden = false;
-          } else {
-            $('creatorStep3').hidden = false;
-            if (me.profile.display_name) $('creatorName').value = me.profile.display_name;
-          }
+          if (!me) return; // signed out: show the sign-up forms
+          routeSignedIn(me, swEl.dataset.side);
         });
 
       // Fetch live founding spots count

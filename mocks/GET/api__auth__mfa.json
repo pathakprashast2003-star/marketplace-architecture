@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "enrolled": false,
+    "factors": [],
+    "current_level": "aal1",
+    "next_level": "aal1"
+  }
+}

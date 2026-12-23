@@ -1,41 +1,526 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Vetting Queue · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .nav { display: flex; gap: 20px; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .nav a { color: #94A3B8; text-decoration: none; font-weight: 600; }
-    .nav a.active { color: #fff; }
-    .split { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 65px); }
-    .list { border-right: 1px solid rgba(255,255,255,0.08); padding: 24px; }
-    .detail { padding: 32px; }
-    .btn-approve { background: #10B981; color: #042F2E; border: none; padding: 12px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; }
-    .btn-reject { background: #EF4444; color: #fff; border: none; padding: 12px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; margin-left: 10px; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Review queue · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body>
-  <div class="nav">
-    <a class="active" href="/admin/queue.html">Vetting Queue</a>
-    <a href="/admin/sellers.html">Sellers &amp; Kill-Switch</a>
-    <a href="/admin/analytics.html">Revenue &amp; Founding 100</a>
-  </div>
-  <div class="split">
-    <div class="list">
-      <h3 style="margin-top:0;">Pending Applications</h3>
-      <p style="color:#94A3B8;font-size:0.9rem;">Live applicants from <code>/api/admin/applications</code> will load here.</p>
-    </div>
-    <div class="detail">
-      <h1 style="margin-top:0;">Applicant Inspection Deck</h1>
-      <p style="color:#94A3B8;">Select an applicant on the left to review their showreel, bio, gear, and service packages.</p>
-      <div style="margin-top:24px;">
-        <button class="btn-approve" onclick="alert('Approved! Connect /api/admin/applications/[id]')">1-Click Approve (Founding 100)</button>
-        <button class="btn-reject" onclick="alert('Rejected with feedback!')">Reject</button>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/admin/queue">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main">
+      <div class="app-page-head">
+        <div>
+          <h1>Review queue</h1>
+          <p>New creator applications, and live profiles with big edits that need a second look. Oldest first.</p>
+        </div>
       </div>
-    </div>
+      <div class="app-tabs" role="tablist" aria-label="Queue">
+        <button type="button" role="tab" id="tab-applied" data-view="applied" aria-controls="queue-panel">New applications<span class="adm-count" id="count-applied" hidden></span></button>
+        <button type="button" role="tab" id="tab-edits" data-view="edits" aria-controls="queue-panel">Edits to review<span class="adm-count" id="count-edits" hidden></span></button>
+      </div>
+      <div class="adm-split" id="queue-panel" role="tabpanel">
+        <section aria-label="Queue list">
+          <div id="list-state" aria-live="polite"></div>
+          <ul class="adm-list" id="list"></ul>
+          <p class="adm-hint adm-keys-tip" style="margin-top:10px">Tip: use the ↑ and ↓ keys to move through the list.</p>
+        </section>
+        <section class="adm-detail" aria-label="Details" aria-live="polite">
+          <div id="flash"></div>
+          <div class="app-card" id="detail">
+            <p class="app-muted">Pick someone on the left to see their profile.</p>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var params = new URLSearchParams(location.search);
+    var state = { view: params.get('view') === 'edits' ? 'edits' : 'applied', items: [], selected: params.get('id') || null, detail: null, seq: 0 };
+    var listEl = document.getElementById('list');
+    var listState = document.getElementById('list-state');
+    var detailEl = document.getElementById('detail');
+    var flashEl = document.getElementById('flash');
+
+    var CATS = { film: 'Film', aerial: 'Aerial', photo: 'Photo', art: 'Art', d3: '3D', other: 'Other', class: 'Class', pottery: 'Pottery', crochet: 'Crochet', painting: 'Painting', cooking: 'Cooking', music: 'Music' };
+    var ACTION_TEXT = { approve: 'Approved', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden', edit_reviewed: 'Edits marked fine' };
+
+    function syncUrl() {
+      var p = new URLSearchParams();
+      if (state.view === 'edits') p.set('view', 'edits');
+      if (state.selected) p.set('id', state.selected);
+      var q = p.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
+    }
+
+    function flash(kind, nodes) {
+      flashEl.innerHTML = '';
+      if (!kind) return;
+      flashEl.appendChild(h('div', { class: 'app-banner is-' + kind, role: kind === 'danger' ? 'alert' : 'status', style: 'margin-bottom:14px' }, [].concat(nodes)));
+    }
+
+    // ------------------------------------------------------------------ tabs
+    var tabs = [].slice.call(document.querySelectorAll('[role="tab"]'));
+    function paintTabs() {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-view') === state.view;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      document.getElementById('queue-panel').setAttribute('aria-labelledby', 'tab-' + state.view);
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () {
+        if (state.view === t.getAttribute('data-view')) return;
+        state.view = t.getAttribute('data-view');
+        state.selected = null;
+        flash(null);
+        paintTabs();
+        loadList();
+      });
+      t.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+
+    // ------------------------------------------------------------------ list
+    function setCount(view, n) {
+      var el = document.getElementById('count-' + view);
+      el.hidden = n === null;
+      el.textContent = n === null ? '' : (n >= 100 ? '100+' : String(n));
+    }
+
+    function loadList(keepSelection) {
+      var seq = ++state.seq;
+      listEl.innerHTML = '';
+      listState.innerHTML = '';
+      listState.appendChild(h('div', { class: 'app-card' }, [h('span', { class: 'app-skel', style: 'width:70%' }), h('span', { class: 'app-skel', style: 'width:45%;margin-top:10px' })]));
+      return KinloApp.api('GET', '/api/admin/applications?view=' + state.view).then(function (data) {
+        if (seq !== state.seq) return;
+        state.items = (data && data.items) || [];
+        setCount(state.view, state.items.length);
+        renderList();
+        var inList = state.items.some(function (c) { return c.id === state.selected; });
+        if (state.selected && (inList || keepSelection !== false)) openDetail(state.selected);
+        else if (state.items.length) select(state.items[0].id, false);
+        else { state.selected = null; syncUrl(); renderEmptyDetail(); }
+      }, function (err) {
+        if (seq !== state.seq || err.code === 'mfa_required') return;
+        listState.innerHTML = '';
+        var retry = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Try again' });
+        retry.addEventListener('click', function () { loadList(); });
+        listState.appendChild(h('div', { class: 'app-banner is-danger', role: 'alert' }, [h('span', { text: A.text(err) }), retry]));
+        renderEmptyDetail();
+      });
+    }
+
+    function renderEmptyDetail() {
+      detailEl.innerHTML = '';
+      detailEl.appendChild(h('p', { class: 'app-muted', text: state.items.length ? 'Pick someone on the left to see their profile.' : 'Nothing to review here.' }));
+    }
+
+    function renderList() {
+      listState.innerHTML = '';
+      listEl.innerHTML = '';
+      if (!state.items.length) {
+        listState.appendChild(h('div', { class: 'app-empty' }, [
+          h('p', { class: 'app-empty-title', text: state.view === 'edits' ? 'No edits to review' : 'No new applications' }),
+          h('p', { text: state.view === 'edits' ? 'When a live creator makes a big change to their profile, it shows up here.' : 'New applications show up here as soon as they come in.' })
+        ]));
+        return;
+      }
+      state.items.forEach(function (c) {
+        var flags = [];
+        if (c.duplicate_of) flags.push(h('span', { class: 'app-pill is-danger', text: 'Possible duplicate' }));
+        if (c.applications_count > 1) flags.push(h('span', { class: 'app-pill is-warning', text: 'Applied ' + c.applications_count + ' times' }));
+        if (state.view === 'edits') flags.push(A.pill(c.status));
+        var sub = [CATS[c.category_slug] || c.category_slug, c.city].filter(Boolean).join(' · ');
+        var btn = h('button', { type: 'button', class: 'adm-item', 'data-id': c.id, 'aria-current': c.id === state.selected ? 'true' : null }, [
+          h('span', { class: 'adm-item-name', text: c.display_name || c.slug || 'No name' }),
+          h('span', { class: 'adm-item-sub', text: (sub ? sub + ' · ' : '') + (state.view === 'edits' ? 'updated ' + A.date(c.updated_at) : 'applied ' + A.date(c.created_at)) }),
+          flags.length ? h('span', { class: 'adm-flags' }, flags) : null
+        ]);
+        btn.addEventListener('click', function () { select(c.id, true); });
+        btn.addEventListener('keydown', onListKey);
+        listEl.appendChild(h('li', null, [btn]));
+      });
+    }
+
+    function onListKey(e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      var btns = [].slice.call(listEl.querySelectorAll('.adm-item'));
+      var i = btns.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1);
+      if (i < 0 || i >= btns.length) return;
+      btns[i].focus();
+      select(btns[i].getAttribute('data-id'), false);
+    }
+
+    function select(id, userClick) {
+      if (userClick) flash(null);
+      state.selected = id;
+      [].forEach.call(listEl.querySelectorAll('.adm-item'), function (b) {
+        if (b.getAttribute('data-id') === id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      });
+      openDetail(id);
+      if (userClick && window.matchMedia('(max-width: 1000px)').matches) {
+        document.querySelector('.adm-detail').scrollIntoView({ block: 'start' });
+      }
+    }
+
+    // ------------------------------------------------------------------ detail
+    var detailSeq = 0;
+    function openDetail(id, note) {
+      var seq = ++detailSeq;
+      state.selected = id;
+      syncUrl();
+      detailEl.innerHTML = '';
+      detailEl.appendChild(h('div', { 'aria-busy': 'true' }, [
+        h('span', { class: 'app-skel', style: 'width:40%;height:22px' }),
+        h('span', { class: 'app-skel', style: 'width:80%;margin-top:14px' }),
+        h('span', { class: 'app-skel', style: 'width:65%;margin-top:10px' })
+      ]));
+      return KinloApp.api('GET', '/api/admin/applications/' + encodeURIComponent(id)).then(function (d) {
+        if (seq !== detailSeq) return;
+        state.detail = d;
+        renderDetail(d, note);
+      }, function (err) {
+        if (seq !== detailSeq || err.code === 'mfa_required') return;
+        state.detail = null;
+        detailEl.innerHTML = '';
+        var retry = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Try again' });
+        retry.addEventListener('click', function () { openDetail(id); });
+        detailEl.appendChild(h('div', { class: 'app-banner is-danger', role: 'alert' }, [
+          h('span', { text: err.code === 'not_found' ? 'This creator no longer exists.' : A.text(err) }), err.code === 'not_found' ? null : retry
+        ]));
+      });
+    }
+
+    function section(title, body) {
+      return h('div', { class: 'adm-section' }, [h('h3', { text: title })].concat(body));
+    }
+    function kv(rows) {
+      var dl = h('dl', { class: 'adm-kv' });
+      rows.forEach(function (r) {
+        if (r[1] === null || r[1] === undefined || r[1] === '') return;
+        dl.appendChild(h('dt', { text: r[0] }));
+        dl.appendChild(h('dd', null, [r[1]]));
+      });
+      return dl;
+    }
+    function link(href, label) {
+      var safe = A.safeUrl(href);
+      return safe ? h('a', { href: safe, target: '_blank', rel: 'noopener noreferrer nofollow', text: label || safe }) : h('span', { text: String(href || '') });
+    }
+    function priceText(cents, onRequest) {
+      if (onRequest) return 'Price on request';
+      return cents === null || cents === undefined ? 'No price given' : A.money(cents);
+    }
+    function initials(name) {
+      return String(name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || '?';
+    }
+
+    function renderDetail(d, note) {
+      var c = d.creator || {};
+      var b = d.billing || {};
+      detailEl.innerHTML = '';
+      if (note) detailEl.appendChild(h('div', { class: 'app-banner is-warning', role: 'alert', style: 'margin-bottom:16px' }, [h('span', { text: note })]));
+
+      // head
+      var avatar;
+      if (c.avatar_url) {
+        avatar = h('img', { class: 'adm-avatar', src: c.avatar_url, alt: '' });
+        avatar.addEventListener('error', function () {
+          avatar.replaceWith(h('span', { class: 'adm-avatar adm-avatar-fallback', 'aria-hidden': 'true', text: initials(c.display_name) }));
+        });
+      } else {
+        avatar = h('span', { class: 'adm-avatar adm-avatar-fallback', 'aria-hidden': 'true', text: initials(c.display_name) });
+      }
+      var subBits = [CATS[c.category_slug] || c.category_slug, [c.city, c.region, c.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+      detailEl.appendChild(h('div', { class: 'adm-detail-head' }, [
+        avatar,
+        h('div', { class: 'adm-detail-title' }, [
+          h('h2', { id: 'detail-name', text: c.display_name || 'No name' }),
+          h('p', { class: 'app-muted', text: subBits }),
+          h('div', { class: 'adm-flags' }, [
+            A.pill(c.status, c.hidden_reason),
+            c.founding_number ? h('span', { class: 'app-pill is-info', text: 'Founding #' + c.founding_number }) : null,
+            c.needs_review ? h('span', { class: 'app-pill is-warning', text: 'Edits waiting' }) : null
+          ])
+        ])
+      ]));
+
+      // warnings
+      if (d.duplicate) {
+        var dup = d.duplicate;
+        detailEl.appendChild(h('div', { class: 'app-banner is-danger', id: 'dup-warning', style: 'margin-top:16px' }, [
+          h('span', null, ['Possible duplicate: this looks like the same person or portfolio as ',
+            h('a', { href: '/admin/queue?id=' + encodeURIComponent(dup.id), text: dup.display_name || dup.slug }),
+            ' (' + (A.STATUS_LABEL[dup.status] || dup.status) + ').'])
+        ]));
+      }
+      if (b.trial_abuse) {
+        detailEl.appendChild(h('div', { class: 'app-banner is-warning', style: 'margin-top:12px' }, [h('span', { text: 'This account has used a free trial before under another profile.' })]));
+      }
+      if (c.applications_count > 1) {
+        detailEl.appendChild(h('div', { class: 'app-banner is-warning', style: 'margin-top:12px' }, [h('span', { text: 'This is application number ' + c.applications_count + '. See the history below.' })]));
+      }
+
+      // contact + links
+      var email = d.email ? h('a', { href: 'mailto:' + d.email, text: d.email }) : h('span', { class: 'app-muted', text: 'No email on file' });
+      detailEl.appendChild(section('Contact', [kv([
+        ['Sign-in email', email],
+        ['Contact email', b.contact_email],
+        ['Contact phone', b.contact_phone],
+        ['Public profile', c.slug ? h('a', { href: '/c/' + encodeURIComponent(c.slug), target: '_blank', rel: 'noopener', text: '/c/' + c.slug }) : null]
+      ])]));
+
+      var links = [['Portfolio / showreel', c.portfolio_url], ['Website', c.website_url], ['Instagram', c.instagram_url], ['Vimeo', c.vimeo_url], ['YouTube', c.youtube_url]]
+        .filter(function (l) { return l[1]; });
+      detailEl.appendChild(section('Links', links.length ? [h('ul', { class: 'adm-links' }, links.map(function (l) {
+        return h('li', null, [h('strong', { text: l[0] + ': ' }), link(l[1])]);
+      }))] : [h('p', { class: 'app-muted', text: 'No links given.' })]));
+
+      // bio
+      detailEl.appendChild(section('About', [
+        c.headline ? h('p', { style: 'font-weight:700;margin-bottom:6px', text: c.headline }) : null,
+        c.about ? h('p', { class: 'adm-bio', text: c.about }) : h('p', { class: 'app-muted', text: 'No bio yet.' })
+      ]));
+
+      detailEl.appendChild(section('Details', [kv([
+        ['Starting price', priceText(c.starting_price_cents, c.price_on_request)],
+        ['Works remotely', c.works_remote ? 'Yes' : 'No'],
+        ['Came from', c.utm_source],
+        ['Referral code used', c.ref_code],
+        ['Applied', A.dateTime(c.created_at)],
+        ['Last changed', A.dateTime(c.updated_at)],
+        ['Approved', c.approved_at ? A.dateTime(c.approved_at) : null],
+        ['Billing', b.stripe_status ? b.stripe_status + (b.cancel_at_period_end ? ' (cancels at period end)' : '') : null],
+        ['Trial ends', b.trial_ends_at ? A.date(b.trial_ends_at) : null],
+        ['Past due since', b.past_due_since ? A.date(b.past_due_since) : null]
+      ])]));
+
+      if ((c.tags || []).length) {
+        detailEl.appendChild(section('Gear and specialties', [h('div', { class: 'adm-tags' }, c.tags.map(function (t) { return h('span', { class: 'adm-tag-chip', text: t }); }))]));
+      }
+
+      // services
+      var services = d.services || [];
+      detailEl.appendChild(section('Services and classes', services.length ? services.map(function (s) {
+        var meta = [s.kind === 'class' ? 'Class' : 'Service', s.duration_minutes ? s.duration_minutes + ' min' : null,
+          s.group_size ? 'up to ' + s.group_size + ' people' : null, s.skill_level, s.format ? s.format.replace('_', ' ') : null].filter(Boolean).join(' · ');
+        return h('div', { class: 'adm-service' }, [
+          h('div', { class: 'adm-service-top' }, [h('span', { text: s.title }), h('span', { text: priceText(s.price_cents, s.price_on_request) })]),
+          h('p', { class: 'app-muted', style: 'font-size:13px', text: meta }),
+          s.description ? h('p', { class: 'adm-bio', style: 'margin-top:4px;font-size:14px', text: s.description }) : null
+        ]);
+      }) : [h('p', { class: 'app-muted', text: 'No services added yet.' })]));
+
+      // media
+      var media = d.media || [];
+      var gallery = h('div', { class: 'adm-gallery', id: 'gallery' });
+      media.forEach(function (m) {
+        var inner;
+        if (m.kind === 'image' && m.signed_url) {
+          inner = h('img', { src: m.signed_url, alt: 'Portfolio image', loading: 'lazy' });
+          inner.addEventListener('error', function () { inner.replaceWith(h('div', { class: 'adm-noimg', text: 'Link expired. Reload to see it.' })); });
+        } else if (m.kind === 'image') {
+          inner = h('div', { class: 'adm-noimg', text: m.status === 'removed' ? 'Removed' : 'Not available' });
+        } else {
+          inner = h('div', { class: 'adm-noimg' }, [link(m.url, (m.provider ? m.provider.charAt(0).toUpperCase() + m.provider.slice(1) + ' video' : 'Video link'))]);
+        }
+        gallery.appendChild(h('figure', { class: 'adm-media' }, [inner, h('figcaption', null, [
+          h('span', { text: m.kind === 'image' ? 'Image' : 'Video' }),
+          h('span', { class: 'app-pill is-' + (m.status === 'approved' ? 'success' : m.status === 'pending' ? 'pending' : 'neutral'), text: m.status })
+        ])]));
+      });
+      var mediaNote = h('p', { class: 'adm-hint', style: 'margin-top:8px', text: 'Image links work for about ' + Math.round((d.signed_url_expires_in || 300) / 60) + ' minutes. ' });
+      var refresh = h('button', { type: 'button', class: 'app-btn app-btn-ghost app-btn-sm', text: 'Reload images' });
+      refresh.addEventListener('click', function () { openDetail(c.id); });
+      mediaNote.appendChild(refresh);
+      detailEl.appendChild(section('Portfolio (' + media.length + ')', media.length ? [gallery, mediaNote] : [h('p', { class: 'app-muted', text: 'No images or video links yet.' })]));
+
+      var claims = d.claims || [];
+      if (claims.length) {
+        detailEl.appendChild(section('Claims', [h('ul', { class: 'app-list' }, claims.map(function (k) {
+          return h('li', null, [h('span', { text: k.claim + ' ' }), h('span', { class: 'app-pill ' + (k.verified ? 'is-success' : 'is-neutral'), text: k.verified ? 'Verified' : 'Not verified' })]);
+        }))]));
+      }
+
+      var history = d.history || [];
+      detailEl.appendChild(section('History', history.length ? [h('ul', { class: 'app-list adm-history' }, history.map(function (e) {
+        var reason = e.detail && (e.detail.reason || e.detail.note);
+        return h('li', null, [
+          h('strong', { text: ACTION_TEXT[e.action] || String(e.action).replace(/_/g, ' ') }),
+          h('span', { class: 'app-muted', text: ' · ' + A.dateTime(e.created_at) }),
+          reason ? h('p', { class: 'adm-bio', style: 'font-size:14px', text: 'Reason: ' + reason }) : null
+        ]);
+      }))] : [h('p', { class: 'app-muted', text: 'No earlier decisions.' })]));
+
+      // actions
+      var actions = h('div', { class: 'adm-actions', id: 'detail-actions' });
+      if (c.status === 'applied') {
+        var approve = h('button', { type: 'button', class: 'app-btn app-btn-primary', id: 'btn-approve', text: 'Approve' });
+        var reject = h('button', { type: 'button', class: 'app-btn app-btn-danger', id: 'btn-reject', text: 'Reject…' });
+        approve.addEventListener('click', function () { doApprove(d, approve); });
+        reject.addEventListener('click', function () { doReject(d); });
+        actions.appendChild(approve);
+        actions.appendChild(reject);
+      }
+      if (c.needs_review) {
+        var fine = h('button', { type: 'button', class: 'app-btn app-btn-primary', id: 'btn-clear', text: 'Looks fine' });
+        fine.addEventListener('click', function () { doClear(d, fine); });
+        actions.appendChild(fine);
+        if (['trialing', 'active', 'past_due'].indexOf(c.status) !== -1) {
+          actions.appendChild(h('a', { class: 'app-btn app-btn-secondary', href: '/admin/sellers?q=' + encodeURIComponent(c.slug || ''), text: 'Hide from Creators page' }));
+        }
+      }
+      if (!actions.children.length) actions.appendChild(h('p', { class: 'app-muted', text: 'Nothing to decide here: this creator is ' + (A.STATUS_LABEL[c.status] || c.status).toLowerCase() + '.' }));
+      detailEl.appendChild(actions);
+    }
+
+    // ------------------------------------------------------------------ actions
+    function removeAndNext(id) {
+      var idx = -1;
+      state.items.forEach(function (c, i) { if (c.id === id) idx = i; });
+      if (idx !== -1) state.items.splice(idx, 1);
+      setCount(state.view, state.items.length);
+      renderList();
+      var next = state.items[Math.min(Math.max(idx, 0), state.items.length - 1)];
+      if (next) {
+        select(next.id, false);
+        var btn = listEl.querySelector('.adm-item[data-id="' + next.id + '"]');
+        if (btn) btn.focus();
+      } else {
+        state.selected = null;
+        syncUrl();
+        renderEmptyDetail();
+      }
+    }
+
+    function handleActionError(err, d) {
+      if (err.code === 'mfa_required') return;
+      if (err.code === 'changed_since_viewed') {
+        flash(null);
+        openDetail(d.creator.id, 'This profile changed since you opened it. Here is the latest version: look it over again, then decide.');
+        return;
+      }
+      if (err.code === 'invalid_state' || err.code === 'not_found') {
+        flash('warning', h('span', { text: err.code === 'not_found' ? 'That creator no longer exists. The list has been refreshed.' : 'Someone already handled this one. The list has been refreshed.' }));
+        loadList(false);
+        return;
+      }
+      KinloApp.toast(A.text(err), { type: 'error' });
+    }
+
+    function doApprove(d, btn) {
+      var c = d.creator;
+      A.busy(btn, true);
+      KinloApp.api('POST', '/api/admin/applications/' + encodeURIComponent(c.id), { action: 'approve', seen_updated_at: c.updated_at }).then(function (r) {
+        var bits = [h('strong', { text: 'Approved ' + (c.display_name || 'creator') + '. ' })];
+        if (r && r.founding_number) bits.push(h('span', { id: 'founding-result', text: 'Founding number #' + r.founding_number + '. ' }));
+        else bits.push(h('span', { id: 'founding-result', text: 'No Founding number (all spots are taken). ' }));
+        if (r && r.trial_days) bits.push(h('span', { text: 'Their ' + r.trial_days + '-day free trial has started.' }));
+        flash('success', h('span', null, bits));
+        KinloApp.toast('Approved.', { type: 'success' });
+        removeAndNext(c.id);
+      }, function (err) {
+        A.busy(btn, false);
+        handleActionError(err, d);
+      });
+    }
+
+    function doReject(d) {
+      var c = d.creator;
+      var area = h('textarea', { class: 'app-textarea', id: 'reject-reason', maxlength: '500', required: true, 'aria-describedby': 'reject-help reject-error' });
+      var counter = h('span', { class: 'app-hint', id: 'reject-help', text: '0 / 500. The creator sees this reason in their email and can apply again.' });
+      var errEl = h('p', { class: 'app-error', id: 'reject-error', role: 'alert' });
+      area.addEventListener('input', function () {
+        counter.textContent = area.value.length + ' / 500. The creator sees this reason in their email and can apply again.';
+        errEl.textContent = '';
+        area.removeAttribute('aria-invalid');
+      });
+      var body = h('div', { class: 'app-form' }, [
+        h('p', { text: 'Tell ' + (c.display_name || 'them') + ' what to fix. Be kind and specific.' }),
+        h('div', { class: 'app-field' }, [h('label', { for: 'reject-reason', text: 'Reason' }), area, counter, errEl])
+      ]);
+      var sending = false;
+      KinloApp.modal({
+        title: 'Reject this application?',
+        body: body,
+        actions: [
+          { label: 'Cancel', kind: 'secondary', value: false },
+          { label: 'Reject', kind: 'danger', value: true, onClick: function (m) {
+            if (sending) return false;
+            var reason = area.value.trim();
+            if (reason.length < 3) {
+              errEl.textContent = 'Write a reason of at least 3 characters.';
+              area.setAttribute('aria-invalid', 'true');
+              area.focus();
+              return false;
+            }
+            var btn = m.el.querySelector('.app-btn-danger');
+            sending = true;
+            A.busy(btn, true);
+            KinloApp.api('POST', '/api/admin/applications/' + encodeURIComponent(c.id), { action: 'reject', reason: reason }).then(function () {
+              m.close(true);
+              flash('success', h('span', { text: 'Rejected ' + (c.display_name || 'creator') + '. They can apply again.' }));
+              KinloApp.toast('Rejected.', { type: 'success' });
+              removeAndNext(c.id);
+            }, function (err) {
+              sending = false;
+              A.busy(btn, false);
+              if (err.code === 'invalid_input') { errEl.textContent = 'Write a reason between 3 and 500 characters.'; return; }
+              m.close(false);
+              handleActionError(err, d);
+            });
+            return false;
+          } }
+        ]
+      });
+    }
+
+    function doClear(d, btn) {
+      var c = d.creator;
+      A.busy(btn, true);
+      KinloApp.api('POST', '/api/admin/creators/' + encodeURIComponent(c.id), { action: 'clear_review' }).then(function () {
+        flash('success', h('span', { text: 'Marked ' + (c.display_name || 'creator') + "'s edits as fine." }));
+        KinloApp.toast('Done.', { type: 'success' });
+        if (state.view === 'edits') removeAndNext(c.id);
+        else openDetail(c.id);
+      }, function (err) {
+        A.busy(btn, false);
+        handleActionError(err, d);
+      });
+    }
+
+    KinloAdmin.boot('queue').then(function (me) {
+      if (!me) return;
+      paintTabs();
+      loadList();
+    });
+  })();
+  </script>
 </body>
 </html>

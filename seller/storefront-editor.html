@@ -1,31 +1,305 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Storefront Editor · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .wrap { max-width: 860px; margin: 48px auto; padding: 0 24px; }
-    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px; margin-bottom: 20px; }
-    label { display: block; color: #94A3B8; font-size: 0.85rem; margin-bottom: 6px; }
-    input, textarea { width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 12px; margin-bottom: 16px; font-family: inherit; }
-    .btn { background: #2563EB; color: #fff; border: none; padding: 12px 24px; border-radius: 999px; font-weight: 600; cursor: pointer; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Storefront · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
 </head>
-<body>
-  <div class="wrap">
-    <a href="/seller/dashboard.html" style="color:#60A5FA;text-decoration:none;">← Back to Dashboard</a>
-    <h1>Storefront Customizer</h1>
-    <div class="panel">
-      <label>Display Name / Studio</label>
-      <input type="text" placeholder="Marcus Vance">
-      <label>Bio &amp; Craft Focus</label>
-      <textarea rows="4" placeholder="Commercial DP &amp; aerial cinematographer..."></textarea>
-      <label><input type="checkbox" style="width:auto;margin-right:8px;"> Vacation Mode (temporarily hide storefront from directory)</label>
-      <button class="btn" onclick="alert('Saved! Connect /api/creator to persist changes.')">Save Changes</button>
-    </div>
+<!-- /seller/storefront-editor: every creator status except rejected.
+     Reads GET /api/creator. Profile -> PATCH /api/creator (changed fields only).
+     Images: POST /api/creator/media/upload-url -> PUT signed_url -> POST /api/creator/media {kind:'image', storage_path}
+     (avatar/cover: PATCH /api/creator {avatar_path|cover_path}). Video: POST /api/creator/media {kind:'video_link', url}.
+     DELETE /api/creator/media/<id>. Services: POST /api/creator/services, PUT|DELETE /api/creator/services/<id>.
+     Claims: POST /api/creator/claims. Rules mirror nexus-backend/src/lib/schemas.ts. -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Storefront</h1>
+          <p>What people see on your Kinlo profile.</p>
+        </div>
+        <div class="seller-row"><span id="statusPill"></span><a class="app-btn app-btn-secondary app-btn-sm" id="viewProfile" hidden>View my profile</a></div>
+      </div>
+
+      <div id="loadError" hidden></div>
+      <div id="editor" hidden>
+        <div class="app-banner" id="reviewNotice" hidden>
+          <div class="seller-banner-text"><strong>Big edits go back to review</strong>
+            Changes to your name, headline, about, category, portfolio, website, Vimeo or YouTube links, tags, profile
+            photo or cover are checked again by a person. Your profile stays up while they look.</div>
+        </div>
+        <div class="app-banner is-warning" id="needsReview" hidden>
+          <div class="seller-banner-text"><strong>Recent edits are waiting for review</strong>
+            A person will check your latest changes.</div>
+        </div>
+
+        <!-- ============================================================ profile -->
+        <form class="app-card seller-card" id="profileForm" novalidate aria-labelledby="profileTitle">
+          <div class="seller-section-head"><h2 id="profileTitle">Profile</h2><span class="seller-fine">* required</span></div>
+          <div class="seller-fields">
+            <div class="app-field" data-field="display_name">
+              <label for="f_display_name">Name shown on your profile *</label>
+              <input class="app-input" id="f_display_name" maxlength="80" autocomplete="organization">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="category_slug">
+              <label for="f_category_slug">Category *</label>
+              <select class="app-input app-select" id="f_category_slug">
+                <option value="film">Film &amp; video</option>
+                <option value="aerial">Aerial &amp; drone</option>
+                <option value="photo">Photography</option>
+                <option value="art">Art</option>
+                <option value="d3">3D</option>
+                <option value="painting">Painting</option>
+                <option value="pottery">Pottery</option>
+                <option value="crochet">Crochet</option>
+                <option value="cooking">Cooking</option>
+                <option value="music">Music</option>
+                <option value="class">Classes</option>
+                <option value="other">Other</option>
+              </select>
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field is-wide" data-field="headline">
+              <label for="f_headline">Headline</label>
+              <input class="app-input" id="f_headline" maxlength="140" placeholder="One line about what you do">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field is-wide" data-field="about">
+              <label for="f_about">About</label>
+              <textarea class="app-textarea" id="f_about" rows="6" maxlength="4000"></textarea>
+              <span class="seller-counter" data-counter="about"></span>
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="city">
+              <label for="f_city">City *</label>
+              <input class="app-input" id="f_city" maxlength="80" autocomplete="address-level2">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="region">
+              <label for="f_region">State or region</label>
+              <input class="app-input" id="f_region" maxlength="80" autocomplete="address-level1">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="country">
+              <label for="f_country">Country</label>
+              <input class="app-input" id="f_country" maxlength="80" autocomplete="country-name">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="works_remote">
+              <span class="app-label">Remote work</span>
+              <label class="app-check"><input type="checkbox" id="f_works_remote"> I also work remotely</label>
+            </div>
+            <div class="app-field" data-field="starting_price_cents">
+              <label for="f_starting_price_cents">Starting price (USD)</label>
+              <input class="app-input" id="f_starting_price_cents" inputmode="decimal" placeholder="e.g. 500">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="price_on_request">
+              <span class="app-label">Pricing</span>
+              <label class="app-check"><input type="checkbox" id="f_price_on_request"> Price on request</label>
+            </div>
+            <div class="app-field is-wide" data-field="portfolio_url">
+              <label for="f_portfolio_url">Portfolio link *</label>
+              <input class="app-input" id="f_portfolio_url" type="url" inputmode="url" maxlength="500" placeholder="https://">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="website_url">
+              <label for="f_website_url">Website</label>
+              <input class="app-input" id="f_website_url" type="url" inputmode="url" maxlength="500" placeholder="https://">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="instagram_url">
+              <label for="f_instagram_url">Instagram</label>
+              <input class="app-input" id="f_instagram_url" type="url" inputmode="url" maxlength="300" placeholder="https://instagram.com/yourname">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="vimeo_url">
+              <label for="f_vimeo_url">Vimeo</label>
+              <input class="app-input" id="f_vimeo_url" type="url" inputmode="url" maxlength="300" placeholder="https://vimeo.com/yourname">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="youtube_url">
+              <label for="f_youtube_url">YouTube</label>
+              <input class="app-input" id="f_youtube_url" type="url" inputmode="url" maxlength="300" placeholder="https://youtube.com/@yourname">
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field is-wide" data-field="tags">
+              <label for="f_tag_input">Tags (gear, styles, specialties)</label>
+              <div class="seller-chips" id="tagChips"></div>
+              <div class="seller-row">
+                <input class="app-input" id="f_tag_input" maxlength="40" placeholder="Type a tag and press Enter" style="flex:1 1 220px">
+                <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="addTag">Add tag</button>
+              </div>
+              <p class="app-hint" id="tagHint">Up to 15 tags, 2–40 characters each: letters, numbers, spaces and . + &amp; ' / # -</p>
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="contact_email">
+              <label for="f_contact_email">Contact email</label>
+              <input class="app-input" id="f_contact_email" type="email" maxlength="254" autocomplete="email">
+              <p class="app-hint">Shown only to signed-in adults who ask for your contact details.</p>
+              <p class="app-error" data-error></p>
+            </div>
+            <div class="app-field" data-field="contact_phone">
+              <label for="f_contact_phone">Contact phone</label>
+              <input class="app-input" id="f_contact_phone" type="tel" maxlength="40" autocomplete="tel">
+              <p class="app-error" data-error></p>
+            </div>
+          </div>
+          <p class="app-error" id="profileError" role="alert" aria-live="assertive"></p>
+          <div class="seller-savebar" id="saveBar" hidden>
+            <span>You have unsaved changes.</span>
+            <div class="seller-row">
+              <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="discard">Discard</button>
+              <button type="submit" class="app-btn app-btn-primary app-btn-sm" id="saveProfile">Save changes</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- ============================================================ avatar + cover -->
+        <section class="app-card seller-card" aria-labelledby="photosTitle" style="margin-top:24px">
+          <h2 id="photosTitle">Profile photo and cover</h2>
+          <p class="seller-fine">JPEG, PNG or WebP, up to 8 MB.</p>
+          <div class="seller-image-slot" data-slot="avatar">
+            <div class="preview" id="avatarPreview">No photo</div>
+            <div>
+              <div class="seller-row">
+                <label class="app-btn app-btn-secondary app-btn-sm" for="avatarFile">Upload photo</label>
+                <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                <button type="button" class="app-btn app-btn-ghost app-btn-sm" id="avatarRemove" hidden>Remove</button>
+              </div>
+              <p class="app-error" id="avatarError" role="alert"></p>
+            </div>
+          </div>
+          <div class="seller-image-slot" data-slot="cover">
+            <div class="preview is-cover" id="coverPreview">No cover</div>
+            <div>
+              <div class="seller-row">
+                <label class="app-btn app-btn-secondary app-btn-sm" for="coverFile">Upload cover</label>
+                <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                <button type="button" class="app-btn app-btn-ghost app-btn-sm" id="coverRemove" hidden>Remove</button>
+              </div>
+              <p class="app-error" id="coverError" role="alert"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ gallery -->
+        <section class="app-card seller-card" aria-labelledby="galleryTitle" style="margin-top:24px">
+          <div class="seller-section-head">
+            <h2 id="galleryTitle">Gallery</h2>
+            <span class="seller-fine">New photos and videos show on your profile after a person approves them.</span>
+          </div>
+          <div class="seller-media" id="media"></div>
+          <div class="seller-row">
+            <label class="app-btn app-btn-secondary" for="galleryFile">Add photos</label>
+            <input type="file" id="galleryFile" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+            <span class="seller-fine" id="uploadStatus" role="status" aria-live="polite"></span>
+          </div>
+          <p class="app-error" id="galleryError" role="alert"></p>
+          <form class="seller-row" id="videoForm" novalidate>
+            <label for="videoUrl" class="sr-only">Video link</label>
+            <input class="app-input" id="videoUrl" type="url" inputmode="url" maxlength="500" placeholder="https://vimeo.com/… or https://youtube.com/watch?v=…" style="flex:1 1 260px">
+            <button type="submit" class="app-btn app-btn-secondary" id="addVideo">Add video link</button>
+          </form>
+          <p class="app-error" id="videoError" role="alert"></p>
+        </section>
+
+        <!-- ============================================================ services -->
+        <section class="app-card seller-card" aria-labelledby="servicesTitle" style="margin-top:24px">
+          <div class="seller-section-head">
+            <h2 id="servicesTitle">Services and classes</h2>
+            <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="addService">Add a service</button>
+          </div>
+          <ul class="app-list" id="services"></ul>
+          <div id="serviceFormHost"></div>
+        </section>
+
+        <!-- ============================================================ claims -->
+        <section class="app-card seller-card" aria-labelledby="claimsTitle" style="margin-top:24px">
+          <h2 id="claimsTitle">Credentials</h2>
+          <p class="seller-fine">Licences, certificates or experience. Shown as “self-reported” until Kinlo checks them.</p>
+          <ul class="app-list" id="claims"></ul>
+          <form class="seller-row" id="claimForm" novalidate>
+            <label for="claimText" class="sr-only">New credential</label>
+            <input class="app-input" id="claimText" maxlength="80" placeholder="e.g. FAA Part 107 certified" style="flex:1 1 260px">
+            <button type="submit" class="app-btn app-btn-secondary" id="addClaim">Add</button>
+          </form>
+          <p class="app-error" id="claimError" role="alert"></p>
+        </section>
+      </div>
+    </main>
   </div>
+
+  <template id="serviceTpl">
+    <form class="seller-inline-form app-form" novalidate>
+      <div class="seller-fields">
+        <div class="app-field" data-sfield="kind">
+          <label>Type</label>
+          <select class="app-input app-select" name="kind"><option value="service">Service</option><option value="class">Class</option></select>
+        </div>
+        <div class="app-field" data-sfield="title">
+          <label>Title *</label>
+          <input class="app-input" name="title" maxlength="100">
+          <p class="app-error" data-error></p>
+        </div>
+        <div class="app-field is-wide" data-sfield="description">
+          <label>Description</label>
+          <textarea class="app-textarea" name="description" rows="3" maxlength="1000"></textarea>
+          <p class="app-error" data-error></p>
+        </div>
+        <div class="app-field" data-sfield="price_cents">
+          <label>Price (USD)</label>
+          <input class="app-input" name="price" inputmode="decimal" placeholder="e.g. 1500">
+          <p class="app-error" data-error></p>
+        </div>
+        <div class="app-field" data-sfield="price_on_request">
+          <span class="app-label">Pricing</span>
+          <label class="app-check"><input type="checkbox" name="price_on_request"> Price on request</label>
+        </div>
+        <div class="app-field" data-sfield="duration_minutes">
+          <label>Length (minutes)</label>
+          <input class="app-input" name="duration_minutes" inputmode="numeric">
+          <p class="app-error" data-error></p>
+        </div>
+        <div class="app-field" data-sfield="group_size">
+          <label>Group size</label>
+          <input class="app-input" name="group_size" inputmode="numeric">
+          <p class="app-error" data-error></p>
+        </div>
+        <div class="app-field" data-sfield="skill_level">
+          <label>Skill level</label>
+          <select class="app-input app-select" name="skill_level">
+            <option value="">Not set</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option><option value="all">All levels</option>
+          </select>
+        </div>
+        <div class="app-field" data-sfield="format">
+          <label>Format</label>
+          <select class="app-input app-select" name="format">
+            <option value="">Not set</option><option value="in_person">In person</option><option value="online">Online</option><option value="both">Both</option>
+          </select>
+        </div>
+      </div>
+      <p class="app-error" data-form-error role="alert"></p>
+      <div class="seller-row">
+        <button type="submit" class="app-btn app-btn-primary app-btn-sm" data-save>Save service</button>
+        <button type="button" class="app-btn app-btn-ghost app-btn-sm" data-cancel>Cancel</button>
+      </div>
+    </form>
+  </template>
+
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script src="/seller/storefront-editor.js"></script>
 </body>
 </html>

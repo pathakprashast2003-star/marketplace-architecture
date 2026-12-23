@@ -1,0 +1,137 @@
+{
+  "status": 200,
+  "body": {
+    "state": "visible",
+    "creator": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "slug": "maya-films",
+      "display_name": "Maya Films",
+      "headline": "Wedding and event films, shot like a feature",
+      "category_slug": "film",
+      "city": "Austin",
+      "region": "TX",
+      "works_remote": false,
+      "starting_price_cents": 150000,
+      "price_on_request": false,
+      "tags": [
+        "Drone",
+        "Weddings"
+      ],
+      "avatar_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000001.jpg",
+      "cover_path": "11111111-1111-4111-8111-111111111111/aaaaaaaa-0000-4000-8000-000000000002.webp",
+      "founding_number": 7,
+      "about": "I film weddings and small events in and around Austin.\n\nEvery film is planned with you first: a call, a shot list and a timeline. I work alone or with one second shooter.",
+      "country": "US",
+      "portfolio_url": "https://mayafilms.example.com/work",
+      "website_url": "https://mayafilms.example.com/",
+      "instagram_url": "https://www.instagram.com/mayafilms.example",
+      "vimeo_url": null,
+      "youtube_url": null,
+      "avatar_src": "/assets/card/cinema_posters/pictura_cyan_director.webp",
+      "cover_src": "/assets/card/cinema_posters/poster_0_director.webp"
+    },
+    "services": [
+      {
+        "id": "55550001-0000-4000-8000-000000000000",
+        "kind": "service",
+        "title": "Wedding film",
+        "description": "Ceremony and reception, edited to a 6 to 8 minute film.",
+        "price_cents": 150000,
+        "price_on_request": false,
+        "duration_minutes": null,
+        "group_size": null,
+        "skill_level": null,
+        "format": null,
+        "sort": 1,
+        "created_at": "2026-12-01T10:00:00+00:00"
+      },
+      {
+        "id": "55550002-0000-4000-8000-000000000000",
+        "kind": "service",
+        "title": "Event highlight",
+        "description": "Up to 4 hours of coverage and a 2 minute highlight.",
+        "price_cents": 60000,
+        "price_on_request": false,
+        "duration_minutes": null,
+        "group_size": null,
+        "skill_level": null,
+        "format": null,
+        "sort": 2,
+        "created_at": "2026-12-01T10:00:00+00:00"
+      },
+      {
+        "id": "55550003-0000-4000-8000-000000000000",
+        "kind": "class",
+        "title": "Editing basics for wedding films",
+        "description": "Learn how to cut a highlight film.",
+        "price_cents": 9000,
+        "price_on_request": false,
+        "duration_minutes": 120,
+        "group_size": 6,
+        "skill_level": "beginner",
+        "format": "online",
+        "sort": 3,
+        "created_at": "2026-12-01T10:00:00+00:00"
+      }
+    ],
+    "media": [
+      {
+        "id": "66660001-0000-4000-8000-000000000000",
+        "kind": "image",
+        "storage_path": "11111111-1111-4111-8111-111111111111/cccccccc-0000-4000-8000-000000000001.webp",
+        "url": null,
+        "provider": null,
+        "src": "/assets/card/cinema_posters/poster_0_director.webp"
+      },
+      {
+        "id": "66660002-0000-4000-8000-000000000000",
+        "kind": "image",
+        "storage_path": "11111111-1111-4111-8111-111111111111/cccccccc-0000-4000-8000-000000000002.webp",
+        "url": null,
+        "provider": null,
+        "src": "/assets/card/cinema_posters/roster_david_focus_rig.webp"
+      },
+      {
+        "id": "66660003-0000-4000-8000-000000000000",
+        "kind": "image",
+        "storage_path": "11111111-1111-4111-8111-111111111111/cccccccc-0000-4000-8000-000000000003.webp",
+        "url": null,
+        "provider": null,
+        "src": "/assets/card/cinema_posters/roster_clara_venice.webp"
+      },
+      {
+        "id": "66660004-0000-4000-8000-000000000000",
+        "kind": "image",
+        "storage_path": "11111111-1111-4111-8111-111111111111/cccccccc-0000-4000-8000-000000000004.webp",
+        "url": null,
+        "provider": null,
+        "src": "/assets/card/cinema_posters/roster_sofia_gaffer.webp"
+      },
+      {
+        "id": "66660009-0000-4000-8000-000000000000",
+        "kind": "video_link",
+        "storage_path": null,
+        "url": "https://vimeo.com/123456789",
+        "provider": "vimeo",
+        "src": null
+      }
+    ],
+    "claims": [
+      {
+        "claim": "FAA Part 107",
+        "verified": true
+      },
+      {
+        "claim": "Liability insurance",
+        "verified": false
+      }
+    ],
+    "reviews": [
+      {
+        "rating": 5,
+        "body": "Clear plan, lovely film, delivered on time.",
+        "created_at": "2026-11-20T12:00:00+00:00"
+      }
+    ]
+  }
+}

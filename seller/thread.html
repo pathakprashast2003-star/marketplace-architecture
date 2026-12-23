@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Conversation · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
+</head>
+<!-- /seller/messages/<id>. GET /api/inquiries/<id>?limit=50 (older: &before=<next_before>),
+     reply POST /api/inquiries/<id>/messages {body}, block POST /api/inquiries/<id>/block. -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div><a class="app-btn app-btn-ghost app-btn-sm" href="/seller/messages">&larr; All messages</a></div>
+
+      <div id="loadError" hidden></div>
+
+      <div id="threadView" hidden>
+        <div class="app-page-head">
+          <div>
+            <h1 id="who"></h1>
+            <p id="since"></p>
+          </div>
+          <span id="statusPill"></span>
+        </div>
+
+        <section class="app-card seller-card" aria-labelledby="briefTitle" id="briefCard">
+          <h2 id="briefTitle">Their request</h2>
+          <div class="seller-brief" id="brief"></div>
+        </section>
+
+        <section class="app-card seller-card" aria-label="Messages" style="margin-top:24px">
+          <div id="earlierWrap" hidden style="text-align:center">
+            <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="earlier">Load earlier messages</button>
+            <p class="app-error" id="earlierError" role="alert"></p>
+          </div>
+          <div class="seller-thread" id="messages"></div>
+        </section>
+
+        <section class="app-card seller-card" aria-labelledby="replyTitle" style="margin-top:24px">
+          <h2 id="replyTitle">Reply</h2>
+          <form class="app-form" id="replyForm" novalidate>
+            <div class="app-field">
+              <label for="body" class="sr-only">Your reply</label>
+              <textarea class="app-textarea" id="body" rows="5" maxlength="4000" placeholder="Write your reply"></textarea>
+              <div class="seller-spread">
+                <p class="app-hint" id="replyHint">They get an email with your reply.</p>
+                <span class="seller-counter" id="counter">0 / 4000</span>
+              </div>
+              <p class="app-error" id="replyError" role="alert" aria-live="assertive"></p>
+            </div>
+            <div class="seller-spread">
+              <button type="submit" class="app-btn app-btn-primary" id="send">Send reply</button>
+              <button type="button" class="app-btn app-btn-ghost" id="block">Block this sender</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var el = function (id) { return document.getElementById(id); };
+      var MAX = 4000;
+      var parts = location.pathname.replace(/\/+$/, '').split('/');
+      var id = parts[parts.length - 1];
+      if (id === 'thread' || id === 'thread.html') id = new URLSearchParams(location.search).get('i') || '';
+      id = decodeURIComponent(id || '');
+      var base = '/api/inquiries/' + encodeURIComponent(id);
+      var state = null;
+
+      function msgNode(m) {
+        var d = document.createElement('div');
+        d.className = 'seller-msg' + (m.sender === 'me' ? ' is-me' : '');
+        d.setAttribute('data-id', m.id);
+        var body = document.createElement('div');
+        body.className = 'body';
+        body.textContent = m.body;
+        var meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = (m.sender === 'me' ? 'You' : (state.other && state.other.name) || 'Them') + ' \u00b7 ' + S.dateTime(m.created_at);
+        d.appendChild(body);
+        d.appendChild(meta);
+        return d;
+      }
+
+      function briefItem(label, value) {
+        var d = document.createElement('div');
+        var s = document.createElement('span');
+        s.textContent = label;
+        var v = document.createElement('strong');
+        v.textContent = value;
+        d.appendChild(s);
+        d.appendChild(v);
+        el('brief').appendChild(d);
+      }
+
+      function setReplyState() {
+        var can = state.can_reply;
+        var reason = '';
+        if (!can) {
+          reason = state.inquiry.status === 'blocked'
+            ? 'You blocked this sender. They can\u2019t write to you and you can\u2019t reply here.'
+            : 'This conversation is closed, so replies are turned off.';
+        }
+        el('body').disabled = !can;
+        el('send').disabled = !can;
+        el('replyHint').textContent = can ? 'They get an email with your reply.' : reason;
+        el('block').hidden = state.inquiry.status === 'blocked';
+        el('statusPill').innerHTML = '';
+        el('statusPill').appendChild(S.inquiryPill(state.inquiry.status));
+      }
+
+      function render(data) {
+        state = data;
+        var inq = data.inquiry || {};
+        var name = (data.other && data.other.name) || 'Someone';
+        el('who').textContent = name;
+        document.title = name + ' \u00b7 Messages \u00b7 Kinlo';
+        el('since').textContent = 'Inquiry sent ' + S.dateTime(inq.created_at);
+        var b = inq.brief || {};
+        el('brief').innerHTML = '';
+        briefItem('Event date', b.event_date ? S.date(b.event_date) : 'Not given');
+        briefItem('Date flexible', b.date_flexible ? 'Yes' : 'No');
+        briefItem('Budget', b.budget || 'Not given');
+        briefItem('People', b.people_count ? String(b.people_count) : 'Not given');
+        briefItem('Phone', b.phone || 'Not given');
+        var list = el('messages');
+        list.innerHTML = '';
+        (data.messages || []).forEach(function (m) { list.appendChild(msgNode(m)); });
+        if (!(data.messages || []).length) {
+          var p = document.createElement('p');
+          p.className = 'app-muted';
+          p.textContent = 'No messages yet.';
+          list.appendChild(p);
+        }
+        el('earlierWrap').hidden = !data.has_more;
+        setReplyState();
+        el('threadView').hidden = false;
+      }
+
+      function showLoadError(err) {
+        var box = el('loadError');
+        box.hidden = false;
+        box.innerHTML = '';
+        var wrap = document.createElement('div');
+        wrap.className = 'app-empty';
+        var t = document.createElement('p');
+        t.className = 'app-empty-title';
+        var p = document.createElement('p');
+        if (err.code === 'not_found' || err.code === 'invalid_input') {
+          t.textContent = 'Conversation not found';
+          p.textContent = 'It may have been removed, or the link is wrong.';
+        } else {
+          t.textContent = 'We couldn\u2019t load this conversation';
+          p.textContent = A.message(err);
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'app-btn app-btn-secondary';
+          b.textContent = 'Try again';
+          b.addEventListener('click', function () { box.hidden = true; load(); });
+          wrap.appendChild(t); wrap.appendChild(p); wrap.appendChild(b);
+          box.appendChild(wrap);
+          return;
+        }
+        var a = document.createElement('a');
+        a.className = 'app-btn app-btn-secondary';
+        a.href = '/seller/messages';
+        a.textContent = 'Back to messages';
+        wrap.appendChild(t); wrap.appendChild(p); wrap.appendChild(a);
+        box.appendChild(wrap);
+      }
+
+      function load() {
+        if (!id) { showLoadError({ code: 'not_found' }); return; }
+        A.api('GET', base + '?limit=50').then(render, showLoadError);
+      }
+
+      function loadEarlier() {
+        var btn = el('earlier');
+        el('earlierError').textContent = '';
+        S.busy(btn, true);
+        A.api('GET', base + '?limit=50&before=' + encodeURIComponent(state.next_before)).then(function (data) {
+          S.busy(btn, false);
+          var list = el('messages');
+          var first = list.firstChild;
+          (data.messages || []).forEach(function (m) {
+            if (!list.querySelector('[data-id="' + CSS.escape(m.id) + '"]')) list.insertBefore(msgNode(m), first);
+          });
+          state.has_more = data.has_more;
+          state.next_before = data.next_before;
+          el('earlierWrap').hidden = !data.has_more;
+        }, function (err) {
+          S.busy(btn, false);
+          el('earlierError').textContent = A.message(err);
+        });
+      }
+
+      function updateCounter() {
+        var n = el('body').value.length;
+        el('counter').textContent = n + ' / ' + MAX;
+      }
+
+      function send(e) {
+        e.preventDefault();
+        if (!state || !state.can_reply) return;
+        var text = el('body').value.trim();
+        el('replyError').textContent = '';
+        if (!text) { el('replyError').textContent = 'Write a message first.'; el('body').focus(); return; }
+        if (text.length > MAX) { el('replyError').textContent = 'Please keep it under ' + MAX + ' characters.'; return; }
+        var btn = el('send');
+        S.busy(btn, true);
+        A.api('POST', base + '/messages', { body: text }).then(function (res) {
+          S.busy(btn, false);
+          el('body').value = '';
+          updateCounter();
+          var list = el('messages');
+          var empty = list.querySelector('.app-muted');
+          if (empty) empty.remove();
+          list.appendChild(msgNode({ id: (res && res.id) || ('local-' + Date.now()), sender: 'me', body: text, created_at: new Date().toISOString() }));
+          if (state.inquiry.status === 'new') { state.inquiry.status = 'replied'; setReplyState(); }
+          A.toast('Reply sent', { type: 'success' });
+        }, function (err) {
+          S.busy(btn, false);
+          if (err.code === 'forbidden') {
+            state.can_reply = false;
+            setReplyState();
+            el('replyError').textContent = 'This conversation can\u2019t take replies any more.';
+          } else {
+            el('replyError').textContent = A.message(err);
+          }
+        });
+      }
+
+      function block() {
+        A.confirm({
+          title: 'Block this sender?',
+          body: 'They won\u2019t be able to send you messages or new inquiries. The conversation moves to Blocked. This can\u2019t be undone here.',
+          confirmText: 'Block sender',
+          danger: true
+        }).then(function (yes) {
+          if (!yes) return;
+          var btn = el('block');
+          S.busy(btn, true);
+          A.api('POST', base + '/block').then(function () {
+            S.busy(btn, false);
+            state.inquiry.status = 'blocked';
+            state.can_reply = false;
+            setReplyState();
+            A.toast('Sender blocked', { type: 'success' });
+          }, function (err) {
+            S.busy(btn, false);
+            el('replyError').textContent = A.message(err);
+          });
+        });
+      }
+
+      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/messages' }).then(function (me) {
+        if (!me) return;
+        el('earlier').addEventListener('click', loadEarlier);
+        el('body').addEventListener('input', updateCounter);
+        el('replyForm').addEventListener('submit', send);
+        el('block').addEventListener('click', block);
+        load();
+      });
+    })();
+  </script>
+</body>
+</html>

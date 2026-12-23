@@ -222,6 +222,11 @@ resetProgressBar();
 })();
 /* ── DRAG & EDIT STUDIO ENGINE (MOBILE & LAPTOP) ── */
 (function initDragAndEdit() {
+  // The drag/edit layout tool is a design aid, not part of the site: it only appears with ?edit=1.
+  if (new URLSearchParams(location.search).get('edit') === '1') {
+    const tpl = document.getElementById('editorTemplate');
+    if (tpl && !document.getElementById('editorToggle')) document.body.insertBefore(tpl.content.cloneNode(true), tpl);
+  }
   const toggleBtn = document.getElementById('editorToggle') || document.getElementById('nxEditToggle');
   const hud = document.getElementById('editorHud');
   const hudModeBadge = hud ? hud.querySelector('.hud-mode-badge') : null;

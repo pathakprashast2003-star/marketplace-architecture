@@ -1,0 +1,135 @@
+/* Creator pages (seller/*). Builds on css/app.css. Phase 3B owns this file. */
+
+/* app.css gives banners, cards and pills a display value, which beats the hidden attribute. */
+.app-body [hidden] { display: none !important; }
+
+.seller-signout {
+  display: block;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--k-red);
+  font: 600 14px/1.2 var(--k-font);
+  text-align: left;
+  cursor: pointer;
+}
+.seller-signout:hover { background: var(--k-red-tint); }
+
+.seller-card { padding: 24px; }
+.seller-card h2 { font-size: 18px; font-weight: 800; }
+.seller-card > * + * { margin-top: 12px; }
+.seller-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.seller-spread { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.seller-steps { margin: 0; padding-left: 20px; color: var(--k-sub); }
+.seller-steps li + li { margin-top: 8px; }
+.seller-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; }
+.seller-dl dt { color: var(--k-muted); font-size: 14px; font-weight: 600; }
+.seller-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.seller-note { color: var(--k-sub); font-size: 14px; }
+.seller-fine { color: var(--k-muted); font-size: 13px; }
+.seller-big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.seller-quote {
+  padding: 14px 16px;
+  border-left: 3px solid var(--k-red);
+  border-radius: 0 var(--k-radius-sm) var(--k-radius-sm) 0;
+  background: var(--k-red-tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.seller-banner-text { flex: 1 1 260px; min-width: 0; }
+.seller-banner-text strong { display: block; }
+.seller-skel { height: 18px; border-radius: 6px; }
+
+/* inbox rows */
+.seller-inbox { list-style: none; margin: 0; padding: 0; }
+.seller-inbox li + li { border-top: 1px solid var(--k-line); }
+.seller-inbox a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 14px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.seller-inbox a:hover { background: #FAFBFF; }
+.seller-inbox .who { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.seller-inbox .when { color: var(--k-muted); font-size: 13px; white-space: nowrap; }
+.seller-inbox .preview { grid-column: 1 / -1; color: var(--k-sub); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seller-inbox .brief { grid-column: 1 / -1; color: var(--k-muted); font-size: 13px; }
+.seller-waiting {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--k-blue); font-size: 12px; font-weight: 700;
+}
+.seller-waiting::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--k-blue); }
+
+.seller-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+
+/* thread */
+.seller-thread { display: flex; flex-direction: column; gap: 12px; }
+.seller-msg { max-width: min(560px, 88%); padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--k-line); }
+.seller-msg.is-me { align-self: flex-end; background: var(--k-blue-tint); border-color: var(--k-blue-line); }
+.seller-msg .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.seller-msg .meta { margin-top: 6px; color: var(--k-muted); font-size: 12px; }
+.seller-brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.seller-brief div { min-width: 0; }
+.seller-brief span { display: block; color: var(--k-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.seller-brief strong { overflow-wrap: anywhere; }
+
+/* storefront editor */
+.seller-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.seller-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.seller-fields .is-wide { grid-column: 1 / -1; }
+.seller-counter { color: var(--k-muted); font-size: 12px; text-align: right; }
+.seller-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.seller-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 6px 5px 12px; border-radius: 999px;
+  background: var(--k-blue-tint); color: var(--k-blue); font-size: 13px; font-weight: 600;
+  max-width: 100%;
+}
+.seller-chip button {
+  width: 22px; height: 22px; border: 0; border-radius: 50%;
+  background: rgba(59, 84, 238, 0.12); color: var(--k-blue); cursor: pointer; font-size: 14px; line-height: 1;
+}
+.seller-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.seller-media-item { border: 1px solid var(--k-line); border-radius: var(--k-radius-sm); overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.seller-media-item .thumb {
+  aspect-ratio: 4 / 3; background: var(--k-gray-tint); display: grid; place-items: center;
+  color: var(--k-muted); font-size: 13px; text-align: center; padding: 0; overflow: hidden;
+}
+.seller-media-item .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.seller-media-item .thumb .link { padding: 10px; overflow-wrap: anywhere; }
+.seller-media-item .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; }
+.seller-image-slot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.seller-image-slot .preview {
+  width: 96px; height: 96px; border-radius: 50%; background: var(--k-gray-tint); overflow: hidden;
+  display: grid; place-items: center; color: var(--k-muted); font-size: 12px; flex: none;
+}
+.seller-image-slot .preview.is-cover { width: 192px; height: 96px; border-radius: var(--k-radius-sm); }
+.seller-image-slot .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.seller-service { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.seller-service > div:first-child { min-width: 0; flex: 1 1 220px; }
+.seller-service .desc { color: var(--k-sub); font-size: 14px; overflow-wrap: anywhere; }
+.seller-inline-form { margin-top: 14px; padding: 16px; border: 1px solid var(--k-line); border-radius: var(--k-radius-sm); background: #FAFBFC; }
+.seller-savebar {
+  position: sticky; bottom: 16px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 12px 16px; border-radius: var(--k-radius); background: var(--k-ink); color: #fff;
+  box-shadow: var(--k-shadow-pop);
+}
+.seller-savebar[hidden] { display: none; }
+.seller-savebar .app-btn-secondary { background: transparent; color: #fff !important; border-color: rgba(255, 255, 255, 0.4); }
+.app-field.has-error .app-input, .app-field.has-error .app-textarea { border-color: var(--k-red); }
+
+@media (max-width: 720px) {
+  .seller-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .seller-stats .app-stat { padding: 16px; }
+  .seller-stats .app-stat-value { font-size: 24px; }
+  .seller-fields { grid-template-columns: minmax(0, 1fr); }
+  .seller-card { padding: 18px; }
+  .seller-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .seller-dl dd { margin-bottom: 8px; }
+  .seller-signout { flex: none; margin-top: 0; white-space: nowrap; border: 1px solid var(--k-line); border-radius: 999px; background: #fff; }
+}

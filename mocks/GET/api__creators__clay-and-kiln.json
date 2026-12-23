@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "body": {
+    "state": "visible",
+    "creator": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "slug": "clay-and-kiln",
+      "display_name": "Clay and Kiln Studio",
+      "headline": "Beginner wheel-throwing classes, small groups",
+      "category_slug": "pottery",
+      "city": "Austin",
+      "region": "TX",
+      "works_remote": false,
+      "starting_price_cents": null,
+      "price_on_request": true,
+      "tags": [
+        "Wheel throwing"
+      ],
+      "avatar_path": null,
+      "cover_path": null,
+      "founding_number": null,
+      "about": null,
+      "country": "US",
+      "portfolio_url": "https://clayandkiln.example.com/",
+      "website_url": null,
+      "instagram_url": null,
+      "vimeo_url": null,
+      "youtube_url": null,
+      "avatar_src": null,
+      "cover_src": null
+    },
+    "services": [
+      {
+        "id": "55550004-0000-4000-8000-000000000000",
+        "kind": "class",
+        "title": "Wheel throwing for beginners",
+        "description": null,
+        "price_cents": null,
+        "price_on_request": true,
+        "duration_minutes": 150,
+        "group_size": 6,
+        "skill_level": "beginner",
+        "format": "in_person",
+        "sort": 4,
+        "created_at": "2026-12-01T10:00:00+00:00"
+      }
+    ],
+    "media": [],
+    "claims": [],
+    "reviews": []
+  }
+}

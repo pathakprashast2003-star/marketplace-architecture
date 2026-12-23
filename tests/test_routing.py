@@ -391,14 +391,18 @@ def test_sign_out_posts_and_goes_to_login(browser):
 
 
 def test_nav_brand_is_kinlo_on_live_pages(browser):
-    ctx, page = new_page(browser)
-    for path, sel in [("/", ".nx-snav-brand"), ("/explore", "nav"), ("/pricing", "nav"), ("/c/marcus-vance", "nav"),
-                      ("/login", ".nx-auth-brand"), ("/signup", ".nx-auth-brand"), ("/seller/onboarding", ".ob-brand")]:
-        page.goto(BASE_URL + path)
-        html = page.content()
-        assert "nexus." not in html.lower().replace("nexus.css", "").replace("nexus.js", ""), path
-        assert "kinlo." in page.locator(sel).first.inner_text().lower(), path
-    ctx.close()
+    # signed-out pages first; /signup sends signed-in people on, and onboarding needs a signed-in creator
+    for variant, pages in [(None, [("/", ".nx-snav-brand"), ("/explore", "nav"), ("/pricing", "nav"),
+                                   ("/c/marcus-vance", "nav"), ("/login", ".nx-auth-brand"), ("/signup", ".nx-auth-brand")]),
+                           ("creator-onboarding", [("/seller/onboarding", ".ob-brand")])]:
+        ctx, page = new_page(browser, variant)
+        for path, sel in pages:
+            page.goto(BASE_URL + path)
+            page.wait_for_load_state("networkidle")
+            html = page.content()
+            assert "nexus." not in html.lower().replace("nexus.css", "").replace("nexus.js", ""), path
+            assert "kinlo." in page.locator(sel).first.inner_text().lower(), path
+        ctx.close()
 
 
 def test_footer_is_kinlo_with_absolute_and_legal_links(browser):

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Moderation · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/admin/queue">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main">
+      <div class="app-page-head">
+        <div>
+          <h1>Moderation</h1>
+          <p>New images and video links, reviews waiting or disputed, open reports, and claims to check. Oldest first, up to 100 of each.</p>
+        </div>
+        <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="refresh">Refresh</button>
+      </div>
+      <div class="app-tabs" role="tablist" aria-label="Moderation queues" id="tabs"></div>
+      <div id="state" aria-live="polite"></div>
+      <div class="app-card" id="panel" role="tabpanel" hidden></div>
+    </main>
+  </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var QUEUES = [
+      { key: 'media', label: 'Media', empty: 'No new images or video links to check.' },
+      { key: 'reviews', label: 'Reviews', empty: 'No reviews waiting or disputed.' },
+      { key: 'reports', label: 'Reports', empty: 'No open reports.' },
+      { key: 'claims', label: 'Claims', empty: 'No claims waiting to be checked.' }
+    ];
+    var params = new URLSearchParams(location.search);
+    var st = { tab: QUEUES.some(function (q) { return q.key === params.get('tab'); }) ? params.get('tab') : 'media', data: null };
+    var tabsEl = document.getElementById('tabs'), panel = document.getElementById('panel'), stateEl = document.getElementById('state');
+
+    function creatorLink(id) {
+      return id ? h('a', { href: '/admin/queue?id=' + encodeURIComponent(id), text: 'Open creator' }) : null;
+    }
+
+    function paintTabs() {
+      tabsEl.innerHTML = '';
+      var btns = QUEUES.map(function (q, i) {
+        var n = st.data ? (st.data[q.key] || []).length : null;
+        var b = h('button', { type: 'button', role: 'tab', id: 'tab-' + q.key, 'aria-controls': 'panel', 'aria-selected': String(q.key === st.tab), tabindex: q.key === st.tab ? '0' : '-1' },
+          [q.label, n === null ? null : ' ', n === null ? null : h('span', { class: 'adm-count', text: n >= 100 ? '100+' : String(n) })]);
+        b.addEventListener('click', function () { st.tab = q.key; syncUrl(); paintTabs(); renderPanel(); });
+        b.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          var next = QUEUES[(i + (e.key === 'ArrowRight' ? 1 : QUEUES.length - 1)) % QUEUES.length];
+          st.tab = next.key; syncUrl(); paintTabs(); renderPanel();
+          document.getElementById('tab-' + next.key).focus();
+        });
+        return b;
+      });
+      btns.forEach(function (b) { tabsEl.appendChild(b); });
+      panel.setAttribute('aria-labelledby', 'tab-' + st.tab);
+    }
+
+    function syncUrl() {
+      history.replaceState(null, '', location.pathname + (st.tab !== 'media' ? '?tab=' + st.tab : ''));
+    }
+
+    function load() {
+      stateEl.innerHTML = '';
+      stateEl.appendChild(h('div', { class: 'app-card' }, [h('span', { class: 'app-skel', style: 'width:60%' }), h('span', { class: 'app-skel', style: 'width:35%;margin-top:10px' })]));
+      panel.hidden = true;
+      KinloApp.api('GET', '/api/admin/moderation').then(function (d) {
+        st.data = { media: d.media || [], reviews: d.reviews || [], reports: d.reports || [], claims: d.claims || [] };
+        stateEl.innerHTML = '';
+        paintTabs();
+        renderPanel();
+      }, function (err) {
+        if (err.code === 'mfa_required') return;
+        stateEl.innerHTML = '';
+        var retry = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Try again' });
+        retry.addEventListener('click', load);
+        stateEl.appendChild(h('div', { class: 'app-banner is-danger', role: 'alert' }, [h('span', { text: A.text(err) }), retry]));
+      });
+    }
+
+    function renderPanel() {
+      if (!st.data) return;
+      var q = QUEUES.filter(function (x) { return x.key === st.tab; })[0];
+      var items = st.data[st.tab];
+      panel.innerHTML = '';
+      panel.hidden = false;
+      if (!items.length) {
+        panel.appendChild(h('div', { class: 'app-empty', style: 'border:0' }, [h('p', { class: 'app-empty-title', text: 'All clear' }), h('p', { text: q.empty })]));
+        return;
+      }
+      var list = h('div', { id: 'mod-list' });
+      items.forEach(function (it) { list.appendChild(ITEM[st.tab](it)); });
+      panel.appendChild(list);
+    }
+
+    function actionBtn(label, kind, onClick) {
+      var b = h('button', { type: 'button', class: 'app-btn app-btn-' + kind + ' app-btn-sm', text: label });
+      b.addEventListener('click', function () { onClick(b); });
+      return b;
+    }
+
+    var MSG = { not_found: 'That item was already handled or removed. The list has been refreshed.' };
+
+    // body = exact adminModeration shape from schemas.ts
+    function act(queue, item, body, btn, done) {
+      var row = btn.closest('.adm-mod-item');
+      var all = row ? row.querySelectorAll('button') : [btn];
+      [].forEach.call(all, function (b) { b.disabled = true; });
+      A.busy(btn, true);
+      KinloApp.api('POST', '/api/admin/moderation', body).then(function () {
+        st.data[queue] = st.data[queue].filter(function (x) { return x.id !== item.id; });
+        KinloApp.toast(done, { type: 'success' });
+        paintTabs();
+        renderPanel();
+        var first = panel.querySelector('button');
+        if (first) first.focus(); else document.getElementById('tab-' + queue).focus();
+      }, function (err) {
+        [].forEach.call(all, function (b) { b.disabled = false; });
+        A.busy(btn, false);
+        if (err.code === 'mfa_required') return;
+        KinloApp.toast(A.text(err, MSG), { type: 'error' });
+        if (err.code === 'not_found') load();
+      });
+    }
+
+    var ITEM = {
+      media: function (m) {
+        var preview = h('div');
+        var body = h('div', { class: 'adm-mod-body' }, [
+          h('strong', { text: m.kind === 'image' ? 'Image' : 'Video link' + (m.provider ? ' (' + m.provider + ')' : '') }),
+          h('p', { class: 'app-muted', style: 'font-size:13px' }, ['Added ' + A.dateTime(m.created_at) + ' · ', creatorLink(m.creator_id)]),
+          m.kind !== 'image' && A.safeUrl(m.url) ? h('p', null, [h('a', { href: A.safeUrl(m.url), target: '_blank', rel: 'noopener noreferrer nofollow', text: m.url })]) : null,
+          preview
+        ]);
+        var actions = h('div', { class: 'adm-row-actions' });
+        if (m.kind === 'image') {
+          actions.appendChild(actionBtn('Show image', 'ghost', function (b) { showImage(m, preview, b); }));
+        }
+        actions.appendChild(actionBtn('Approve', 'primary', function (b) {
+          act('media', m, { type: 'media', id: m.id, status: 'approved' }, b, 'Approved.');
+        }));
+        actions.appendChild(actionBtn('Remove', 'danger', function (b) {
+          KinloApp.confirm({ title: 'Remove this ' + (m.kind === 'image' ? 'image' : 'video link') + '?', body: m.kind === 'image' ? 'The file is deleted for good and taken off the profile (also as profile photo or cover).' : 'The link is taken off the profile.', confirmText: 'Remove', danger: true })
+            .then(function (ok) { if (ok) act('media', m, { type: 'media', id: m.id, status: 'removed' }, b, 'Removed.'); });
+        }));
+        return h('div', { class: 'adm-mod-item', 'data-id': m.id }, [body, actions]);
+      },
+      reviews: function (r) {
+        var stars = Math.max(0, Math.min(5, r.rating | 0));
+        var body = h('div', { class: 'adm-mod-body' }, [
+          h('div', { class: 'adm-flags', style: 'margin:0 0 6px' }, [
+            h('span', { class: 'adm-stars', 'aria-label': stars + ' out of 5', text: '★★★★★'.slice(0, stars) + '☆☆☆☆☆'.slice(0, 5 - stars) }),
+            h('span', { class: 'app-pill is-' + (r.status === 'pending' ? 'pending' : 'neutral'), text: r.status }),
+            r.dispute_open ? h('span', { class: 'app-pill is-danger', text: 'Disputed by creator' }) : null,
+            r.suspect ? h('span', { class: 'app-pill is-warning', text: 'Looks suspicious' }) : null
+          ]),
+          r.body ? h('p', { class: 'adm-bio', text: r.body }) : h('p', { class: 'app-muted', text: 'No written review.' }),
+          r.dispute_open && r.dispute_reason ? h('p', { class: 'adm-bio', style: 'margin-top:6px;font-size:14px', text: "Creator's dispute: " + r.dispute_reason }) : null,
+          h('p', { class: 'app-muted', style: 'font-size:13px;margin-top:6px' }, [A.dateTime(r.created_at) + ' · ', creatorLink(r.creator_id)])
+        ]);
+        return h('div', { class: 'adm-mod-item', 'data-id': r.id }, [body, h('div', { class: 'adm-row-actions' }, [
+          actionBtn(r.status === 'published' ? 'Keep published' : 'Publish', 'primary', function (b) { act('reviews', r, { type: 'review', id: r.id, status: 'published' }, b, 'Review published.'); }),
+          actionBtn(r.status === 'published' ? 'Take down' : 'Reject', 'danger', function (b) { act('reviews', r, { type: 'review', id: r.id, status: 'rejected' }, b, 'Review rejected.'); })
+        ])]);
+      },
+      reports: function (r) {
+        var target = r.target_type === 'creator'
+          ? h('a', { href: '/admin/queue?id=' + encodeURIComponent(r.target_id), text: 'Open creator' })
+          : h('span', { class: 'app-mono', text: r.target_id });
+        var body = h('div', { class: 'adm-mod-body' }, [
+          h('strong', { text: 'Report about a ' + r.target_type }),
+          h('p', { class: 'adm-bio', style: 'margin-top:4px', text: r.reason }),
+          h('p', { class: 'app-muted', style: 'font-size:13px;margin-top:6px' }, [A.dateTime(r.created_at) + ' · ', target])
+        ]);
+        return h('div', { class: 'adm-mod-item', 'data-id': r.id }, [body, h('div', { class: 'adm-row-actions' }, [
+          actionBtn('Dealt with', 'primary', function (b) { act('reports', r, { type: 'report', id: r.id, status: 'actioned' }, b, 'Marked as dealt with.'); }),
+          actionBtn('Dismiss', 'secondary', function (b) { act('reports', r, { type: 'report', id: r.id, status: 'dismissed' }, b, 'Report dismissed.'); })
+        ])]);
+      },
+      claims: function (k) {
+        var body = h('div', { class: 'adm-mod-body' }, [
+          h('strong', { text: k.claim }),
+          h('p', { class: 'app-muted', style: 'font-size:13px;margin-top:4px' }, ['Added ' + A.dateTime(k.created_at) + ' · ', creatorLink(k.creator_id)]),
+          h('p', { class: 'adm-hint', style: 'margin-top:4px', text: 'Only mark it verified once you have seen proof (a licence, certificate or official listing).' })
+        ]);
+        return h('div', { class: 'adm-mod-item', 'data-id': k.id }, [body, h('div', { class: 'adm-row-actions' }, [
+          actionBtn('Mark verified', 'primary', function (b) { act('claims', k, { type: 'claim', id: k.id, verified: true }, b, 'Claim verified.'); })
+        ])]);
+      }
+    };
+
+    // The moderation list has no image links; the creator detail route signs pending images.
+    function showImage(m, host, btn) {
+      A.busy(btn, true);
+      KinloApp.api('GET', '/api/admin/applications/' + encodeURIComponent(m.creator_id)).then(function (d) {
+        A.busy(btn, false);
+        var found = (d.media || []).filter(function (x) { return x.id === m.id; })[0];
+        host.innerHTML = '';
+        if (found && found.signed_url) {
+          var img = h('img', { class: 'adm-mod-preview', src: found.signed_url, alt: 'Image waiting for review' });
+          img.addEventListener('error', function () { img.replaceWith(h('p', { class: 'app-muted', text: 'The image link expired. Click Show image again.' })); });
+          host.appendChild(img);
+        } else {
+          host.appendChild(h('p', { class: 'app-muted', text: 'This image is not available any more.' }));
+        }
+      }, function (err) {
+        A.busy(btn, false);
+        if (err.code !== 'mfa_required') KinloApp.toast(A.text(err), { type: 'error' });
+      });
+    }
+
+    document.getElementById('refresh').addEventListener('click', load);
+
+    KinloAdmin.boot('moderation').then(function (me) {
+      if (!me) return;
+      paintTabs();
+      load();
+    });
+  })();
+  </script>
+</body>
+</html>

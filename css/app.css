@@ -595,3 +595,6 @@ html[data-guard="ok"] .app-loading, html[data-guard="error"] .app-loading { disp
   .app-modal-actions { flex-direction: column-reverse; }
   .app-modal-actions .app-btn { width: 100%; }
 }
+
+/* the hidden attribute always wins over component display rules */
+[hidden]{display:none!important}

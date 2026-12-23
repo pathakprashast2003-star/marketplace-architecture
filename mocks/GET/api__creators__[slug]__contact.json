@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "body": {
+    "email": "hello@mayafilms.example.com",
+    "phone": "+1 512 555 0100"
+  }
+}

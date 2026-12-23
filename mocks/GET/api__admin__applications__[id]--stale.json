@@ -1,0 +1,138 @@
+{
+  "status": 200,
+  "body": {
+    "creator": {
+      "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b01",
+      "user_id": "7c1d2e3f-0000-4000-8000-0000000000a1",
+      "slug": "maya-films",
+      "status": "applied",
+      "hidden_reason": null,
+      "canceled_reason": null,
+      "display_name": "Maya Films",
+      "headline": "Wedding films that feel like the day",
+      "about": "I film weddings and small events around Austin.\nTen years, two cameras, one drone.",
+      "category_slug": "film",
+      "city": "Austin",
+      "region": "TX",
+      "country": "US",
+      "works_remote": false,
+      "starting_price_cents": 50000,
+      "price_on_request": false,
+      "portfolio_url": "https://vimeo.com/123456789",
+      "website_url": "https://mayafilms.example.com/",
+      "instagram_url": "https://www.instagram.com/mayafilms",
+      "vimeo_url": "https://vimeo.com/mayafilms",
+      "youtube_url": null,
+      "tags": [
+        "Drone",
+        "4K",
+        "Same-day edit"
+      ],
+      "avatar_path": null,
+      "cover_path": null,
+      "founding_number": null,
+      "approved_at": null,
+      "reject_reason": null,
+      "needs_review": false,
+      "referral_code": "ab12cd34ef",
+      "ref_code": null,
+      "applications_count": 1,
+      "duplicate_of": null,
+      "utm_source": "tiktok",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "created_at": "2026-12-19T09:14:00.000000+00:00",
+      "updated_at": "2026-12-23T11:00:00.654321+00:00",
+      "avatar_url": null,
+      "cover_url": null
+    },
+    "email": "maya@example.com",
+    "billing": {
+      "trial_days": null,
+      "trial_ends_at": null,
+      "approval_expires_at": null,
+      "stripe_customer_id": null,
+      "stripe_subscription_id": null,
+      "stripe_status": null,
+      "cancel_at_period_end": false,
+      "past_due_since": null,
+      "had_trial": false,
+      "trial_abuse": false,
+      "contact_email": null,
+      "contact_phone": null
+    },
+    "services": [
+      {
+        "id": "5e1a0000-0000-4000-8000-000000000001",
+        "kind": "service",
+        "title": "Wedding film",
+        "description": "Full day, 6-minute highlight film.",
+        "price_cents": 150000,
+        "price_on_request": false,
+        "duration_minutes": null,
+        "group_size": null,
+        "skill_level": null,
+        "format": null,
+        "sort": 0,
+        "created_at": "2026-12-19T09:20:00+00:00"
+      },
+      {
+        "id": "5e1a0000-0000-4000-8000-000000000002",
+        "kind": "service",
+        "title": "Elopement film",
+        "description": null,
+        "price_cents": null,
+        "price_on_request": true,
+        "duration_minutes": 120,
+        "group_size": null,
+        "skill_level": null,
+        "format": null,
+        "sort": 1,
+        "created_at": "2026-12-19T09:21:00+00:00"
+      }
+    ],
+    "media": [
+      {
+        "id": "6d1a0000-0000-4000-8000-000000000001",
+        "kind": "image",
+        "storage_path": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b01/a1.webp",
+        "url": null,
+        "provider": null,
+        "status": "pending",
+        "created_at": "2026-12-19T09:30:00+00:00",
+        "signed_url": "data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27400%27%20height%3D%27300%27%3E%3Crect%20width%3D%27400%27%20height%3D%27300%27%20fill%3D%27%233B54EE%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27150%27%20r%3D%2770%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E"
+      },
+      {
+        "id": "6d1a0000-0000-4000-8000-000000000002",
+        "kind": "image",
+        "storage_path": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b01/a2.webp",
+        "url": null,
+        "provider": null,
+        "status": "approved",
+        "created_at": "2026-12-19T09:31:00+00:00",
+        "signed_url": "data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27400%27%20height%3D%27300%27%3E%3Crect%20width%3D%27400%27%20height%3D%27300%27%20fill%3D%27%233B54EE%27/%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27150%27%20r%3D%2770%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E"
+      },
+      {
+        "id": "6d1a0000-0000-4000-8000-000000000003",
+        "kind": "video_link",
+        "storage_path": null,
+        "url": "https://vimeo.com/123456789",
+        "provider": "vimeo",
+        "status": "approved",
+        "created_at": "2026-12-19T09:32:00+00:00",
+        "signed_url": null
+      }
+    ],
+    "claims": [
+      {
+        "id": "8c1a0000-0000-4000-8000-000000000001",
+        "claim": "FAA Part 107",
+        "verified": false,
+        "created_at": "2026-12-19T09:40:00+00:00"
+      }
+    ],
+    "duplicate": null,
+    "history": [],
+    "signed_url_expires_in": 300
+  }
+}

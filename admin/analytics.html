@@ -1,35 +1,138 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Revenue &amp; Founding 100 · Kinlo Admin</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .nav { display: flex; gap: 20px; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .nav a { color: #94A3B8; text-decoration: none; font-weight: 600; }
-    .nav a.active { color: #fff; }
-    .wrap { max-width: 1100px; margin: 36px auto; padding: 0 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .stat { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 22px; }
-    .label { color: #94A3B8; font-size: 0.85rem; }
-    .val { font-size: 1.9rem; font-weight: 700; margin-top: 6px; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Numbers · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body>
-  <div class="nav">
-    <a href="/admin/queue.html">Vetting Queue</a>
-    <a href="/admin/sellers.html">Sellers &amp; Kill-Switch</a>
-    <a class="active" href="/admin/analytics.html">Revenue &amp; Founding 100</a>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/admin/queue">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main">
+      <div class="app-page-head">
+        <div>
+          <h1>Numbers</h1>
+          <p id="generated">Creators, Founding spots, trials, billing and inquiries, straight from the database.</p>
+        </div>
+        <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="refresh">Refresh</button>
+      </div>
+      <div id="state" aria-live="polite"></div>
+      <div id="content" hidden>
+        <div class="app-grid" id="cards"></div>
+        <section class="app-card" style="margin-top:24px">
+          <div class="app-card-head"><h2>Creators by status</h2></div>
+          <div class="app-table-wrap">
+            <table class="app-table"><caption class="sr-only">Creators by status</caption>
+              <thead><tr><th scope="col">Status</th><th scope="col" class="is-num">Creators</th></tr></thead>
+              <tbody id="status-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="app-card" style="margin-top:24px">
+          <div class="app-card-head"><h2>Free trials ending in the next 14 days</h2><span class="app-card-sub" id="renewals-count"></span></div>
+          <div id="renewals"></div>
+        </section>
+      </div>
+    </main>
   </div>
-  <div class="wrap">
-    <h1>Revenue &amp; Founding 100 Quota</h1>
-    <div class="grid">
-      <div class="stat"><div class="label">Founding 100 Claimed</div><div class="val">0 / 100</div></div>
-      <div class="stat"><div class="label">Active Trials (90-Day)</div><div class="val">0</div></div>
-      <div class="stat"><div class="label">Monthly Recurring Revenue</div><div class="val">$0.00</div></div>
-    </div>
-  </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var stateEl = document.getElementById('state'), content = document.getElementById('content');
+    var ORDER = ['applied', 'approved', 'trialing', 'active', 'past_due', 'hidden', 'canceled', 'rejected'];
+
+    function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+    function fmt(v) { return num(v).toLocaleString('en-US'); }
+
+    function card(id, label, value, note, kind) {
+      return h('div', { class: 'app-card app-stat' + (kind ? ' ' + kind : ''), id: id }, [
+        h('p', { class: 'app-stat-label', text: label }),
+        h('p', { class: 'app-stat-value', text: value }),
+        note ? h('p', { class: 'app-stat-note', text: note }) : null
+      ]);
+    }
+
+    function render(d) {
+      var by = d.creators_by_status || {}, hid = d.hidden_by_reason || {}, f = d.founding || {}, mrr = d.mrr || {}, inq = d.inquiries || {};
+      var cards = document.getElementById('cards');
+      cards.innerHTML = '';
+      cards.appendChild(card('c-founding', 'Founding spots claimed', fmt(f.claimed) + ' / ' + fmt(f.total), fmt(f.open) + ' still open'));
+      cards.appendChild(card('c-mrr', 'Estimated monthly revenue', A.money(num(mrr.estimated_cents)),
+        'Estimate: ' + fmt(mrr.paying_creators) + ' paying creators (active + past due) × ' + A.money(num(mrr.price_cents)) + '. Not read from Stripe.'));
+      cards.appendChild(card('c-trials', 'Trials ending in 7 days', fmt(d.trials_ending_7d)));
+      cards.appendChild(card('c-approved', 'Approved, not activated', fmt(d.approved_not_activated), 'Approved but have not added a card yet'));
+      cards.appendChild(card('c-pastdue', 'Past due', fmt(d.past_due), 'Payment failed; still live during the grace days', num(d.past_due) ? 'is-warning' : null));
+      cards.appendChild(card('c-inq', 'Inquiries', fmt(inq.last_7d) + ' in 7 days', fmt(inq.last_30d) + ' in the last 30 days'));
+      cards.appendChild(card('c-apps', 'New creator sign-ups, 7 days', fmt(d.applications_7d), 'Creator profiles started in the last 7 days'));
+      cards.appendChild(card('c-hidden', 'Hidden profiles', fmt(num(hid.admin) + num(hid.payment)), fmt(hid.admin) + ' by admin · ' + fmt(hid.payment) + ' for payment'));
+
+      var rows = document.getElementById('status-rows');
+      rows.innerHTML = '';
+      ORDER.forEach(function (s) {
+        rows.appendChild(h('tr', null, [h('td', null, [A.pill(s)]), h('td', { class: 'is-num', text: fmt(by[s]) })]));
+      });
+
+      var r = d.renewals_14d || { count: 0, items: [] }, items = r.items || [];
+      document.getElementById('renewals-count').textContent = fmt(r.count) + (num(r.count) === 1 ? ' creator' : ' creators');
+      var host = document.getElementById('renewals');
+      host.innerHTML = '';
+      if (!items.length) {
+        host.appendChild(h('p', { class: 'app-muted', text: 'No free trials end in the next 14 days.' }));
+      } else {
+        var tbody = h('tbody');
+        items.forEach(function (it) {
+          tbody.appendChild(h('tr', null, [
+            h('td', null, [it.slug ? h('a', { href: '/c/' + encodeURIComponent(it.slug), target: '_blank', rel: 'noopener', text: it.display_name || it.slug }) : (it.display_name || '—')]),
+            h('td', { class: 'is-num', text: it.founding_number ? '#' + it.founding_number : '—' }),
+            h('td', { text: A.date(it.trial_ends_at) })
+          ]));
+        });
+        host.appendChild(h('div', { class: 'app-table-wrap' }, [h('table', { class: 'app-table', id: 'renewals-table' }, [
+          h('caption', { class: 'sr-only', text: 'Trials ending soon' }),
+          h('thead', null, [h('tr', null, [h('th', { scope: 'col', text: 'Creator' }), h('th', { scope: 'col', class: 'is-num', text: 'Founding' }), h('th', { scope: 'col', text: 'Trial ends' })])]),
+          tbody
+        ])]));
+        if (num(r.count) > items.length) host.appendChild(h('p', { class: 'adm-hint', style: 'margin-top:8px', text: 'Showing the first ' + items.length + '.' }));
+      }
+      document.getElementById('generated').textContent = 'Creators, Founding spots, trials, billing and inquiries, straight from the database. As of ' + A.dateTime(d.generated_at) + '.';
+    }
+
+    function load() {
+      stateEl.innerHTML = '';
+      stateEl.appendChild(h('div', { class: 'app-grid' }, [0, 1, 2].map(function () {
+        return h('div', { class: 'app-card app-stat' }, [h('span', { class: 'app-skel', style: 'width:60%' }), h('span', { class: 'app-skel', style: 'width:40%;height:26px;margin-top:10px' })]);
+      })));
+      KinloApp.api('GET', '/api/admin/analytics').then(function (d) {
+        stateEl.innerHTML = '';
+        render(d || {});
+        content.hidden = false;
+      }, function (err) {
+        if (err.code === 'mfa_required') return;
+        stateEl.innerHTML = '';
+        var retry = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Try again' });
+        retry.addEventListener('click', load);
+        stateEl.appendChild(h('div', { class: 'app-banner is-danger', role: 'alert' }, [h('span', { text: A.text(err) }), retry]));
+      });
+    }
+
+    document.getElementById('refresh').addEventListener('click', load);
+    KinloAdmin.boot('analytics').then(function (me) { if (me) load(); });
+  })();
+  </script>
 </body>
 </html>

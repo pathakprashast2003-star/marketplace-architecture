@@ -1,0 +1,6 @@
+{
+  "status": 403,
+  "body": {
+    "error": "mfa_required"
+  }
+}

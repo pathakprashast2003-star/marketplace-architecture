@@ -1,56 +1,177 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Creator Dashboard · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .wrap { max-width: 1120px; margin: 48px auto; padding: 0 24px; }
-    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 32px; }
-    .stat { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 22px; }
-    .stat .label { color: #94A3B8; font-size: 0.85rem; }
-    .stat .val { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
-    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 24px; }
-    .btn { display: inline-block; background: #2563EB; color: #fff; padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; }
-    .btn-ghost { background: rgba(255,255,255,0.07); color: #F8FAFC; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Dashboard · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
 </head>
-<body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1 style="margin:0;">Creator Command Center</h1>
-        <p style="color:#94A3B8;margin:6px 0 0;">Manage your storefront, incoming client leads, and Founding 100 billing.</p>
+<!-- /seller/dashboard: trialing, active, past_due and hidden (admin) creators.
+     Reads /api/me and GET /api/inquiries?as=creator (all + one call per status for the counts). -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1 id="hello">Dashboard</h1>
+          <p id="sub"></p>
+        </div>
+        <span id="statusPill"></span>
       </div>
-      <div style="display:flex;gap:10px;">
-        <a class="btn btn-ghost" href="/seller/storefront-editor.html">Edit Storefront</a>
-        <button class="btn" id="billing-btn">Stripe Billing Portal</button>
+
+      <div class="app-banner is-danger" id="pastDue" hidden>
+        <div class="seller-banner-text"><strong>Your last payment failed</strong>
+          <span id="pastDueText"></span></div>
+        <button type="button" class="app-btn app-btn-danger app-btn-sm" id="updateCard">Update card</button>
       </div>
-    </div>
-    <div class="grid">
-      <div class="stat"><div class="label">Storefront Status</div><div class="val" style="color:#34D399;">Live</div></div>
-      <div class="stat"><div class="label">Founding Trial</div><div class="val">90 Days Free</div></div>
-      <div class="stat"><div class="label">New Client Leads</div><div class="val" id="lead-count">0</div></div>
-    </div>
-    <div class="panel">
-      <h2 style="margin-top:0;">Recent Inquiries</h2>
-      <p style="color:#94A3B8;">Incoming project briefs from clients will appear here and in your email inbox.</p>
-    </div>
+      <p class="app-error" id="portalError" role="alert"></p>
+
+      <div class="app-banner is-danger" id="hiddenAdmin" hidden>
+        <div class="seller-banner-text"><strong>Your profile is hidden by the Kinlo team</strong>
+          People can’t find or contact you right now. Usually this is because something on the profile needs a look.
+          Email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> and we’ll tell you what to change.
+          Your subscription is not changed by this.</div>
+      </div>
+
+      <div class="app-banner is-warning" id="needsReview" hidden>
+        <div class="seller-banner-text"><strong>Recent edits are waiting for review</strong>
+          A person will check your latest changes. Your profile stays up while they do.</div>
+      </div>
+
+      <div class="app-banner is-warning" id="cancelling" hidden>
+        <div class="seller-banner-text"><strong>Your subscription is set to end</strong>
+          <span id="cancellingText">Your profile turns off at the end of this billing period.</span></div>
+        <a class="app-btn app-btn-secondary app-btn-sm" href="/seller/billing">Billing</a>
+      </div>
+
+      <div class="app-grid seller-stats" id="stats">
+        <div class="app-card app-stat" id="trialCard" hidden>
+          <div class="app-stat-label">Free trial</div>
+          <div class="app-stat-value" id="trialDays"></div>
+          <div class="app-stat-note" id="trialNote"></div>
+        </div>
+        <div class="app-card app-stat"><div class="app-stat-label">New inquiries</div><div class="app-stat-value" data-count="new">–</div><div class="app-stat-note">Not answered yet</div></div>
+        <div class="app-card app-stat"><div class="app-stat-label">Replied</div><div class="app-stat-value" data-count="replied">–</div><div class="app-stat-note">Conversations going</div></div>
+        <div class="app-card app-stat"><div class="app-stat-label">Closed</div><div class="app-stat-value" data-count="closed">–</div><div class="app-stat-note">Finished or closed</div></div>
+        <div class="app-card app-stat"><div class="app-stat-label">Blocked</div><div class="app-stat-value" data-count="blocked">–</div><div class="app-stat-note">Senders you blocked</div></div>
+      </div>
+      <p class="app-error" id="statsError" role="alert"></p>
+
+      <section class="app-card seller-card" aria-labelledby="latestTitle">
+        <div class="seller-spread">
+          <h2 id="latestTitle">Latest inquiries</h2>
+          <a class="app-btn app-btn-ghost app-btn-sm" href="/seller/messages">All messages</a>
+        </div>
+        <div id="latest"><div class="app-skel seller-skel"></div></div>
+      </section>
+
+      <section class="app-card seller-card" aria-labelledby="linksTitle">
+        <h2 id="linksTitle">Quick links</h2>
+        <div class="seller-row" id="links">
+          <a class="app-btn app-btn-secondary" href="/seller/storefront-editor">Edit storefront</a>
+          <a class="app-btn app-btn-secondary" href="/seller/messages">Messages</a>
+          <a class="app-btn app-btn-secondary" href="/seller/billing">Billing</a>
+          <a class="app-btn app-btn-secondary" id="viewProfile" hidden>View my profile</a>
+        </div>
+      </section>
+    </main>
   </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
   <script>
-    document.getElementById('billing-btn').addEventListener('click', async () => {
-      try {
-        const res = await fetch('/api/billing/portal', { method: 'POST' });
-        const data = await res.json();
-        if (data.url) window.location.href = data.url;
-        else alert('Stripe Billing Portal will open once live keys are connected.');
-      } catch {
-        alert('Stripe Billing Portal will open once live keys are connected.');
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var el = function (id) { return document.getElementById(id); };
+
+      function loadInbox() {
+        var latest = el('latest');
+        A.api('GET', '/api/inquiries?as=creator&page=1').then(function (data) {
+          var items = (data && data.items) || [];
+          latest.innerHTML = '';
+          if (!items.length) {
+            latest.innerHTML = '<div class="app-empty"><p class="app-empty-title">No inquiries yet</p>' +
+              '<p>When someone contacts you from your profile, it shows up here and in your email.</p></div>';
+            return;
+          }
+          var ul = document.createElement('ul');
+          ul.className = 'seller-inbox';
+          items.slice(0, 5).forEach(function (it) { ul.appendChild(S.inboxRow(it)); });
+          latest.appendChild(ul);
+        }, function (err) {
+          latest.innerHTML = '';
+          var p = document.createElement('p');
+          p.className = 'app-error';
+          p.textContent = 'We couldn\u2019t load your inquiries. ' + A.message(err);
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'app-btn app-btn-secondary app-btn-sm';
+          b.textContent = 'Try again';
+          b.addEventListener('click', loadInbox);
+          latest.appendChild(p);
+          latest.appendChild(b);
+        });
+
+        var failed = false;
+        ['new', 'replied', 'closed', 'blocked'].forEach(function (s) {
+          var out = document.querySelector('[data-count="' + s + '"]');
+          A.api('GET', '/api/inquiries?as=creator&status=' + s + '&page=1').then(function (d) {
+            out.textContent = String((d && d.total) || 0);
+          }, function (err) {
+            out.textContent = '\u2014';
+            if (!failed) { failed = true; el('statsError').textContent = 'Some counts didn\u2019t load. ' + A.message(err); }
+          });
+        });
       }
-    });
+
+      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden:admin'] }).then(function (me) {
+        if (!me) return;
+        var st = S.state(me);
+        var c = me.creator || {};
+        var b = me.billing || {};
+        el('hello').textContent = c.display_name ? 'Hi, ' + c.display_name : 'Dashboard';
+        el('statusPill').appendChild(S.pill(st));
+        el('sub').textContent = {
+          trialing: 'Your profile is live and you’re on the free trial.',
+          active: 'Your profile is live.',
+          past_due: 'Your profile is live, but your last payment failed.',
+          'hidden:admin': 'Your profile is hidden right now.'
+        }[st] || '';
+        if (c.founding_number) el('sub').textContent += ' Founding creator #' + c.founding_number + '.';
+
+        if (st === 'trialing' && b.trial_ends_at) {
+          var left = S.daysUntil(b.trial_ends_at);
+          el('trialCard').hidden = false;
+          el('trialDays').textContent = left != null && left > 0 ? left + (left === 1 ? ' day left' : ' days left') : 'Ends today';
+          el('trialNote').textContent = (b.cancel_at_period_end ? 'Ends ' : 'First charge of $19.99 on ') + S.date(b.trial_ends_at);
+        }
+        if (st === 'past_due') {
+          el('pastDue').hidden = false;
+          el('pastDueText').textContent = (b.past_due_since ? 'It failed on ' + S.date(b.past_due_since) + '. ' : '') +
+            'Update your card soon. If it isn’t fixed, your profile will be hidden.';
+          el('updateCard').addEventListener('click', function () { S.openPortal(el('updateCard'), el('portalError')); });
+        }
+        el('hiddenAdmin').hidden = st !== 'hidden:admin';
+        el('needsReview').hidden = !c.needs_review;
+        el('cancelling').hidden = !b.cancel_at_period_end;
+        if (b.cancel_at_period_end && st === 'trialing' && b.trial_ends_at) {
+          el('cancellingText').textContent = 'Your profile turns off on ' + S.date(b.trial_ends_at) + '. You won’t be charged.';
+        }
+        if (S.LIVE.indexOf(st) !== -1 && c.slug) {
+          el('viewProfile').hidden = false;
+          el('viewProfile').href = '/c/' + encodeURIComponent(c.slug);
+        }
+        loadInbox();
+      });
+    })();
   </script>
 </body>
 </html>

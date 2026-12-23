@@ -85,7 +85,7 @@
       '<div class="ws-body">' +
         '<div class="ws-kicker-row">' +
           '<span class="ws-kicker">' + esc(item.craft) + ' · ' + esc(item.city) + '</span>' +
-          '<span class="ws-verified" aria-label="Verified">' + WS_SVGS.check + '</span>' +
+          '<span class="ws-sample">Sample</span>' +
         '</div>' +
         '<h3 class="ws-name">' + esc(item.creator) + '</h3>' +
         '<p class="ws-blurb">' + esc(item.bio) + '</p>' +

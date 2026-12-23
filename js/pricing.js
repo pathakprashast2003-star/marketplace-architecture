@@ -32,22 +32,29 @@
     updateCalculator();
   }
 
-  // 2. Shortlist Badge Count Sync
-  function updateShortlistCount() {
-    try {
-      const stored = localStorage.getItem('nexus_shortlist_v1');
-      const list = stored ? JSON.parse(stored) : [];
-      const badge = document.getElementById('shortlistBadgeCount');
-      if (badge) {
-        badge.textContent = Array.isArray(list) ? list.length : 0;
-      }
-    } catch (e) {
-      // Ignore localStorage errors
-    }
-  }
+  // 2. Nav: signed-in name, real Saved count (signed in: GET /api/saves total; signed out: this device's list)
+  const KP = window.KinloPublic;
+  if (KP) {
+    KP.navUser();
+    KP.saves.init().then(() => {
+      KP.saves.paintBadge();
+      const saved = document.getElementById('shortlistToggleBtn');
+      if (saved && KP.saves.signedIn) saved.setAttribute('href', '/seeker/saved');
+    });
+    window.addEventListener('storage', () => KP.saves.paintBadge());
 
-  updateShortlistCount();
-  window.addEventListener('storage', updateShortlistCount);
+    // Founding counter: the real number from GET /api/founding; stays hidden if that fails.
+    KP.founding().then((f) => {
+      const pct = Math.round((f.total - f.open) / f.total * 100);
+      document.querySelectorAll('[data-founding-meter]').forEach((m) => {
+        const left = m.querySelector('[data-founding-left]');
+        const fill = m.querySelector('.nx-seat-fill');
+        if (left) left.textContent = f.open === 0 ? 'All ' + f.total + ' taken' : f.open + ' of ' + f.total + ' open';
+        if (fill) fill.style.width = pct + '%';
+        m.hidden = false;
+      });
+    }).catch(() => { /* no invented numbers */ });
+  }
 
   // 3. Founding Roster 3D Flip Card
   function flipFoundingCard(flipToBack) {

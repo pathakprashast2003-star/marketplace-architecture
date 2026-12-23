@@ -1,44 +1,159 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Activate Founding 100 Trial · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
-    .card { max-width: 560px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; padding: 40px; }
-    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34D399; font-size: 0.8rem; font-weight: 600; margin-bottom: 16px; }
-    h1 { font-size: 2rem; margin: 0 0 10px; }
-    p { color: #94A3B8; line-height: 1.6; }
-    .summary { background: rgba(255,255,255,0.04); border-radius: 16px; padding: 20px; margin: 24px 0; }
-    .row { display: flex; justify-content: space-between; margin-bottom: 8px; color: #CBD5E1; }
-    .btn { width: 100%; border: none; cursor: pointer; background: #2563EB; color: #fff; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 1rem; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Turn on your profile · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
 </head>
-<body>
-  <div class="card">
-    <div class="pill">✓ Approved · Founding 100</div>
-    <h1>Activate your 90-day free trial.</h1>
-    <p>Publish your Kinlo storefront today with $0.00 due now. Keep 100% of every booking.</p>
-    <div class="summary">
-      <div class="row"><span>Due today</span><strong>$0.00</strong></div>
-      <div class="row"><span>After 90 days</span><strong>$19.99 / month</strong></div>
-      <div class="row" style="margin-bottom:0;"><span>Platform commission</span><strong>0%</strong></div>
-    </div>
-    <button class="btn" id="activate-btn">Continue to Stripe ($0.00 today) →</button>
+<!-- /seller/activate: approved, hidden (payment) and cancelled creators. Numbers come from /api/me billing.
+     "Start" -> POST /api/billing/checkout -> Stripe Checkout (returns to /billing?checkout=done|cancelled). -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1 id="title">Turn on your profile</h1>
+          <p id="lead"></p>
+        </div>
+        <span id="statusPill"></span>
+      </div>
+
+      <div class="app-banner is-warning" id="needsReview" hidden>
+        <div class="seller-banner-text"><strong>Recent changes are waiting for review</strong>
+          A person will look at your latest edits. You can still activate now.</div>
+      </div>
+
+      <section class="app-card seller-card" id="offer" aria-labelledby="offerTitle">
+        <h2 id="offerTitle">Your plan</h2>
+        <dl class="seller-dl" id="facts"></dl>
+        <div class="app-banner" id="disclosure" role="note"></div>
+        <div class="seller-row">
+          <button type="button" class="app-btn app-btn-primary" id="checkout">Add card and turn on my profile</button>
+          <button type="button" class="app-btn app-btn-secondary" id="portal" hidden>Manage billing</button>
+        </div>
+        <p class="app-error" id="error" role="alert" aria-live="assertive"></p>
+        <p class="seller-fine">Payments are handled by Stripe. Kinlo never sees your full card number.</p>
+      </section>
+
+      <section class="app-card seller-card" id="expired" hidden aria-labelledby="expiredTitle">
+        <h2 id="expiredTitle">Your approval expired</h2>
+        <p class="seller-note">The profile wasn’t turned on before the approval ran out, so it was closed. You can apply
+          again and a person will review it.</p>
+        <div class="seller-row"><a class="app-btn app-btn-primary" href="/seller/onboarding">Apply again</a></div>
+      </section>
+    </main>
   </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
   <script>
-    document.getElementById('activate-btn').addEventListener('click', async () => {
-      try {
-        const res = await fetch('/api/billing/checkout', { method: 'POST' });
-        const data = await res.json();
-        if (data.url) window.location.href = data.url;
-        else alert('Stripe checkout will launch once live keys are connected.');
-      } catch {
-        alert('Stripe checkout will launch once live keys are connected.');
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+
+      function fact(dl, term, value, id) {
+        var dt = document.createElement('dt');
+        dt.textContent = term;
+        var dd = document.createElement('dd');
+        dd.textContent = value;
+        if (id) dd.id = id;
+        dl.appendChild(dt);
+        dl.appendChild(dd);
       }
-    });
+
+      S.boot({ statuses: ['approved', 'hidden:payment', 'canceled'] }).then(function (me) {
+        if (!me) return;
+        var st = S.state(me);
+        var c = me.creator || {};
+        var b = me.billing || {};
+        document.getElementById('statusPill').appendChild(S.pill(st));
+        document.getElementById('needsReview').hidden = !c.needs_review;
+        var title = document.getElementById('title');
+        var lead = document.getElementById('lead');
+        var facts = document.getElementById('facts');
+        var disclosure = document.getElementById('disclosure');
+        var btn = document.getElementById('checkout');
+        var portal = document.getElementById('portal');
+        var err = document.getElementById('error');
+
+        if (st === 'canceled' && c.canceled_reason === 'approval_expired') {
+          document.getElementById('offer').hidden = true;
+          document.getElementById('expired').hidden = false;
+          title.textContent = 'Your approval expired';
+          lead.textContent = 'Approvals stay open for a limited time.';
+          return;
+        }
+
+        fact(facts, 'Price', '$19.99 a month');
+        if (c.founding_number) fact(facts, 'Founding creator', '#' + c.founding_number, 'founding');
+
+        var trialLeft = S.daysUntil(b.trial_ends_at);
+        var hasTrial = st === 'approved' && (b.trial_ends_at ? trialLeft > 0 : !!b.trial_days);
+
+        if (st === 'approved') {
+          title.textContent = 'You’re approved. Turn on your profile';
+          lead.textContent = 'Add a card to go live. People can find you and contact you as soon as it’s done.';
+          if (b.trial_ends_at && trialLeft > 0) {
+            fact(facts, 'Free until', S.date(b.trial_ends_at) + (b.trial_days ? ' (' + b.trial_days + '-day free trial from approval)' : ''), 'trial');
+          } else if (b.trial_days && !b.trial_ends_at) {
+            fact(facts, 'Free trial', b.trial_days + ' days', 'trial');
+          }
+          if (b.approval_expires_at) fact(facts, 'Activate by', S.date(b.approval_expires_at), 'expires');
+          disclosure.textContent = hasTrial
+            ? '$0 today. $19.99/month after the free trial ends. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.' +
+              ' If fewer than 2 days of the free trial are left when you finish, billing starts right away.'
+            : '$19.99 is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
+          btn.textContent = hasTrial ? 'Start free trial' : 'Subscribe and turn on my profile';
+          if (b.approval_expires_at) {
+            var left = S.daysUntil(b.approval_expires_at);
+            lead.textContent += left != null && left >= 0
+              ? ' Please activate by ' + S.date(b.approval_expires_at) + ', or the approval expires.'
+              : '';
+          }
+        } else if (st === 'hidden:payment') {
+          title.textContent = 'Your profile is hidden until payment is fixed';
+          lead.textContent = 'Your last payment didn’t go through, so people can’t see your profile right now. Update your card to show it again.';
+          if (b.past_due_since) fact(facts, 'Payment failed on', S.date(b.past_due_since));
+          disclosure.textContent = 'Paying the open invoice turns your profile back on. $19.99/month, renews automatically until you cancel. Cancel any time in Billing.';
+          btn.textContent = 'Start a new subscription';
+          btn.className = 'app-btn app-btn-secondary';
+          portal.hidden = false;
+          portal.className = 'app-btn app-btn-primary';
+          portal.textContent = 'Update card';
+          portal.parentNode.insertBefore(portal, btn);
+        } else {
+          title.textContent = 'Welcome back. Turn your profile on again';
+          lead.textContent = 'Your subscription ended, so your profile is not shown. Subscribe again to go live.';
+          disclosure.textContent = 'The free trial is only for the first time, so $19.99 is charged today. Your subscription renews automatically every month until you cancel. Cancel any time in Billing.';
+          btn.textContent = 'Subscribe again';
+          portal.hidden = false;
+          portal.textContent = 'Past invoices';
+        }
+
+        btn.addEventListener('click', function () {
+          S.startCheckout(btn, err).then(function (code) {
+            if (code === 'already_subscribed' || code === 'invalid_state') {
+              // Something changed (another tab, a webhook): go where this person now belongs.
+              A.me({ fresh: true }).then(function (fresh) {
+                if (!fresh) return;
+                var home = A.homeFor(fresh);
+                if (home !== '/seller/activate') location.replace(home);
+                else if (code === 'already_subscribed') portal.hidden = false;
+              }).catch(function () { /* keep the message shown */ });
+            }
+          });
+        });
+        portal.addEventListener('click', function () { S.openPortal(portal, err); });
+      });
+    })();
   </script>
 </body>
 </html>

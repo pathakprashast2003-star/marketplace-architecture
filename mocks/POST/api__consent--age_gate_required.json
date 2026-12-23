@@ -1,0 +1,6 @@
+{
+  "status": 403,
+  "body": {
+    "error": "age_gate_required"
+  }
+}

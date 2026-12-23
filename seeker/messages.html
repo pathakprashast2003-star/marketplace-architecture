@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Messages · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seeker.css">
+  <script>
+    // /seeker/messages?i=<id> (and /inbox?i=<id> via app.html) opens that conversation.
+    (function () {
+      var i = new URLSearchParams(location.search).get('i');
+      if (i && /^[0-9a-fA-F-]{36}$/.test(i)) location.replace('/seeker/messages/' + encodeURIComponent(i));
+    })();
+  </script>
+</head>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+
+  <header class="app-topbar">
+    <a class="app-brand" href="/">Kinlo</a>
+    <nav class="app-topbar-nav" aria-label="Site">
+      <a href="/explore">Explore creators</a>
+    </nav>
+    <div id="navUser"></div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="app-sidebar">
+      <nav class="app-sidenav" aria-label="Your account">
+        <span class="app-sidenav-label">Your account</span>
+        <a href="/seeker/dashboard" data-nav="home">Home</a>
+        <a href="/seeker/messages" data-nav="messages">Messages</a>
+        <a href="/seeker/saved" data-nav="saved">Saved</a>
+        <a href="/explore">Explore creators</a>
+      </nav>
+    </aside>
+
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Messages</h1>
+          <p>Your conversations with creators. A blue row means the creator wrote last.</p>
+        </div>
+        <div class="app-actions">
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="app-tabs sk-filter" role="tablist" aria-label="Filter by status" id="filters">
+        <button type="button" role="tab" data-status="">All</button>
+        <button type="button" role="tab" data-status="new">Waiting for reply</button>
+        <button type="button" role="tab" data-status="replied">Replied</button>
+        <button type="button" role="tab" data-status="closed">Closed</button>
+      </div>
+      <div id="list" aria-live="polite"></div>
+      <div class="sk-pager" id="pager" hidden></div>
+    </main>
+  </div>
+
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/js/consent-gate.js"></script>
+  <script src="/seeker/seeker.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var S = window.KinloSeeker;
+    var list = document.getElementById('list');
+    var pagerEl = document.getElementById('pager');
+    var params = new URLSearchParams(location.search);
+    var status = ['new', 'replied', 'closed'].indexOf(params.get('status')) !== -1 ? params.get('status') : '';
+    var page = Math.max(1, parseInt(params.get('page'), 10) || 1);
+    var tabs = document.querySelectorAll('#filters [data-status]');
+
+    KinloApp.guard({ role: 'client' }).then(function (me) {
+      if (!me) return;
+      S.shell('messages');
+      markTabs();
+      load();
+    });
+
+    function markTabs() {
+      for (var i = 0; i < tabs.length; i++) {
+        tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-status') === status));
+      }
+    }
+
+    function syncUrl() {
+      var u = new URLSearchParams();
+      if (status) u.set('status', status);
+      if (page > 1) u.set('page', page);
+      var q = u.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
+    }
+
+    Array.prototype.forEach.call(tabs, function (t) {
+      t.addEventListener('click', function () {
+        status = t.getAttribute('data-status');
+        page = 1;
+        markTabs();
+        syncUrl();
+        load();
+      });
+    });
+    document.getElementById('refresh').addEventListener('click', function () { load(); });
+
+    function load() {
+      S.loading(list, 'Loading your messages\u2026');
+      pagerEl.hidden = true;
+      var q = '/api/inquiries?as=client&page=' + page + (status ? '&status=' + status : '');
+      KinloApp.api('GET', q).then(function (data) {
+        var items = (data && data.items) || [];
+        if (!items.length) {
+          if (page > 1 && data.total > 0) { page = 1; syncUrl(); return load(); }
+          if (status) S.empty(list, 'Nothing here', 'No conversations with this status.');
+          else S.empty(list, 'No messages yet', 'When you contact a creator, your conversation shows up here.',
+            { label: 'Explore creators', href: '/explore' });
+          return;
+        }
+        list.innerHTML = '';
+        var ul = S.el('ul', 'sk-inbox');
+        items.forEach(function (it) { ul.appendChild(S.inquiryRow(it)); });
+        list.appendChild(ul);
+        S.pager(pagerEl, data, function (n) { page = n; syncUrl(); load(); window.scrollTo(0, 0); });
+      }).catch(function (err) {
+        if (err.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname + location.search));
+        S.error(list, err, load);
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

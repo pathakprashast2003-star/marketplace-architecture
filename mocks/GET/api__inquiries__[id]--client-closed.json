@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "body": {
+    "as": "client",
+    "inquiry": {
+      "id": "5b0c0000-0000-4000-8000-000000000003",
+      "status": "closed",
+      "created_at": "2026-10-02T10:00:00+00:00",
+      "first_reply_at": null,
+      "brief": {
+        "event_date": "2027-06-14",
+        "date_flexible": true,
+        "budget": "$500-$1,500",
+        "people_count": 40,
+        "phone": "555-0100"
+      }
+    },
+    "other": {
+      "name": "Old Studio",
+      "slug": "old-studio",
+      "avatar_path": null,
+      "avatar_src": null,
+      "category_slug": "photo",
+      "city": "Dallas",
+      "available": false
+    },
+    "can_reply": false,
+    "messages": [
+      {
+        "id": "a3000000-0000-4000-8000-000000000001",
+        "sender": "me",
+        "body": "Thanks, we went with someone else.",
+        "created_at": "2026-10-03T08:00:00+00:00"
+      }
+    ],
+    "has_more": false,
+    "next_before": null
+  }
+}

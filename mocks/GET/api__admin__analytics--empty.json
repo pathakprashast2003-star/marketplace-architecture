@@ -1,0 +1,33 @@
+{
+  "status": 200,
+  "body": {
+    "creators_by_status": {},
+    "hidden_by_reason": {
+      "payment": 0,
+      "admin": 0
+    },
+    "founding": {
+      "claimed": 0,
+      "total": 100,
+      "open": 100
+    },
+    "trials_ending_7d": 0,
+    "approved_not_activated": 0,
+    "past_due": 0,
+    "mrr": {
+      "paying_creators": 0,
+      "price_cents": 1999,
+      "estimated_cents": 0
+    },
+    "inquiries": {
+      "last_7d": 0,
+      "last_30d": 0
+    },
+    "applications_7d": 0,
+    "renewals_14d": {
+      "count": 0,
+      "items": []
+    },
+    "generated_at": "2026-12-23T12:00:00+00:00"
+  }
+}

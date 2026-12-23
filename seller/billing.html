@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Billing · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
+</head>
+<!-- /billing, /seller/billing. Stripe returns here with ?checkout=done|cancelled.
+     done -> poll /api/me every 2 s (up to 30 s) until the status is trialing or active.
+     "Manage billing" -> POST /api/billing/portal; not subscribed yet -> POST /api/billing/checkout. -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Billing</h1>
+          <p>Your Kinlo subscription: $19.99 a month, renews automatically until you cancel.</p>
+        </div>
+      </div>
+
+      <div class="app-banner" id="checkoutBanner" role="status" aria-live="polite" hidden>
+        <div class="seller-banner-text" id="checkoutText"></div>
+        <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="checkoutRefresh" hidden>Check again</button>
+      </div>
+
+      <div class="app-banner is-danger" id="pastDue" hidden>
+        <div class="seller-banner-text"><strong>Your last payment failed</strong>
+          <span id="pastDueText">Update your card so your profile stays visible.</span></div>
+      </div>
+
+      <section class="app-card seller-card" aria-labelledby="planTitle">
+        <div class="seller-spread">
+          <h2 id="planTitle">Subscription</h2>
+          <span id="statusPill"></span>
+        </div>
+        <dl class="seller-dl" id="facts"></dl>
+        <p class="seller-note" id="note"></p>
+        <div class="seller-row">
+          <button type="button" class="app-btn app-btn-primary" id="portal" hidden>Manage billing</button>
+          <button type="button" class="app-btn app-btn-primary" id="checkout" hidden>Start subscription</button>
+        </div>
+        <p class="app-error" id="error" role="alert" aria-live="assertive"></p>
+        <p class="seller-fine" id="portalHint" hidden>Manage billing opens Stripe, where you can update your card, see
+          invoices or cancel.</p>
+      </section>
+    </main>
+  </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var POLL_MS = window.__kinloPollMs || 2000;
+      var POLL_MAX_MS = window.__kinloPollMaxMs || 30000;
+      var CHECKOUT_STATES = ['approved', 'hidden:payment', 'canceled'];
+      var params = new URLSearchParams(location.search);
+      var checkout = params.get('checkout');
+
+      var el = function (id) { return document.getElementById(id); };
+
+      function fact(term, value, id) {
+        var dt = document.createElement('dt');
+        dt.textContent = term;
+        var dd = document.createElement('dd');
+        dd.textContent = value;
+        if (id) dd.id = id;
+        el('facts').appendChild(dt);
+        el('facts').appendChild(dd);
+      }
+
+      function render(me) {
+        var st = S.state(me);
+        var c = me.creator || {};
+        var b = me.billing || {};
+        el('statusPill').innerHTML = '';
+        el('statusPill').appendChild(S.pill(st));
+        el('facts').innerHTML = '';
+        el('note').textContent = '';
+        el('pastDue').hidden = true;
+
+        fact('Plan', '$19.99 a month');
+        if (c.founding_number) fact('Founding creator', '#' + c.founding_number);
+        if (st === 'trialing' && b.trial_ends_at) {
+          var left = S.daysUntil(b.trial_ends_at);
+          fact('Free trial ends', S.date(b.trial_ends_at) + (left != null && left >= 0 ? ' (' + left + (left === 1 ? ' day' : ' days') + ' left)' : ''), 'trialEnd');
+          fact(b.cancel_at_period_end ? 'Subscription ends' : 'First charge', S.date(b.trial_ends_at), 'nextRenewal');
+        } else if (st === 'active') {
+          fact('Renews', b.cancel_at_period_end ? 'No, it ends at the end of this billing period' : 'Every month, automatically', 'nextRenewal');
+        }
+        if (b.cancel_at_period_end && (st === 'trialing' || st === 'active' || st === 'past_due')) {
+          el('note').textContent = 'You cancelled. Your profile stays on until the end of the current period, then it turns off. You can undo this in Manage billing.';
+        }
+        if (st === 'past_due' || st === 'hidden:payment') {
+          el('pastDue').hidden = false;
+          el('pastDueText').textContent = (b.past_due_since ? 'It failed on ' + S.date(b.past_due_since) + '. ' : '') +
+            (st === 'past_due' ? 'Update your card so your profile stays visible.' : 'Your profile is hidden until the payment goes through.');
+        }
+        if (st === 'hidden:admin') {
+          el('note').textContent = 'Your profile is hidden by the Kinlo team. Your subscription is not affected by that. Email support@usekinlo.com if you have questions.';
+        }
+        if (st === 'approved') {
+          if (b.trial_ends_at) fact('Free until', S.date(b.trial_ends_at));
+          else if (b.trial_days) fact('Free trial', b.trial_days + ' days');
+          if (b.approval_expires_at) fact('Activate by', S.date(b.approval_expires_at));
+          el('note').textContent = 'You’re approved but not subscribed yet. $0 today if your free trial has more than 2 days left, then $19.99/month. Renews automatically until you cancel; cancel any time here.';
+        }
+        if (st === 'canceled') {
+          el('note').textContent = c.canceled_reason === 'approval_expired'
+            ? 'Your approval expired before the profile was turned on. Apply again to be reviewed.'
+            : 'Your subscription ended. Subscribing again charges $19.99 today and renews automatically every month until you cancel.';
+        }
+        if (st === 'hidden:payment') {
+          fact('Payment', 'Failed. Update your card to show your profile again');
+        }
+
+        var canCheckout = CHECKOUT_STATES.indexOf(st) !== -1 && !(st === 'canceled' && c.canceled_reason === 'approval_expired');
+        var hasAccount = st !== 'approved' && st !== 'applied' && st !== 'rejected';
+        el('checkout').hidden = !canCheckout;
+        el('checkout').textContent = st === 'approved' ? 'Start subscription' : 'Subscribe again';
+        el('portal').hidden = !hasAccount;
+        el('portal').textContent = (st === 'past_due' || st === 'hidden:payment') ? 'Update card' : 'Manage billing';
+        el('portal').className = 'app-btn ' + (canCheckout && st !== 'hidden:payment' ? 'app-btn-secondary' : 'app-btn-primary');
+        el('portalHint').hidden = !hasAccount;
+      }
+
+      function banner(kind, text, retry) {
+        el('checkoutBanner').hidden = false;
+        el('checkoutBanner').className = 'app-banner' + (kind ? ' is-' + kind : '');
+        el('checkoutText').textContent = text;
+        el('checkoutRefresh').hidden = !retry;
+      }
+
+      function poll(me) {
+        var started = Date.now();
+        banner('', 'Payment set up \u2014 finishing\u2026');
+        el('checkoutBanner').setAttribute('aria-busy', 'true');
+        function tick() {
+          A.me({ fresh: true }).then(function (fresh) {
+            if (!fresh) { location.replace('/login?redirect=' + encodeURIComponent('/billing')); return; }
+            var st = S.state(fresh);
+            if (st === 'trialing' || st === 'active') {
+              el('checkoutBanner').removeAttribute('aria-busy');
+              banner('success', st === 'trialing'
+                ? 'You’re all set. Your free trial is running and your profile is live.'
+                : 'You’re all set. Your subscription is active and your profile is live.');
+              render(fresh);
+              history.replaceState(null, '', location.pathname);
+              return;
+            }
+            next();
+          }, next);
+        }
+        function next() {
+          if (Date.now() - started + POLL_MS > POLL_MAX_MS) {
+            el('checkoutBanner').removeAttribute('aria-busy');
+            banner('warning', 'Stripe is still confirming your payment. This can take a minute. Check again shortly; you won’t be charged twice.', true);
+            return;
+          }
+          setTimeout(tick, POLL_MS);
+        }
+        setTimeout(tick, POLL_MS);
+      }
+
+      S.boot({ statuses: ['approved', 'trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/billing' }).then(function (me) {
+        if (!me) return;
+        render(me);
+        if (checkout === 'done') {
+          var st = S.state(me);
+          if (st === 'trialing' || st === 'active') {
+            banner('success', 'You’re all set. Your profile is live.');
+            history.replaceState(null, '', location.pathname);
+          } else {
+            poll(me);
+          }
+        } else if (checkout === 'cancelled') {
+          banner('', 'Checkout was cancelled. Nothing was charged.');
+          history.replaceState(null, '', location.pathname);
+        }
+        el('checkoutRefresh').addEventListener('click', function () { location.reload(); });
+        el('portal').addEventListener('click', function () { S.openPortal(el('portal'), el('error')); });
+        el('checkout').addEventListener('click', function () {
+          S.startCheckout(el('checkout'), el('error')).then(function (code) {
+            if (code === 'already_subscribed' || code === 'invalid_state') {
+              A.me({ fresh: true }).then(function (fresh) { if (fresh) render(fresh); }).catch(function () {});
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

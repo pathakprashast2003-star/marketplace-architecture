@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "body": {
+    "factor_id": "9d1e4b2c-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+    "qr_code": "data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2021%2021%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%2721%27%20height%3D%2721%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M0%200h7v7H0zM14%200h7v7h-7zM0%2014h7v7H0zM9%209h3v3H9zM15%2015h2v2h-2zM9%202h2v2H9zM2%209h2v2H2zM17%2010h2v2h-2zM10%2017h2v2h-2z%27%20fill%3D%27%230F172A%27/%3E%3C/svg%3E",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "uri": "otpauth://totp/Kinlo:admin%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Kinlo"
+  }
+}

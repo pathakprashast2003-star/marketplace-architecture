@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Messages · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
+</head>
+<!-- /seller/messages (?i=<id> opens that thread, ?status=, ?page=). GET /api/inquiries?as=creator&status=&page= -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Messages</h1>
+          <p>Inquiries people sent you. A blue dot means the last message is theirs and is waiting for your reply.</p>
+        </div>
+      </div>
+
+      <div class="app-tabs" role="tablist" aria-label="Filter by status" id="tabs">
+        <button type="button" role="tab" data-status="">All</button>
+        <button type="button" role="tab" data-status="new">New</button>
+        <button type="button" role="tab" data-status="replied">Replied</button>
+        <button type="button" role="tab" data-status="closed">Closed</button>
+        <button type="button" role="tab" data-status="blocked">Blocked</button>
+      </div>
+
+      <section class="app-card seller-card" aria-live="polite" aria-busy="true" id="listCard">
+        <div id="list"><div class="app-skel seller-skel"></div><div class="app-skel seller-skel" style="margin-top:12px"></div></div>
+        <div class="seller-pager" id="pager" hidden>
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="prev">Newer</button>
+          <span class="seller-fine" id="pageInfo"></span>
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="next">Older</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      var A = window.KinloApp;
+      var params = new URLSearchParams(location.search);
+      var open = params.get('i');
+      var STATUSES = ['', 'new', 'replied', 'closed', 'blocked'];
+      var status = STATUSES.indexOf(params.get('status') || '') !== -1 ? (params.get('status') || '') : '';
+      var page = Math.max(1, Math.min(500, parseInt(params.get('page'), 10) || 1));
+      var el = function (id) { return document.getElementById(id); };
+      var EMPTY = {
+        '': ['No messages yet', 'When someone contacts you from your profile, the inquiry shows up here and in your email.'],
+        new: ['No new inquiries', 'Everything new has an answer.'],
+        replied: ['No replied conversations', 'Conversations you’ve answered show up here.'],
+        closed: ['Nothing closed', 'Closed conversations show up here.'],
+        blocked: ['No one blocked', 'If you block a sender, their conversation moves here.']
+      };
+
+      function syncUrl() {
+        var q = new URLSearchParams();
+        if (status) q.set('status', status);
+        if (page > 1) q.set('page', String(page));
+        var s = q.toString();
+        history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+      }
+
+      function setTabs() {
+        Array.prototype.forEach.call(document.querySelectorAll('#tabs [role="tab"]'), function (b) {
+          b.setAttribute('aria-selected', String(b.getAttribute('data-status') === status));
+        });
+      }
+
+      function load() {
+        var list = el('list');
+        el('listCard').setAttribute('aria-busy', 'true');
+        el('pager').hidden = true;
+        var q = '/api/inquiries?as=creator' + (status ? '&status=' + status : '') + '&page=' + page;
+        A.api('GET', q).then(function (data) {
+          el('listCard').setAttribute('aria-busy', 'false');
+          var items = (data && data.items) || [];
+          var total = (data && data.total) || 0;
+          var size = (data && data.page_size) || 20;
+          list.innerHTML = '';
+          if (!items.length) {
+            if (page > 1 && total > 0) { page = 1; syncUrl(); load(); return; }
+            var e = EMPTY[status];
+            var box = document.createElement('div');
+            box.className = 'app-empty';
+            var t = document.createElement('p'); t.className = 'app-empty-title'; t.textContent = e[0];
+            var p = document.createElement('p'); p.textContent = e[1];
+            box.appendChild(t); box.appendChild(p);
+            list.appendChild(box);
+            return;
+          }
+          var ul = document.createElement('ul');
+          ul.className = 'seller-inbox';
+          items.forEach(function (it) { ul.appendChild(S.inboxRow(it)); });
+          list.appendChild(ul);
+          var pages = Math.max(1, Math.ceil(total / size));
+          if (pages > 1) {
+            el('pager').hidden = false;
+            el('pageInfo').textContent = 'Page ' + page + ' of ' + pages + ' \u00b7 ' + total + ' conversations';
+            el('prev').disabled = page <= 1;
+            el('next').disabled = page >= pages;
+          }
+        }, function (err) {
+          el('listCard').setAttribute('aria-busy', 'false');
+          list.innerHTML = '';
+          var p = document.createElement('p');
+          p.className = 'app-error';
+          p.setAttribute('role', 'alert');
+          p.textContent = 'We couldn\u2019t load your messages. ' + A.message(err);
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'app-btn app-btn-secondary app-btn-sm';
+          b.textContent = 'Try again';
+          b.addEventListener('click', load);
+          list.appendChild(p);
+          list.appendChild(b);
+        });
+      }
+
+      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/messages' }).then(function (me) {
+        if (!me) return;
+        if (open) {
+          location.replace('/seller/messages/' + encodeURIComponent(open));
+          return;
+        }
+        setTabs();
+        document.getElementById('tabs').addEventListener('click', function (e) {
+          var b = e.target.closest('[role="tab"]');
+          if (!b) return;
+          status = b.getAttribute('data-status');
+          page = 1;
+          setTabs();
+          syncUrl();
+          load();
+        });
+        el('prev').addEventListener('click', function () { if (page > 1) { page--; syncUrl(); load(); } });
+        el('next').addEventListener('click', function () { page++; syncUrl(); load(); });
+        load();
+      });
+    })();
+  </script>
+</body>
+</html>

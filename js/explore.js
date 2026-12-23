@@ -1,665 +1,429 @@
 /**
- * Kinlo Directory & Talent Explorer Engine (/explore)
- * High-performance faceted filtering, video reel hover preview,
- * localStorage shortlist drawer, and direct lead inquiry modal.
+ * Explore (/explore): search the live creators through GET /api/creators.
+ * Filters map onto the route's query: q, category, city, tag, min_price, max_price (cents), remote, page.
+ * Before launch (the unfiltered search answers zero creators) it shows the sample profiles from
+ * js/creators-data.js instead, clearly labelled, never mixed with real ones.
+ * Needs js/kinlo-app.js + js/kinlo-public.js.
  */
 (function () {
   'use strict';
 
-  const esc = (t) => String(t || '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
+  const P = window.KinloPublic;
+  const esc = P.esc;
+  const PAGE_SIZE = 24;
 
-  /* ── 1. CURATED 34-CREATOR DATASET ── */
-  const P = 'assets/cinema_posters/';
-  const RAW_CREATORS = window.KINLO_CREATORS || [];   // shared list: js/creators-data.js
-
-  // Some sample stills are tiny (400×480) and look blurry on a card: swap them for sharp photos of the same craft.
-  const SHARP = {
-    film: ['assets/editorial_cinema_still.webp', P + 'roster_david_focus_rig.webp', P + 'poster_0_director.webp', 'assets/cinema_still_crop.webp'],
-    art: [P + 'roster_valerie_couture.webp', P + 'poster_2_design.webp', P + 'roster_clara_venice.webp', P + 'roster_sofia_gaffer.webp'],
-    d3: [P + 'poster_4_cgi.webp', P + 'poster_2_design.webp'],
-    aerial: [P + 'poster_1_drone.webp', P + 'roster_maya_aerial.webp'],
-    action: [P + 'roster_nova_pursuit.webp', P + 'roster_axel_cablecam.webp']
-  };
-  const sharpTurn = {};
-  const CARD_COPIES = new Set(['assets/cinema_still_crop.webp', 'assets/editorial_cinema_still.webp', P + 'poster_0_director.webp', P + 'poster_1_drone.webp', P + 'poster_2_design.webp', P + 'poster_4_cgi.webp', P + 'roster_axel_cablecam.webp', P + 'roster_clara_venice.webp', P + 'roster_david_focus_rig.webp', P + 'roster_maya_aerial.webp', P + 'roster_nova_pursuit.webp', P + 'roster_sofia_gaffer.webp', P + 'roster_valerie_couture.webp', P + 'pictura_cyan_director.webp']);
-  function pickImage(c) {
-    let src = c.src;
-    if (/pictura_(?!cyan_director)/.test(src) && SHARP[c.cat]) {
-      const pool = SHARP[c.cat];
-      const i = (sharpTurn[c.cat] = (sharpTurn[c.cat] || 0) + 1);
-      src = pool[(i - 1) % pool.length];
-    }
-    return CARD_COPIES.has(src) ? 'assets/card/' + src.slice(7) : src;
-  }
-
-  // Process data with IDs and numerical rate
-  const CREATORS = RAW_CREATORS.map((c, idx) => {
-    const numRate = parseInt(c.rate.replace(/[^0-9]/g, ''), 10) || 500;
-    const id = c.creator.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    return {
-      ...c,
-      src: pickImage(c),
-      id,
-      index: idx,
-      numericRate: numRate
-    };
-  });
-
-  // Spread out repeated photos so the same one never sits next to itself (or right above itself)
-  (function spreadPhotos(list) {
-    for (let i = 1; i < list.length; i++) {
-      const clash = (k) => [1, 2, 3].some((d) => k - d >= 0 && list[k - d].src === list[k].src);
-      if (!clash(i)) continue;
-      for (let j = i + 1; j < list.length; j++) {
-        [list[i], list[j]] = [list[j], list[i]];
-        if (!clash(i)) break;
-        [list[i], list[j]] = [list[j], list[i]];
-      }
-    }
-    list.forEach((c, k) => { c.index = k; });
-  })(CREATORS);
-
-  /* ── 2. STATE ── */
   const state = {
-    craft: 'all',
-    search: '',
-    city: 'all',
-    rate: 'all',
-    sort: 'recommended',
-    selectedGear: new Set(),
-    shortlist: new Set()
+    q: '', category: '', city: '', price: 'all', remote: 'all', tag: '',
+    page: 1, total: 0, items: [], mode: 'loading', seq: 0
   };
 
-  // Load shortlist from localStorage
-  const SHORTLIST_STORAGE_KEY = 'nexus_shortlist_v1';
-  try {
-    const saved = localStorage.getItem(SHORTLIST_STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        parsed.forEach((id) => state.shortlist.add(id));
-      }
-    }
-  } catch (e) {
-    console.warn('LocalStorage error:', e);
-  }
+  const $ = (id) => document.getElementById(id);
+  const gridEl = $('exploreGrid');
+  const searchInput = $('exploreSearchInput');
+  const searchClearBtn = $('exploreSearchClear');
+  const craftTabs = $('craftTabs');
+  const cityFilter = $('cityFilter');
+  const rateFilter = $('rateFilter');
+  const remoteFilter = $('remoteFilter');
+  const gearChips = $('gearChips');
+  const filterSummary = $('filterSummary');
+  const resetFiltersBtn = $('resetFiltersBtn');
+  const loadMoreWrap = $('loadMoreWrap');
+  const loadMoreBtn = $('loadMoreBtn');
+  const sampleBanner = $('sampleBanner');
+  const filterShell = document.querySelector('.nx-filter-shell');
+  const shortlistToggleBtn = $('shortlistToggleBtn');
+  const shortlistBackdrop = $('shortlistBackdrop');
+  const shortlistList = $('shortlistList');
+  const shortlistDrawerCount = $('shortlistDrawerCount');
+  const toastEl = $('exploreToast');
 
-  function saveShortlist() {
-    try {
-      localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(Array.from(state.shortlist)));
-    } catch (e) {
-      console.warn('LocalStorage save error:', e);
-    }
-  }
+  const ICON = {
+    arrow: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    save: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+  };
 
-  /* ── 3. DOM ELEMENTS ── */
-  const gridEl = document.getElementById('exploreGrid');
-  const searchInput = document.getElementById('exploreSearchInput');
-  const searchClearBtn = document.getElementById('exploreSearchClear');
-  const craftTabs = document.getElementById('craftTabs');
-  const cityFilter = document.getElementById('cityFilter');
-  const rateFilter = document.getElementById('rateFilter');
-  const sortFilter = document.getElementById('sortFilter');
-  const gearChips = document.getElementById('gearChips');
-  const filterSummary = document.getElementById('filterSummary');
-  const resetFiltersBtn = document.getElementById('resetFiltersBtn');
-  const shortlistBadgeCount = document.getElementById('shortlistBadgeCount');
-  const shortlistDrawerCount = document.getElementById('shortlistDrawerCount');
-  const shortlistToggleBtn = document.getElementById('shortlistToggleBtn');
-  const shortlistBackdrop = document.getElementById('shortlistBackdrop');
-  const closeDrawerBtn = document.getElementById('closeDrawerBtn');
-  const shortlistList = document.getElementById('shortlistList');
-  const inquireShortlistBtn = document.getElementById('inquireShortlistBtn');
-  const inquiryModal = document.getElementById('inquiryModal');
-  const closeModalBtn = document.getElementById('closeModalBtn');
-  const inquiryForm = document.getElementById('inquiryForm');
-  const inquiryCreatorName = document.getElementById('inquiryCreatorName');
-  const inquiryModalTitle = document.getElementById('inquiryModalTitle');
-  const inquiryModalSub = document.getElementById('inquiryModalSub');
-  const toastEl = document.getElementById('exploreToast');
-
-  /* ── 4. INITIALIZE FILTERS & DROPDOWNS ── */
-  function initFilters() {
-    // Populate city options alphabetically
-    const cities = Array.from(new Set(CREATORS.map((c) => c.city))).sort();
-    cities.forEach((city) => {
-      const opt = document.createElement('option');
-      opt.value = city;
-      opt.textContent = city;
-      cityFilter.appendChild(opt);
-    });
-
-    // Populate category counts
-    const counts = { all: CREATORS.length, film: 0, aerial: 0, d3: 0, art: 0, action: 0 };
-    CREATORS.forEach((c) => {
-      if (counts[c.cat] !== undefined) counts[c.cat]++;
-    });
-
-    Object.keys(counts).forEach((cat) => {
-      const el = document.getElementById('count-' + cat);
-      if (el) el.textContent = counts[cat];
-    });
-
-    const statTotal = document.getElementById('statTotalCreators');
-    if (statTotal) statTotal.textContent = CREATORS.length;
-
-    updateShortlistBadges();
-  }
-
-  /* ── 5. FILTERING & SORTING LOGIC ── */
-  function getFilteredCreators() {
-    return CREATORS.filter((item) => {
-      // Craft tab filter
-      if (state.craft !== 'all' && item.cat !== state.craft) return false;
-
-      // City filter
-      if (state.city !== 'all' && item.city !== state.city) return false;
-
-      // Rate bracket filter
-      if (state.rate === 'under-550' && item.numericRate >= 550) return false;
-      if (state.rate === '550-700' && (item.numericRate < 550 || item.numericRate > 700)) return false;
-      if (state.rate === 'over-700' && item.numericRate <= 700) return false;
-
-      // Gear chips filter (if any gear chips are toggled, creator must have at least one)
-      if (state.selectedGear.size > 0) {
-        const matchesGear = Array.from(state.selectedGear).some((g) =>
-          item.tags.some((tag) => tag.toLowerCase().includes(g.toLowerCase()))
-        );
-        if (!matchesGear) return false;
-      }
-
-      // Search query (debounced omnibox)
-      if (state.search.trim()) {
-        const q = state.search.toLowerCase().trim();
-        const inName = item.creator.toLowerCase().includes(q);
-        const inCraft = item.craft.toLowerCase().includes(q);
-        const inCity = item.city.toLowerCase().includes(q);
-        const inBio = item.bio.toLowerCase().includes(q);
-        const inTags = item.tags.some((t) => t.toLowerCase().includes(q));
-        if (!inName && !inCraft && !inCity && !inBio && !inTags) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-      if (state.sort === 'rate-asc') return a.numericRate - b.numericRate;
-      if (state.sort === 'rate-desc') return b.numericRate - a.numericRate;
-      if (state.sort === 'name-asc') return a.creator.localeCompare(b.creator);
-      return a.index - b.index; // 'recommended' preserves curated sequence
-    });
-  }
-
-  const WS_SVGS = {
-      check: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-      star: '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2l2.92 6.26 6.88.85-5.08 4.74 1.32 6.8L12 17.52l-6.04 3.33 1.32-6.8L2.2 9.31l6.88-.85L12 2.2z"/></svg>',
-      arrow: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-      save: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
-    };
-
-  /* ── 6. RENDER DIRECTORY CARDS ── */
-  function renderGrid() {
-    const list = getFilteredCreators();
-
-    // Update filter summary text
-    if (filterSummary) {
-      filterSummary.innerHTML = `Showing <b>${list.length}</b> ${list.length === 1 ? 'creator' : 'creators'}`;
-    }
-
-    // Toggle reset filters button visibility
-    const isFiltered = state.craft !== 'all' ||
-      state.city !== 'all' ||
-      state.rate !== 'all' ||
-      state.search.trim() !== '' ||
-      state.selectedGear.size > 0;
-    if (resetFiltersBtn) {
-      resetFiltersBtn.style.display = isFiltered ? 'inline-block' : 'none';
-    }
-
-    // Empty state
-    if (list.length === 0) {
-      gridEl.innerHTML = `
-        <div class="nx-empty-state" style="grid-column: 1 / -1;">
-          <h2 class="nx-empty-title">No one matches that yet</h2>
-          <p class="nx-empty-desc">Try another craft, a wider rate, or a different search.</p>
-          <button type="button" class="nx-btn-inquire-all" style="max-width: 220px; margin: 0 auto;" id="emptyResetBtn">Reset filters</button>
-        </div>
-      `;
-      const btn = document.getElementById('emptyResetBtn');
-      if (btn) btn.addEventListener('click', resetAllFilters);
-      return;
-    }
-
-    // Build cards HTML
-    const checkSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-    const bookmarkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
-
-    gridEl.innerHTML = list.map((item, idx) => {
-      const isSaved = state.shortlist.has(item.id);
-      const hasReel = Boolean(item.reel);
-      const rateParts = String(item.rate || '').match(/^(\$?[\d,]+)(.*)$/);
-      const rateHtml = rateParts
-        ? esc(rateParts[1]) + '<small>' + esc(rateParts[2]) + '</small>'
-        : esc(item.rate);
-      const firstName = (item.creator || 'Talent').split(' ')[0];
-
-      return `
-        <article class="dir-card" data-creator-id="${esc(item.id)}" role="button" tabindex="0" aria-label="${esc(item.creator)} — ${esc(item.craft)} (${esc(item.rate)})">
-          <div class="ws-stage">
-            <img src="${esc(item.src)}" alt="${esc(item.creator)} work still" loading="lazy" decoding="async" draggable="false">
-            ${hasReel ? `<video muted playsinline loop preload="none" src="${esc(item.reel)}"></video>` : ''}
-            <span class="ws-hud ${hasReel ? '' : 'is-still'}" aria-hidden="true">
-              <span class="ws-hud-dot"></span>
-              <span>${hasReel ? 'Reel' : 'Photo'}</span>
-            </span>
-            <span class="ws-price">${rateHtml}</span>
-          </div>
-          <div class="ws-body">
-            <div class="ws-kicker-row">
-              <span class="ws-kicker">${esc(item.craft)} · ${esc(item.city)}</span>
-              <span class="ws-sample">Sample</span>
-            </div>
-            <h3 class="ws-name"><a class="ws-name-link" href="/c/${esc(item.slug || item.id)}">${esc(item.creator)}</a></h3>
-            <p class="ws-blurb">${esc(item.bio)}</p>
-            <div class="ws-foot">
-              <div class="ws-meta">
-                <div class="ws-rate">${rateHtml}</div>
-              </div>
-              <div class="ws-actions">
-                <button type="button" class="ws-book nx-btn-brief" data-creator-name="${esc(item.creator)}" aria-label="Send a request like ${esc(item.creator)}">
-                  <span>Send request</span>
-                  ${WS_SVGS.arrow}
-                </button>
-                <button type="button" class="ws-save nx-btn-save ${isSaved ? 'is-saved' : ''}" data-creator-id="${esc(item.id)}" aria-pressed="${isSaved ? 'true' : 'false'}" aria-label="Save ${esc(item.creator)}">
-                  ${WS_SVGS.save}
-                </button>
-              </div>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join('');
-
-    bindCardHoverReels();
-  }
-
-  /* ── 7. HOVER VIDEO REEL PREVIEWS ── */
-  function bindCardHoverReels() {
-    const cards = gridEl.querySelectorAll('.dir-card');
-    cards.forEach((card) => {
-      const video = card.querySelector('video');
-      if (!video) return;
-
-      card.addEventListener('mouseenter', () => {
-        try {
-          video.play().then(() => card.classList.add('is-playing')).catch(() => {});
-        } catch (e) {}
-      });
-
-      card.addEventListener('mouseleave', () => {
-        card.classList.remove('is-playing');
-        try {
-          video.pause();
-          video.currentTime = 0;
-        } catch (e) {}
-      });
-    });
-  }
-
-  /* ── 8. SHORTLIST MANAGEMENT & DRAWER ── */
-  function updateShortlistBadges() {
-    const count = state.shortlist.size;
-    if (shortlistBadgeCount) shortlistBadgeCount.textContent = count;
-    if (shortlistDrawerCount) shortlistDrawerCount.textContent = count;
-  }
-
-  function toggleSaveCreator(id) {
-    if (state.shortlist.has(id)) {
-      state.shortlist.delete(id);
-      showToast('Removed from saved');
-    } else {
-      state.shortlist.add(id);
-      const creator = CREATORS.find((c) => c.id === id);
-      showToast(`Saved ${creator ? creator.creator : 'creator'}`);
-    }
-
-    saveShortlist();
-    updateShortlistBadges();
-
-    // Update save button states in grid without full re-render
-    const saveBtns = gridEl.querySelectorAll(`.nx-btn-save[data-creator-id="${id}"]`);
-    saveBtns.forEach((btn) => {
-      const isSaved = state.shortlist.has(id);
-      btn.classList.toggle('is-saved', isSaved);
-      const span = btn.querySelector('span');
-      if (span) span.textContent = isSaved ? 'Saved' : 'Save';
-    });
-
-    renderShortlistDrawer();
-  }
-
-  function renderShortlistDrawer() {
-    if (!shortlistList) return;
-    const items = CREATORS.filter((c) => state.shortlist.has(c.id));
-
-    if (items.length === 0) {
-      shortlistList.innerHTML = `
-        <div style="text-align: center; padding: 48px 16px; color: var(--color-muted);">
-          <p style="font-size: 14.5px; margin-bottom: 8px; font-weight: 600; color: var(--color-ink);">Your shortlist is empty</p>
-          <p style="font-size: 13px;">Click "Save" on any talent card to curate your ideal production team.</p>
-        </div>
-      `;
-      if (inquireShortlistBtn) {
-        inquireShortlistBtn.disabled = true;
-        inquireShortlistBtn.style.opacity = '0.5';
-      }
-      return;
-    }
-
-    if (inquireShortlistBtn) {
-      inquireShortlistBtn.disabled = false;
-      inquireShortlistBtn.style.opacity = '1';
-    }
-
-    shortlistList.innerHTML = items.map((c) => `
-      <div class="nx-shortlist-item">
-        <img src="${esc(c.src)}" alt="${esc(c.creator)}" class="nx-shortlist-thumb">
-        <div class="nx-shortlist-info">
-          <div class="nx-shortlist-name">${esc(c.creator)}</div>
-          <div class="nx-shortlist-craft">${esc(c.craft)} · ${esc(c.rate)}</div>
-        </div>
-        <button type="button" class="nx-shortlist-remove" data-remove-id="${esc(c.id)}" aria-label="Remove ${esc(c.creator)} from shortlist">&times;</button>
-      </div>
-    `).join('');
-  }
-
-  function openShortlistDrawer() {
-    renderShortlistDrawer();
-    shortlistBackdrop.classList.add('is-open');
-    shortlistBackdrop.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeShortlistDrawer() {
-    shortlistBackdrop.classList.remove('is-open');
-    shortlistBackdrop.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-  }
-
-  /* ── 9. DIRECT INQUIRY MODAL ── */
-  function openInquiryModal(targetName) {
-    if (targetName === '__general') {
-      inquiryCreatorName.value = '';
-      inquiryModalTitle.textContent = 'Tell us who you need';
-      inquiryModalSub.textContent = "We'll match you with reviewed creators as they go live.";
-    } else if (targetName) {
-      inquiryCreatorName.value = targetName;
-      const c = CREATORS.find((x) => x.creator === targetName);
-      inquiryModalTitle.textContent = 'Find someone like ' + targetName.split(' ')[0];
-      inquiryModalSub.textContent = c ? c.craft + ' · ' + c.city + ' · around ' + c.rate : '';
-      const need = document.getElementById('inqScope');
-      if (need && !need.value && c) need.value = c.craft + ' ';
-    } else {
-      const count = state.shortlist.size;
-      inquiryCreatorName.value = 'Saved (' + count + ')';
-      inquiryModalTitle.textContent = 'One request for your saved creators';
-      inquiryModalSub.textContent = count + ' saved · we\'ll match you with people like them';
-    }
-
-    inquiryModal.classList.add('is-open');
-    inquiryModal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    const firstInput = document.getElementById('inqScope');
-    if (firstInput) setTimeout(() => firstInput.focus(), 80);
-  }
-
-  function closeInquiryModal() {
-    inquiryModal.classList.remove('is-open');
-    inquiryModal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-  }
-
-  /* ── 10. TOAST NOTIFICATION ── */
   let toastTimer = null;
   function showToast(msg) {
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.remove('is-visible');
-    }, 2800);
+    toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2800);
   }
 
-  /* ── 11. RESET ALL FILTERS ── */
+  /* ── card models ── */
+  function fromApi(c) {
+    const place = [c.city, c.region].filter(Boolean).join(', ');
+    return {
+      id: c.id, slug: c.slug, display_name: c.display_name || 'Creator', headline: c.headline || '',
+      kicker: P.categoryLabel(c.category_slug) + (place ? ' · ' + place : '') + (c.works_remote ? ' · Remote' : ''),
+      line: P.categoryLabel(c.category_slug) + (place ? ' · ' + place : ''),
+      price: P.price(c), src: c.cover_src || c.avatar_src || null, tags: Array.isArray(c.tags) ? c.tags : [],
+      founding: c.founding_number != null, sample: false
+    };
+  }
+  function fromSample(c) {
+    return {
+      id: null, slug: c.slug, display_name: c.creator, headline: c.bio || '', kicker: c.craft + ' · ' + c.city,
+      line: c.craft + ' · ' + c.city, price: c.rate, src: c.src ? '/' + String(c.src).replace(/^\//, '') : null,
+      tags: c.tags || [], founding: false, sample: true
+    };
+  }
+
+  /* ── query ── */
+  function anyFilter() {
+    return !!(state.q.trim() || state.category || state.city.trim() || state.price !== 'all' || state.remote !== 'all' || state.tag);
+  }
+  function apiQuery(page) {
+    const p = new URLSearchParams();
+    if (state.q.trim()) p.set('q', state.q.trim().slice(0, 80));
+    if (state.category) p.set('category', state.category);
+    if (state.city.trim()) p.set('city', state.city.trim().slice(0, 80));
+    if (state.tag) p.set('tag', state.tag);
+    if (state.price !== 'all') {
+      const [min, max] = state.price.split('-');
+      if (min) p.set('min_price', min);
+      if (max) p.set('max_price', max);
+    }
+    if (state.remote === 'true') p.set('remote', 'true');
+    if (page > 1) p.set('page', String(page));
+    return p;
+  }
+  function syncUrl() {
+    const p = new URLSearchParams();
+    if (state.q.trim()) p.set('q', state.q.trim());
+    if (state.category) p.set('category', state.category);
+    if (state.city.trim()) p.set('city', state.city.trim());
+    if (state.tag) p.set('tag', state.tag);
+    if (state.price !== 'all') p.set('price', state.price);
+    if (state.remote !== 'all') p.set('remote', state.remote);
+    const qs = p.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+
+  function load(reset) {
+    const seq = ++state.seq;
+    if (reset) {
+      state.page = 1;
+      gridEl.setAttribute('aria-busy', 'true');
+      gridEl.innerHTML = '<p class="kp-skel">Loading creators…</p>';
+      loadMoreWrap.hidden = true;
+      syncUrl();
+    } else {
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.textContent = 'Loading…';
+    }
+    const page = reset ? 1 : state.page + 1;
+    const qs = apiQuery(page).toString();
+    return window.KinloApp.api('GET', '/api/creators' + (qs ? '?' + qs : '')).then((d) => {
+      if (seq !== state.seq) return;
+      const results = (d && Array.isArray(d.results) ? d.results : []).map(fromApi);
+      state.total = Number(d && d.total) || 0;
+      if (reset && state.total === 0 && !anyFilter()) return showSamples();
+      setMode('live');
+      state.page = page;
+      state.items = reset ? results : state.items.concat(results);
+      render(reset ? null : results);
+    }).catch((err) => {
+      if (seq !== state.seq) return;
+      if (!reset) {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = 'Show more';
+        showToast(window.KinloApp.message(err));
+        return;
+      }
+      gridEl.setAttribute('aria-busy', 'false');
+      gridEl.innerHTML = `<div class="kp-state" data-state="error"><h2>We couldn't load creators</h2>
+        <p>${esc(window.KinloApp.message(err))}</p><button type="button" id="retryBtn">Try again</button></div>`;
+      $('retryBtn').addEventListener('click', () => load(true));
+      filterSummary.textContent = '';
+    }).then(() => {
+      if (seq === state.seq) { loadMoreBtn.disabled = false; loadMoreBtn.textContent = 'Show more'; }
+    });
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    document.body.setAttribute('data-explore-mode', mode);
+    sampleBanner.hidden = mode !== 'sample';
+    if (filterShell) filterShell.hidden = mode === 'sample';
+    const pill = $('statTotalPill');
+    if (pill) pill.hidden = mode !== 'live';
+  }
+
+  function showSamples() {
+    setMode('sample');
+    state.items = (window.KINLO_CREATORS || []).map(fromSample);
+    state.total = state.items.length;
+    render(null);
+    loadMoreWrap.hidden = true;
+    filterSummary.textContent = '';
+  }
+
+  /* ── rendering ── */
+  function cardHtml(item) {
+    const saved = P.saves.isSaved(item);
+    const initials = esc((item.display_name || 'K').trim().charAt(0).toUpperCase());
+    return `
+      <article class="dir-card" data-slug="${esc(item.slug)}" ${item.sample ? 'data-sample="1"' : ''}>
+        <div class="ws-stage">
+          ${item.src ? `<img src="${esc(item.src)}" alt="Work by ${esc(item.display_name)}" loading="lazy" decoding="async" draggable="false">` : ''}
+          <span class="kp-initials" ${item.src ? 'hidden' : ''} aria-hidden="true">${initials}</span>
+          <span class="ws-price">${esc(item.price)}</span>
+        </div>
+        <div class="ws-body">
+          <div class="ws-kicker-row">
+            <span class="ws-kicker">${esc(item.kicker)}</span>
+            ${item.sample ? '<span class="ws-sample">Sample</span>' : (item.founding ? '<span class="ws-sample" style="background:#EEF2FF;color:#3B54EE">Founding</span>' : '')}
+          </div>
+          <h3 class="ws-name"><a class="ws-name-link" href="/c/${esc(item.slug)}">${esc(item.display_name)}</a></h3>
+          <p class="ws-blurb">${esc(item.headline)}</p>
+          <div class="ws-foot">
+            <div class="ws-meta"><div class="ws-rate">${esc(item.price)}</div></div>
+            <div class="ws-actions">
+              <button type="button" class="ws-book nx-btn-brief" data-act="inquire" aria-label="Send a request to ${esc(item.display_name)}">
+                <span>Send request</span>${ICON.arrow}
+              </button>
+              <button type="button" class="ws-save nx-btn-save ${saved ? 'is-saved' : ''}" data-act="save" aria-pressed="${saved}" aria-label="Save ${esc(item.display_name)}">${ICON.save}</button>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function wireImages(root) {
+    root.querySelectorAll('.ws-stage img').forEach((img) => {
+      img.addEventListener('error', () => {
+        img.remove();
+        const i = img.parentNode && img.parentNode.querySelector('.kp-initials');
+        if (i) i.hidden = false;
+      }, { once: true });
+    });
+  }
+
+  function render(appended) {
+    gridEl.setAttribute('aria-busy', 'false');
+    const list = state.items;
+    resetFiltersBtn.style.display = anyFilter() ? 'inline-block' : 'none';
+    if (state.mode === 'live') {
+      filterSummary.innerHTML = `Showing <b>${list.length}</b> of <b>${state.total}</b> ${state.total === 1 ? 'creator' : 'creators'}`;
+      const total = $('statTotalCreators');
+      if (total && !anyFilter()) { total.textContent = String(state.total); $('statTotalLabel').textContent = state.total === 1 ? 'creator live' : 'creators live'; }
+    }
+    if (!list.length) {
+      gridEl.innerHTML = `<div class="kp-state" data-state="empty"><h2>No one matches that yet</h2>
+        <p>Try another category, a wider price, or a different search.</p>
+        <button type="button" id="emptyResetBtn">Reset filters</button></div>`;
+      $('emptyResetBtn').addEventListener('click', resetAllFilters);
+      loadMoreWrap.hidden = true;
+      paintChips();
+      return;
+    }
+    if (appended) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = appended.map(cardHtml).join('');
+      wireImages(tmp);
+      while (tmp.firstElementChild) gridEl.appendChild(tmp.firstElementChild);
+    } else {
+      gridEl.innerHTML = list.map(cardHtml).join('');
+      wireImages(gridEl);
+    }
+    loadMoreWrap.hidden = !(state.mode === 'live' && list.length < state.total);
+    paintChips();
+  }
+
+  function paintTabs() {
+    const tabs = [['', 'All']].concat(P.CATEGORIES);
+    craftTabs.innerHTML = tabs.map(([slug, label]) => {
+      const on = state.category === slug;
+      return `<button type="button" class="nx-disc-tab ${on ? 'is-active' : ''}" data-craft="${esc(slug || 'all')}" role="tab" aria-selected="${on}"><span>${esc(label)}</span></button>`;
+    }).join('');
+  }
+
+  function paintChips() {
+    if (!gearChips) return;
+    const count = {};
+    state.items.forEach((c) => (c.tags || []).forEach((t) => { count[t] = (count[t] || 0) + 1; }));
+    let tags = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b)).slice(0, 10);
+    if (state.tag && tags.indexOf(state.tag) === -1) tags.unshift(state.tag);
+    gearChips.hidden = !tags.length;
+    gearChips.innerHTML = tags.map((t) => `<button type="button" class="nx-gear-chip ${t === state.tag ? 'is-active' : ''}" data-gear="${esc(t)}" aria-pressed="${t === state.tag}">${esc(t)}</button>`).join('');
+  }
+
+  /* ── saved ── */
+  function paintSaved() {
+    P.saves.paintBadge();
+    if (!shortlistList) return;
+    const cards = P.saves.localCards();
+    const items = P.saves.local().map((s) => cards[s]).filter((c) => c && (state.mode === 'sample' ? c.sample : !c.sample));
+    if (shortlistDrawerCount) shortlistDrawerCount.textContent = items.length;
+    if (!items.length) {
+      shortlistList.innerHTML = `<div style="text-align:center;padding:48px 16px;color:var(--color-muted);">
+        <p style="font-size:14.5px;margin-bottom:8px;font-weight:600;color:var(--color-ink);">Nothing saved yet</p>
+        <p style="font-size:13px;">Tap the bookmark on any card to keep it here.</p></div>`;
+      return;
+    }
+    shortlistList.innerHTML = items.map((c) => `
+      <div class="nx-shortlist-item">
+        ${c.src ? `<img src="${esc(c.src)}" alt="" class="nx-shortlist-thumb">` : '<span class="nx-shortlist-thumb" aria-hidden="true"></span>'}
+        <div class="nx-shortlist-info">
+          <a class="nx-shortlist-name" href="/c/${esc(c.slug)}">${esc(c.name)}</a>
+          <div class="nx-shortlist-craft">${esc(c.line || '')}${c.sample ? ' · Sample' : ''}</div>
+        </div>
+        <button type="button" class="nx-shortlist-remove" data-remove-slug="${esc(c.slug)}" aria-label="Remove ${esc(c.name)}">&times;</button>
+      </div>`).join('');
+  }
+
+  function toggleSave(item, btn) {
+    if (btn) btn.disabled = true;
+    P.saves.toggle(item).then((on) => {
+      gridEl.querySelectorAll(`.dir-card[data-slug="${CSS.escape(item.slug)}"] .nx-btn-save`).forEach((b) => {
+        b.classList.toggle('is-saved', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      showToast(on ? 'Saved ' + item.display_name : 'Removed ' + item.display_name);
+      paintSaved();
+    }).catch((err) => showToast(window.KinloApp.message(err))).then(() => { if (btn) btn.disabled = false; });
+  }
+
+  function openDrawer() {
+    if (P.saves.signedIn) { location.href = '/seeker/saved'; return; }
+    paintSaved();
+    shortlistBackdrop.classList.add('is-open');
+    shortlistBackdrop.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDrawer() {
+    shortlistBackdrop.classList.remove('is-open');
+    shortlistBackdrop.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  /* ── filters ── */
   function resetAllFilters() {
-    state.craft = 'all';
-    state.search = '';
-    state.city = 'all';
-    state.rate = 'all';
-    state.sort = 'recommended';
-    state.selectedGear.clear();
-
-    if (searchInput) searchInput.value = '';
-    if (searchClearBtn) searchClearBtn.classList.remove('is-visible');
-    if (cityFilter) cityFilter.value = 'all';
-    if (rateFilter) rateFilter.value = 'all';
-    if (sortFilter) sortFilter.value = 'recommended';
-
-    craftTabs.querySelectorAll('.nx-disc-tab').forEach((tab) => {
-      tab.classList.toggle('is-active', tab.dataset.craft === 'all');
-      tab.setAttribute('aria-selected', tab.dataset.craft === 'all' ? 'true' : 'false');
-    });
-
-    if (gearChips) gearChips.querySelectorAll('.nx-gear-chip').forEach((chip) => {
-      chip.classList.remove('is-active');
-    });
-
-    renderGrid();
+    Object.assign(state, { q: '', category: '', city: '', price: 'all', remote: 'all', tag: '' });
+    searchInput.value = '';
+    searchClearBtn.classList.remove('is-visible');
+    cityFilter.value = '';
+    rateFilter.value = 'all';
+    remoteFilter.value = 'all';
+    paintTabs();
+    load(true);
   }
 
-  /* ── 12. EVENT LISTENERS SETUP ── */
-  function initEvents() {
-    // Search input (debounced)
-    let searchDebounce = null;
-    searchInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      searchClearBtn.classList.toggle('is-visible', val.length > 0);
-      clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(() => {
-        state.search = val;
-        renderGrid();
-      }, 140);
-    });
+  function readUrl() {
+    const q = new URLSearchParams(location.search);
+    const valid = P.CATEGORIES.map((c) => c[0]);
+    const cat = q.get('category') || q.get('craft') || '';
+    state.category = valid.indexOf(cat) !== -1 ? cat : '';
+    state.q = (q.get('q') || '').slice(0, 80);
+    state.city = (q.get('city') || '').slice(0, 80);
+    state.tag = (q.get('tag') || '').slice(0, 40);
+    const price = q.get('price');
+    state.price = [...rateFilter.options].some((o) => o.value === price) ? price : 'all';
+    state.remote = q.get('remote') === 'true' ? 'true' : 'all';
+    searchInput.value = state.q;
+    searchClearBtn.classList.toggle('is-visible', !!state.q);
+    cityFilter.value = state.city;
+    rateFilter.value = state.price;
+    remoteFilter.value = state.remote;
+    return q;
+  }
 
+  function findItem(el) {
+    const card = el.closest('.dir-card');
+    return card ? state.items.find((c) => c.slug === card.dataset.slug) : null;
+  }
+
+  function initEvents() {
+    let t1 = null;
+    searchInput.addEventListener('input', () => {
+      searchClearBtn.classList.toggle('is-visible', searchInput.value.length > 0);
+      clearTimeout(t1);
+      t1 = setTimeout(() => { state.q = searchInput.value; load(true); }, 300);
+    });
     searchClearBtn.addEventListener('click', () => {
       searchInput.value = '';
       searchClearBtn.classList.remove('is-visible');
-      state.search = '';
-      renderGrid();
+      state.q = '';
+      load(true);
       searchInput.focus();
     });
-
-    // Craft filter tabs
+    let t2 = null;
+    cityFilter.addEventListener('input', () => {
+      clearTimeout(t2);
+      t2 = setTimeout(() => { state.city = cityFilter.value; load(true); }, 400);
+    });
     craftTabs.addEventListener('click', (e) => {
       const tab = e.target.closest('.nx-disc-tab');
       if (!tab) return;
-      craftTabs.querySelectorAll('.nx-disc-tab').forEach((t) => {
-        t.classList.remove('is-active');
-        t.setAttribute('aria-selected', 'false');
-      });
-      tab.classList.add('is-active');
-      tab.setAttribute('aria-selected', 'true');
-      state.craft = tab.dataset.craft || 'all';
-      renderGrid();
+      state.category = tab.dataset.craft === 'all' ? '' : tab.dataset.craft;
+      paintTabs();
+      load(true);
     });
-
-    // City dropdown
-    cityFilter.addEventListener('change', (e) => {
-      state.city = e.target.value;
-      renderGrid();
-    });
-
-    // Rate dropdown
-    rateFilter.addEventListener('change', (e) => {
-      state.rate = e.target.value;
-      renderGrid();
-    });
-
-    // Sort dropdown
-    sortFilter.addEventListener('change', (e) => {
-      state.sort = e.target.value;
-      renderGrid();
-    });
-
-    // Gear quick chips
-    if (gearChips) gearChips.addEventListener('click', (e) => {
+    rateFilter.addEventListener('change', () => { state.price = rateFilter.value; load(true); });
+    remoteFilter.addEventListener('change', () => { state.remote = remoteFilter.value; load(true); });
+    gearChips.addEventListener('click', (e) => {
       const chip = e.target.closest('.nx-gear-chip');
       if (!chip) return;
-      const gear = chip.dataset.gear;
-      if (state.selectedGear.has(gear)) {
-        state.selectedGear.delete(gear);
-        chip.classList.remove('is-active');
-      } else {
-        state.selectedGear.add(gear);
-        chip.classList.add('is-active');
-      }
-      renderGrid();
+      state.tag = state.tag === chip.dataset.gear ? '' : chip.dataset.gear;
+      load(true);
     });
+    resetFiltersBtn.addEventListener('click', resetAllFilters);
+    loadMoreBtn.addEventListener('click', () => load(false));
 
-    // Reset filters button
-    if (resetFiltersBtn) resetFiltersBtn.addEventListener('click', resetAllFilters);
-
-    // Card delegation (Save & Send Brief)
     gridEl.addEventListener('click', (e) => {
-      const saveBtn = e.target.closest('.nx-btn-save');
-      if (saveBtn) {
+      const act = e.target.closest('[data-act]');
+      if (act) {
         e.preventDefault();
-        const id = saveBtn.dataset.creatorId;
-        toggleSaveCreator(id);
+        const item = findItem(act);
+        if (!item) return;
+        if (act.dataset.act === 'save') toggleSave(item, act);
+        if (act.dataset.act === 'inquire') P.openInquiry(item);
         return;
       }
-
-      const briefBtn = e.target.closest('.nx-btn-brief');
-      if (briefBtn) {
-        e.preventDefault();
-        const name = briefBtn.dataset.creatorName;
-        openInquiryModal(name);
-      }
-
-      // tapping the photo opens the full profile
-      const media = e.target.closest('.ws-stage');
-      if (media) {
-        const card = media.closest('.dir-card');
-        if (card) window.location.href = '/c/' + card.dataset.creatorId;
+      const stage = e.target.closest('.ws-stage');
+      if (stage) {
+        const item = findItem(stage);
+        if (item) location.href = '/c/' + encodeURIComponent(item.slug);
       }
     });
 
-    // Shortlist Drawer triggers
-    shortlistToggleBtn.addEventListener('click', openShortlistDrawer);
-    closeDrawerBtn.addEventListener('click', closeShortlistDrawer);
-    shortlistBackdrop.addEventListener('click', (e) => {
-      if (e.target === shortlistBackdrop) closeShortlistDrawer();
-    });
-
+    shortlistToggleBtn.addEventListener('click', openDrawer);
+    $('closeDrawerBtn').addEventListener('click', closeDrawer);
+    shortlistBackdrop.addEventListener('click', (e) => { if (e.target === shortlistBackdrop) closeDrawer(); });
     shortlistList.addEventListener('click', (e) => {
-      const removeBtn = e.target.closest('.nx-shortlist-remove');
-      if (removeBtn) {
-        const id = removeBtn.dataset.removeId;
-        toggleSaveCreator(id);
-      }
+      const rm = e.target.closest('[data-remove-slug]');
+      if (!rm) return;
+      const card = P.saves.localCards()[rm.dataset.removeSlug];
+      const item = state.items.find((c) => c.slug === rm.dataset.removeSlug) ||
+        { slug: rm.dataset.removeSlug, display_name: card ? card.name : 'creator', sample: card ? card.sample : false };
+      toggleSave(item, null);
     });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shortlistBackdrop.classList.contains('is-open')) closeDrawer(); });
+  }
 
-    if (inquireShortlistBtn) {
-      inquireShortlistBtn.addEventListener('click', () => {
-        closeShortlistDrawer();
-        openInquiryModal();
+  function boot() {
+    const q = readUrl();
+    paintTabs();
+    initEvents();
+    P.navUser();
+    P.saves.init().then(() => {
+      paintSaved();
+      // re-paint hearts once the signed-in saved list is known
+      gridEl.querySelectorAll('.dir-card').forEach((card) => {
+        const item = state.items.find((c) => c.slug === card.dataset.slug);
+        const b = card.querySelector('.nx-btn-save');
+        if (item && b) { const on = P.saves.isSaved(item); b.classList.toggle('is-saved', on); b.setAttribute('aria-pressed', String(on)); }
       });
-    }
-
-    const generalBtn = document.getElementById('generalRequestBtn');
-    if (generalBtn) generalBtn.addEventListener('click', () => openInquiryModal('__general'));
-
-    // Modal triggers
-    closeModalBtn.addEventListener('click', closeInquiryModal);
-    inquiryModal.addEventListener('click', (e) => {
-      if (e.target === inquiryModal) closeInquiryModal();
     });
-
-    // Keyboard ESC listener
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (inquiryModal.classList.contains('is-open')) closeInquiryModal();
-        if (shortlistBackdrop.classList.contains('is-open')) closeShortlistDrawer();
-      }
-    });
-
-    // Inquiry Form Submission
-    inquiryForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const submitBtn = document.getElementById('inquirySubmitBtn');
-      const errEl = document.getElementById('inquiryError');
-      const origText = submitBtn.textContent;
-      if (errEl) errEl.hidden = true;
-      if (!inquiryForm.reportValidity()) return;
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending…';
-
-      const target = CREATORS.find((x) => x.creator === inquiryCreatorName.value);
-      const payload = {
-        role: 'client',
-        email: document.getElementById('inqClientEmail').value.trim(),
-        need: document.getElementById('inqScope').value.trim(),
-        craft: target ? target.craft : undefined,
-        city: document.getElementById('inqCity').value.trim(),
-        ref: target ? target.id : 'saved',
-        landing: '/explore'
-      };
-      const date = document.getElementById('inqDates').value.trim();
-      const budget = document.getElementById('inqBudget').value;
-
-      try {
-        // Same backend route as the homepage request form (waitlist until real profiles are live)
-        const res = await fetch('/api/waitlist', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('status ' + res.status);
-        const data = await res.json().catch(() => ({}));
-        if ((date || budget) && data.edit_token) {
-          fetch('/api/waitlist', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ edit_token: data.edit_token, date: date || undefined, budget: budget || undefined })
-          }).catch(() => {});
-        }
-        closeInquiryModal();
-        inquiryForm.reset();
-        showToast("Got it. We'll email you when matching creators are live.");
-      } catch (err) {
-        if (errEl) { errEl.textContent = "Couldn't send that. Check your connection and try again."; errEl.hidden = false; }
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = origText;
-      }
+    load(true).then(() => {
+      if (q.get('saved') === '1') openDrawer();
+      P.resumeInquiry((d) => ({ id: d.id, slug: d.slug, display_name: d.display_name, line: d.line }));
     });
   }
 
-  /* ── 13. BOOTSTRAP ── */
-  document.addEventListener('DOMContentLoaded', () => {
-    initFilters();
-    initEvents();
-    renderGrid();
-
-    // links from profile pages: /explore?craft=film, /explore?saved=1
-    const q = new URLSearchParams(location.search);
-    const tab = q.get('craft') && document.querySelector('.nx-disc-tab[data-craft="' + q.get('craft') + '"]');
-    if (tab) tab.click();
-    if (q.get('saved') === '1' && typeof openShortlistDrawer === 'function') openShortlistDrawer();
-  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

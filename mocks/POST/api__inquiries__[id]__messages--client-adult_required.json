@@ -1,0 +1,6 @@
+{
+  "status": 403,
+  "body": {
+    "error": "adult_confirmation_required"
+  }
+}

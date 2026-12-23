@@ -1,0 +1,9 @@
+{
+  "status": 429,
+  "body": {
+    "error": "rate_limited"
+  },
+  "headers": {
+    "Retry-After": "60"
+  }
+}

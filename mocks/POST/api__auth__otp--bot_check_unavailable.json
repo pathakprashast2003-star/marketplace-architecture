@@ -1,0 +1,9 @@
+{
+  "status": 503,
+  "body": {
+    "error": "bot_check_unavailable"
+  },
+  "headers": {
+    "Retry-After": "10"
+  }
+}

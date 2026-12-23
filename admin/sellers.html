@@ -1,30 +1,272 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sellers &amp; Kill-Switch · Kinlo Admin</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
-    .nav { display: flex; gap: 20px; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .nav a { color: #94A3B8; text-decoration: none; font-weight: 600; }
-    .nav a.active { color: #fff; }
-    .wrap { max-width: 1100px; margin: 36px auto; padding: 0 24px; }
-    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 24px; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Creators · Kinlo Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
-<body>
-  <div class="nav">
-    <a href="/admin/queue.html">Vetting Queue</a>
-    <a class="active" href="/admin/sellers.html">Sellers &amp; Kill-Switch</a>
-    <a href="/admin/analytics.html">Revenue &amp; Founding 100</a>
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar">
+    <div class="adm-brand"><a class="app-brand" href="/admin/queue">Kinlo</a><span class="adm-tag">Admin</span></div>
+    <div id="nav-user"></div>
+  </header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="adm-nav" aria-label="Admin pages"></nav>
+    <main class="app-main">
+      <div class="app-page-head">
+        <div>
+          <h1>Creators</h1>
+          <p>Every creator in any state. Hide takes a live profile off Kinlo at once; unhide puts it back in its billing state.</p>
+        </div>
+      </div>
+      <form class="adm-filters" id="filters" role="search">
+        <div class="app-field">
+          <label for="f-q">Search</label>
+          <input class="app-input" id="f-q" name="q" type="search" maxlength="254" placeholder="Name, profile link or email">
+        </div>
+        <div class="app-field is-narrow">
+          <label for="f-status">Status</label>
+          <select class="app-select" id="f-status" name="status">
+            <option value="">All</option>
+            <option value="applied">Applied</option>
+            <option value="approved">Approved (not activated)</option>
+            <option value="trialing">Free trial</option>
+            <option value="active">Active</option>
+            <option value="past_due">Past due</option>
+            <option value="hidden">Hidden</option>
+            <option value="canceled">Canceled</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <button type="submit" class="app-btn app-btn-primary">Search</button>
+      </form>
+      <div id="state" aria-live="polite"></div>
+      <div class="app-table-wrap" id="table-wrap" hidden>
+        <table class="app-table adm-table">
+          <caption class="sr-only">Creators</caption>
+          <thead>
+            <tr>
+              <th scope="col">Creator</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="is-num">Founding</th>
+              <th scope="col">Billing</th>
+              <th scope="col">Trial ends</th>
+              <th scope="col">Past due since</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="adm-pager" id="pager" hidden>
+        <span class="app-muted" id="pager-text"></span>
+        <div class="app-actions">
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="prev">Previous</button>
+          <button type="button" class="app-btn app-btn-secondary app-btn-sm" id="next">Next</button>
+        </div>
+      </div>
+    </main>
   </div>
-  <div class="wrap">
-    <h1>Directory Moderation &amp; Kill-Switch</h1>
-    <div class="panel">
-      <p style="color:#94A3B8;">Master list of published creators from <code>/api/admin/creators/[id]</code> with 1-click instant delist / suspend.</p>
-    </div>
-  </div>
+
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.KinloAdmin, h = A.h;
+    var params = new URLSearchParams(location.search);
+    var STATUSES = ['applied', 'approved', 'trialing', 'active', 'past_due', 'hidden', 'canceled', 'rejected'];
+    var st = {
+      q: (params.get('q') || '').slice(0, 254),
+      status: STATUSES.indexOf(params.get('status')) !== -1 ? params.get('status') : '',
+      page: Math.min(Math.max(parseInt(params.get('page'), 10) || 1, 1), 500),
+      data: null, seq: 0
+    };
+    var qEl = document.getElementById('f-q'), sEl = document.getElementById('f-status');
+    var stateEl = document.getElementById('state'), wrap = document.getElementById('table-wrap');
+    var rows = document.getElementById('rows'), pager = document.getElementById('pager');
+
+    var BILLING = { trialing: 'Trial', active: 'Paying', past_due: 'Past due', canceled: 'Canceled', unpaid: 'Unpaid', incomplete: 'Incomplete', incomplete_expired: 'Expired', paused: 'Paused' };
+
+    function syncUrl() {
+      var p = new URLSearchParams();
+      if (st.q) p.set('q', st.q);
+      if (st.status) p.set('status', st.status);
+      if (st.page > 1) p.set('page', String(st.page));
+      var s = p.toString();
+      history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+    }
+
+    function load() {
+      var seq = ++st.seq;
+      syncUrl();
+      stateEl.innerHTML = '';
+      stateEl.appendChild(h('div', { class: 'app-card' }, [h('span', { class: 'app-skel', style: 'width:60%' }), h('span', { class: 'app-skel', style: 'width:40%;margin-top:10px' })]));
+      wrap.hidden = true;
+      pager.hidden = true;
+      var p = new URLSearchParams();
+      if (st.q) p.set('q', st.q);
+      if (st.status) p.set('status', st.status);
+      p.set('page', String(st.page));
+      KinloApp.api('GET', '/api/admin/creators?' + p.toString()).then(function (d) {
+        if (seq !== st.seq) return;
+        st.data = d;
+        render();
+      }, function (err) {
+        if (seq !== st.seq || err.code === 'mfa_required') return;
+        stateEl.innerHTML = '';
+        var retry = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', text: 'Try again' });
+        retry.addEventListener('click', load);
+        stateEl.appendChild(h('div', { class: 'app-banner is-danger', role: 'alert' }, [h('span', { text: A.text(err) }), retry]));
+      });
+    }
+
+    function render() {
+      var d = st.data, items = d.items || [];
+      stateEl.innerHTML = '';
+      rows.innerHTML = '';
+      if (!items.length) {
+        var filtered = st.q || st.status;
+        stateEl.appendChild(h('div', { class: 'app-empty' }, [
+          h('p', { class: 'app-empty-title', text: filtered ? 'No creators match' : 'No creators yet' }),
+          h('p', { text: filtered ? 'Try another search or status.' : 'Creators show up here once they apply.' })
+        ]));
+        if (st.page > 1 && d.total > 0) { st.page = 1; load(); }
+        return;
+      }
+      items.forEach(function (c) { rows.appendChild(row(c)); });
+      wrap.hidden = false;
+      var size = d.page_size || 50, from = (d.page - 1) * size + 1, to = from + items.length - 1;
+      document.getElementById('pager-text').textContent = 'Showing ' + from + '–' + to + ' of ' + d.total;
+      document.getElementById('prev').disabled = d.page <= 1;
+      document.getElementById('next').disabled = to >= d.total;
+      pager.hidden = false;
+    }
+
+    function row(c) {
+      var live = ['trialing', 'active', 'past_due'].indexOf(c.status) !== -1;
+      var name = h('td', null, [
+        h('strong', { text: c.display_name || 'No name' }),
+        h('span', { class: 'adm-sub' }, [c.slug ? h('a', { href: '/c/' + encodeURIComponent(c.slug), target: '_blank', rel: 'noopener', text: '/c/' + c.slug }) : null]),
+        h('span', { class: 'adm-sub', text: c.email || '' })
+      ]);
+      var billing = c.stripe_status ? (BILLING[c.stripe_status] || c.stripe_status) : '—';
+      if (c.cancel_at_period_end) billing += ' · cancels at period end';
+      var actions = h('div', { class: 'adm-row-actions' });
+      if (live || (c.status === 'hidden' && c.hidden_reason === 'payment')) {
+        var hide = h('button', { type: 'button', class: 'app-btn app-btn-danger app-btn-sm', 'data-action': 'hide', text: 'Hide' });
+        hide.addEventListener('click', function () { doHide(c, hide); });
+        actions.appendChild(hide);
+      } else if (c.status === 'hidden' && c.hidden_reason === 'admin') {
+        var unhide = h('button', { type: 'button', class: 'app-btn app-btn-secondary app-btn-sm', 'data-action': 'unhide', text: 'Unhide' });
+        unhide.addEventListener('click', function () { doUnhide(c, unhide); });
+        actions.appendChild(unhide);
+      }
+      actions.appendChild(h('a', { class: 'app-btn app-btn-ghost app-btn-sm', href: '/admin/queue?id=' + encodeURIComponent(c.id), text: 'Details' }));
+      return h('tr', { 'data-id': c.id }, [
+        name,
+        h('td', null, [A.pill(c.status, c.hidden_reason), c.needs_review ? h('span', { class: 'adm-sub', text: 'Edits waiting' }) : null]),
+        h('td', { class: 'is-num', text: c.founding_number ? '#' + c.founding_number : '—' }),
+        h('td', { text: billing }),
+        h('td', { class: 'is-date', text: c.trial_ends_at ? A.date(c.trial_ends_at) : '—' }),
+        h('td', { class: 'is-date', text: c.past_due_since ? A.date(c.past_due_since) : '—' }),
+        h('td', { class: 'is-date', text: A.date(c.created_at) }),
+        h('td', null, [actions])
+      ]);
+    }
+
+    var MSG = {
+      invalid_state: "That creator's status changed, so this can't be done now. The list has been refreshed.",
+      not_found: 'That creator no longer exists. The list has been refreshed.'
+    };
+    function afterError(err) {
+      if (err.code === 'mfa_required') return;
+      KinloApp.toast(A.text(err, MSG), { type: 'error' });
+      if (err.code === 'invalid_state' || err.code === 'not_found') load();
+    }
+
+    function doHide(c) {
+      var area = h('textarea', { class: 'app-textarea', id: 'hide-reason', maxlength: '500', 'aria-describedby': 'hide-help' });
+      var errEl = h('p', { class: 'app-error', role: 'alert' });
+      var body = h('div', { class: 'app-form' }, [
+        h('p', { text: (c.display_name || 'This creator') + "'s profile comes off Kinlo straight away. Their billing is not changed. You can unhide them later." }),
+        h('div', { class: 'app-field' }, [h('label', { for: 'hide-reason', text: 'Reason (optional, kept in the admin log)' }), area,
+          h('span', { class: 'app-hint', id: 'hide-help', text: 'Up to 500 characters.' }), errEl])
+      ]);
+      var sending = false;
+      KinloApp.modal({
+        title: 'Hide this profile?',
+        body: body,
+        actions: [
+          { label: 'Cancel', kind: 'secondary', value: false },
+          { label: 'Hide profile', kind: 'danger', value: true, onClick: function (m) {
+            if (sending) return false;
+            var reason = area.value.trim();
+            var payload = reason ? { action: 'hide', reason: reason } : { action: 'hide' };
+            var btn = m.el.querySelector('.app-btn-danger');
+            sending = true;
+            A.busy(btn, true);
+            KinloApp.api('POST', '/api/admin/creators/' + encodeURIComponent(c.id), payload).then(function () {
+              m.close(true);
+              KinloApp.toast('Hidden ' + (c.display_name || 'creator') + '.', { type: 'success' });
+              load();
+            }, function (err) {
+              sending = false;
+              A.busy(btn, false);
+              if (err.code === 'invalid_input') { errEl.textContent = 'Keep the reason under 500 characters.'; return; }
+              m.close(false);
+              afterError(err);
+            });
+            return false;
+          } }
+        ]
+      });
+    }
+
+    function doUnhide(c, btn) {
+      KinloApp.confirm({
+        title: 'Unhide this profile?',
+        body: (c.display_name || 'This creator') + ' goes back to the state their billing says (live if paid or in trial; hidden for payment if their card has failed for too long).',
+        confirmText: 'Unhide'
+      }).then(function (ok) {
+        if (!ok) return;
+        A.busy(btn, true);
+        KinloApp.api('POST', '/api/admin/creators/' + encodeURIComponent(c.id), { action: 'unhide' }).then(function () {
+          KinloApp.toast('Unhidden ' + (c.display_name || 'creator') + '.', { type: 'success' });
+          load();
+        }, function (err) {
+          A.busy(btn, false);
+          afterError(err);
+        });
+      });
+    }
+
+    document.getElementById('filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      st.q = qEl.value.trim().slice(0, 254);
+      st.status = sEl.value;
+      st.page = 1;
+      load();
+    });
+    sEl.addEventListener('change', function () { st.status = sEl.value; st.q = qEl.value.trim().slice(0, 254); st.page = 1; load(); });
+    document.getElementById('prev').addEventListener('click', function () { if (st.page > 1) { st.page--; load(); } });
+    document.getElementById('next').addEventListener('click', function () { st.page++; load(); });
+
+    KinloAdmin.boot('sellers').then(function (me) {
+      if (!me) return;
+      qEl.value = st.q;
+      sEl.value = st.status;
+      load();
+    });
+  })();
+  </script>
 </body>
 </html>

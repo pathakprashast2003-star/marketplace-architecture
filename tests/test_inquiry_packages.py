@@ -3,38 +3,33 @@ from playwright.sync_api import sync_playwright
 
 BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
+
 def test_packages_and_inquiry_flow():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto(f"{BASE_URL}/c/marcus-vance")
-        
-        # Verify services rate matrix rows
+        page.goto(f"{BASE_URL}/c/maya-films", wait_until="networkidle")
+
+        # Services from the backend
         services = page.locator(".cpx-svc-row")
-        assert services.count() >= 3
-        
-        # Click request button on first tier
-        first_req_btn = services.nth(0).locator("button[data-request]")
-        first_req_btn.click()
-        
-        # Verify modal opens and scope is pre-populated
+        assert services.count() == 2
+
+        # "Ask" on a service opens the request form with the service named
+        services.nth(0).locator("button[data-request]").click()
         modal = page.locator("#inquiryModal")
+        modal.wait_for()
         assert modal.is_visible()
-        scope_val = page.locator("#inqScope").input_value()
-        assert "Half day" in scope_val or "Commercial DP" in scope_val
-        
-        # Close modal
-        page.locator("#closeModalBtn").click()
+        assert page.locator("#inqMessage").input_value().startswith("Wedding film")
+
+        # Close with the x
+        page.locator(".kp-modal .nx-modal-close").click()
         page.wait_for_timeout(200)
-        assert not modal.is_visible()
-        
-        # Verify sticky card request button also opens modal
-        card_btn = page.locator(".cpx-card button[data-request]")
-        card_btn.click()
-        page.wait_for_timeout(200)
-        assert modal.is_visible()
+        assert page.locator("#inquiryModal").count() == 0
+
+        # The side card's button opens it too; Escape closes
+        page.locator(".cpx-card button[data-request]").click()
+        page.locator("#inquiryModal").wait_for()
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
-        assert not modal.is_visible()
-        
+        assert page.locator("#inquiryModal").count() == 0
         browser.close()

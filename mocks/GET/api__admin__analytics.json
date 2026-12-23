@@ -1,0 +1,63 @@
+{
+  "status": 200,
+  "body": {
+    "creators_by_status": {
+      "applied": 4,
+      "approved": 1,
+      "trialing": 12,
+      "active": 3,
+      "past_due": 1,
+      "hidden": 2,
+      "rejected": 5
+    },
+    "hidden_by_reason": {
+      "payment": 1,
+      "admin": 1
+    },
+    "founding": {
+      "claimed": 16,
+      "total": 100,
+      "open": 84
+    },
+    "trials_ending_7d": 2,
+    "approved_not_activated": 1,
+    "past_due": 1,
+    "mrr": {
+      "paying_creators": 4,
+      "price_cents": 1999,
+      "estimated_cents": 7996
+    },
+    "inquiries": {
+      "last_7d": 18,
+      "last_30d": 51
+    },
+    "applications_7d": 5,
+    "renewals_14d": {
+      "count": 3,
+      "items": [
+        {
+          "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b05",
+          "slug": "clay-and-co",
+          "display_name": "Clay & Co Pottery",
+          "founding_number": 12,
+          "trial_ends_at": "2026-12-27T10:00:00+00:00"
+        },
+        {
+          "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b0a",
+          "slug": "bright-frames",
+          "display_name": "Bright Frames",
+          "founding_number": 2,
+          "trial_ends_at": "2026-12-29T10:00:00+00:00"
+        },
+        {
+          "id": "0b6f1c3e-5a2d-4d8e-9a71-1f2e3d4c5b0b",
+          "slug": "kiln-room",
+          "display_name": "Kiln Room",
+          "founding_number": null,
+          "trial_ends_at": "2027-01-04T10:00:00+00:00"
+        }
+      ]
+    },
+    "generated_at": "2026-12-23T12:00:00+00:00"
+  }
+}

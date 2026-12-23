@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "body": {
+    "signed_url": "https://example.supabase.co/storage/v1/object/upload/sign/media/7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/0b8f3c2e-6d1a-4f5b-9e7c-2a1b3c4d5e6f.jpg?token=mock-upload-token",
+    "token": "mock-upload-token",
+    "storage_path": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/0b8f3c2e-6d1a-4f5b-9e7c-2a1b3c4d5e6f.jpg",
+    "method": "PUT",
+    "headers": {
+      "content-type": "image/jpeg"
+    },
+    "max_bytes": 8388608,
+    "expires_in": 7200
+  }
+}

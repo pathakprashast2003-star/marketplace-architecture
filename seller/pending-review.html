@@ -1,25 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Application Under Review · Kinlo</title>
-  <link rel="stylesheet" href="/css/base.css?v=live27">
-  <style>
-    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
-    .card { max-width: 560px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; padding: 40px; text-align: center; }
-    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(245,158,11,0.14); color: #FBBF24; font-size: 0.8rem; font-weight: 600; margin-bottom: 16px; }
-    h1 { font-size: 2rem; margin: 0 0 12px; }
-    p { color: #94A3B8; line-height: 1.6; margin-bottom: 28px; }
-    .btn { display: inline-block; background: #2563EB; color: #fff; padding: 12px 24px; border-radius: 999px; text-decoration: none; font-weight: 600; }
-  </style>
+  <meta name="robots" content="noindex">
+  <title>Application in review · Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/seller.css">
 </head>
-<body>
-  <div class="card">
-    <div class="pill">● Pending Review</div>
-    <h1>Your storefront is in the queue.</h1>
-    <p>Every Kinlo creator is personally reviewed to keep the directory high-signal. You’ll receive an email as soon as your Founding 100 spot is approved.</p>
-    <a class="btn" href="/explore.html">Browse Directory</a>
+<!-- /seller/pending-review: creators with status "applied". Reads /api/me (guard) and GET /api/creator (submitted date). -->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <div class="app-layout">
+    <nav class="app-sidebar" id="sellerNav"></nav>
+    <main class="app-main" id="main">
+      <div class="app-page-head">
+        <div>
+          <h1>Your application is in review</h1>
+          <p>A person reviews every application. Nobody is approved automatically.</p>
+        </div>
+      </div>
+
+      <div class="app-banner is-warning" id="needsReview" hidden>
+        <div class="seller-banner-text"><strong>Recent changes are waiting for review</strong>
+          The reviewer will see the latest version of your profile.</div>
+      </div>
+
+      <section class="app-card seller-card" aria-labelledby="statusTitle">
+        <div class="seller-spread">
+          <h2 id="statusTitle">Status</h2>
+          <span id="statusPill"></span>
+        </div>
+        <dl class="seller-dl">
+          <dt>Submitted</dt>
+          <dd id="submitted"><span class="app-skel seller-skel" style="display:inline-block;width:140px"></span></dd>
+          <dt>Profile name</dt>
+          <dd id="profileName"></dd>
+        </dl>
+        <p class="app-error" id="loadError" role="alert"></p>
+      </section>
+
+      <section class="app-card seller-card" aria-labelledby="nextTitle">
+        <h2 id="nextTitle">What happens next</h2>
+        <ol class="seller-steps">
+          <li>A person on the Kinlo team looks at your portfolio and profile.</li>
+          <li>We email you with the decision. If something is missing, the email says what to fix.</li>
+          <li>If you are approved, you come back here to turn your profile on. Your free trial starts at approval and
+            your card is only charged when it ends.</li>
+          <li>Once your profile is on, people can find you and send you inquiries.</li>
+        </ol>
+      </section>
+
+      <section class="app-card seller-card" aria-labelledby="editTitle">
+        <h2 id="editTitle">Improve your profile while you wait</h2>
+        <p class="seller-note">You can add photos, services and links now. A complete profile is easier to review.</p>
+        <div class="seller-row">
+          <a class="app-btn app-btn-primary" href="/seller/storefront-editor">Edit my profile</a>
+          <a class="app-btn app-btn-ghost" href="/seller/account">Account</a>
+        </div>
+      </section>
+      <p class="seller-fine">Questions? Email <a href="mailto:support@usekinlo.com">support@usekinlo.com</a>.</p>
+    </main>
   </div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script src="/seller/seller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var S = window.KinloSeller;
+      S.boot({ statuses: ['applied'] }).then(function (me) {
+        if (!me) return;
+        var c = me.creator;
+        document.getElementById('statusPill').appendChild(S.pill(S.state(me)));
+        document.getElementById('profileName').textContent = c.display_name || '';
+        document.getElementById('needsReview').hidden = !c.needs_review;
+        KinloApp.api('GET', '/api/creator').then(function (data) {
+          var created = data && data.creator && data.creator.created_at;
+          document.getElementById('submitted').textContent = created ? S.date(created) : 'Not known';
+        }, function (err) {
+          document.getElementById('submitted').textContent = '\u2014';
+          document.getElementById('loadError').textContent = 'We couldn\u2019t load your submitted date. ' + KinloApp.message(err);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

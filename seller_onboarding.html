@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-guard="pending">
 
 <head>
   <meta charset="utf-8">
@@ -1441,17 +1441,70 @@
       }
     }
   </style>
+  <style>
+    /* Phase 3E additions */
+    .ob-grid-3 { display: grid; grid-template-columns: 1.3fr 1fr 0.8fr; gap: 14px; }
+    .ob-note { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--sub); }
+    .ob-note b { color: var(--ink); font-weight: 700; word-break: break-all; }
+    .ob-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--mute); line-height: 1.4; }
+    .ob-banner { border-radius: 16px; border: 1px solid rgba(217, 119, 6, 0.28); background: #FFFBEB; color: #92400E;
+      padding: 14px 16px; margin: 0 0 18px; font-size: 14.5px; line-height: 1.5; }
+    .ob-banner strong { display: block; color: #78350F; margin-bottom: 2px; }
+    .ob-existing { border: 1px dashed var(--line-strong); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; color: var(--sub); }
+    .ob-existing ul { margin: 6px 0 0; padding-left: 18px; }
+    .ob-pkg-hint { margin: 8px 0 0; font-size: 12.5px; color: var(--mute); }
+    .ob-msg a { color: inherit; font-weight: 700; }
+    .ob-nav-right .ob-clear-draft { font-size: 12.5px; }
+    .ob-run { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 18px; background: var(--soft); }
+    .ob-run h3 { margin: 0 0 10px; font-size: 17px; color: var(--ink); }
+    .ob-run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .ob-run-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 14.5px; color: var(--ink2); }
+    .ob-run-dot { width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid #CBD5E1; display: inline-flex;
+      align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1; }
+    .ob-run-list li.is-working .ob-run-dot { border-color: var(--blue); border-top-color: transparent; animation: ob-spin 0.7s linear infinite; }
+    .ob-run-list li.is-done .ob-run-dot { border-color: var(--ok); background: var(--ok); color: #fff; }
+    .ob-run-list li.is-done .ob-run-dot::before { content: '\2713'; }
+    .ob-run-list li.is-failed .ob-run-dot { border-color: var(--bad); background: var(--bad); color: #fff; }
+    .ob-run-list li.is-failed .ob-run-dot::before { content: '!'; }
+    .ob-run-list li.is-skipped { color: var(--mute); }
+    .ob-run-why { display: block; font-size: 13px; color: var(--bad); margin-top: 2px; overflow-wrap: anywhere; }
+    .ob-run-list li.is-skipped .ob-run-why { color: var(--mute); }
+    .ob-run-label { overflow-wrap: anywhere; }
+    .ob-run-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    @keyframes ob-spin { to { transform: rotate(360deg); } }
+    .ob-blocked { text-align: center; padding: 10px 0; }
+    .ob-blocked h2 em { color: var(--bad); }
+    .ob-preview-row { display: flex; justify-content: flex-start; margin: 0 0 14px; }
+    .ob-ts:empty { display: none; }
+    .ob-ts { margin-top: 10px; }
+    .ob-chip { max-width: 100%; overflow-wrap: anywhere; }
+    @media (max-width: 860px) {
+      .ob-grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .ob-grid-3 { grid-template-columns: 1fr; }
+      .ob-nav { gap: 10px; }
+      .ob-nav-right { gap: 10px; }
+      .ob-nav-right .ob-nav-link[href="/pricing"] { display: none; }
+      .ob-run-actions .ob-btn { width: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="/css/app.css">
+  <meta name="turnstile-sitekey" content="1x00000000000000000000BB">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script src="/js/auth-guard.js?v=2"></script>
+  <script src="/js/kinlo-app.js"></script>
 </head>
 
 <body>
+  <div class="app-loading" role="status"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
 
   <header class="ob-nav">
     <a class="ob-brand" href="/" aria-label="Kinlo Homepage">
       <span class="ob-brand-dot" aria-hidden="true"></span><span>kinlo.</span>
     </a>
     <div class="ob-nav-right">
-      <span class="ob-save-pill" id="obSavePill" aria-live="polite">Draft saved</span>
-      <button type="button" class="ob-fill-demo" id="obFillDemoBtn">Fill sample data</button>
+      <span class="ob-save-pill" id="obSavePill" aria-live="polite">Draft saved on this device</span>
       <button type="button" class="ob-clear-draft" id="obClearDraftBtn">Clear draft</button>
       <a class="ob-nav-link" href="/explore">Explore</a>
       <a class="ob-nav-link" href="/pricing">Pricing</a>
@@ -1460,14 +1513,13 @@
 
   <main class="ob-main">
     <header class="ob-head">
-      <h1>Build your verified <em>storefront.</em></h1>
-      <p class="ob-lead">Every profile is reviewed by a person before going live. 0% commission, always.</p>
+      <h1>Build your <em>storefront.</em></h1>
+      <p class="ob-lead">A person reviews every profile before it goes live. 0% commission, always.</p>
     </header>
 
     <div class="ob-shell">
-      <!-- LEFT: Royal-Blue Stepper Panel with Straddling Seam Nodes -->
       <aside class="ob-blue-rail" aria-label="Onboarding steps">
-        <nav class="ob-stepper" role="tablist" aria-label="Storefront setup steps">
+        <nav class="ob-stepper" aria-label="Storefront setup steps">
           <button type="button" class="ob-step-tab is-active" data-step="1" aria-current="step">
             <span class="ob-step-text">
               <span class="ob-step-kicker">Step 1</span>
@@ -1492,52 +1544,59 @@
           <button type="button" class="ob-step-tab" data-step="4">
             <span class="ob-step-text">
               <span class="ob-step-kicker">Step 4</span>
-              <span class="ob-step-label">Gear &amp; Phone</span>
+              <span class="ob-step-label">Gear &amp; Links</span>
             </span>
             <span class="ob-seam-node">4</span>
           </button>
           <button type="button" class="ob-step-tab" data-step="5">
             <span class="ob-step-text">
               <span class="ob-step-kicker">Step 5</span>
-              <span class="ob-step-label">Trial &amp; Submit</span>
+              <span class="ob-step-label">Review &amp; Submit</span>
             </span>
             <span class="ob-seam-node">5</span>
           </button>
         </nav>
 
         <div class="ob-rail-help">
-          Having troubles? <a href="mailto:support@usekinlo.com">Contact us</a>
+          Having trouble? <a href="mailto:support@usekinlo.com">Contact us</a>
         </div>
       </aside>
 
-      <!-- RIGHT: Overlapping White Editorial Form Card -->
       <section class="ob-form-card" aria-label="Storefront builder">
         <div>
           <p class="ob-kicker" id="obTopKicker" hidden>STEP 1 OF 5 · IDENTITY</p>
 
+          <div class="ob-banner" id="obReapplyNote" hidden>
+            <strong>Welcome back. You can apply again.</strong>
+            <span id="obRejectReason"></span>
+          </div>
+
+          <!-- Under 18 (server answer) -->
+          <div class="ob-panel" data-panel="blocked" id="obBlocked">
+            <div class="ob-blocked">
+              <p class="ob-kicker" style="display:block">AGE REQUIREMENT</p>
+              <h2>Creators must be <em>18 or older.</em></h2>
+              <p class="ob-panel-sub" style="max-width:46ch;margin:8px auto 20px">
+                This account can't apply as a creator. If your date of birth was entered by mistake, email
+                <a href="mailto:support@usekinlo.com">support@usekinlo.com</a> and a person will look at it.
+              </p>
+              <a class="ob-btn ob-btn-ghost" href="/explore">Browse creators</a>
+            </div>
+          </div>
+
           <!-- STEP 1: Identity & Location -->
           <div class="ob-panel is-on" data-panel="1">
             <h2>Who you are &amp; <em>where you work.</em></h2>
-            <p class="ob-panel-sub">Claim your custom URL handle and tell clients what you specialize in.</p>
+            <p class="ob-panel-sub">Tell clients your name, what you do and where you're based.</p>
 
             <div class="ob-grid-2">
               <div class="ob-field">
-                <label class="ob-label" for="obName"><span>Display or Studio Name<em
+                <label class="ob-label" for="obName"><span>Display or studio name<em
                       class="ob-req">*</em></span></label>
-                <input class="ob-input" id="obName" type="text" placeholder="e.g. Marcus Vance" maxlength="80" required>
+                <input class="ob-input" id="obName" type="text" placeholder="e.g. Maya Lin Films" minlength="2" maxlength="80" required autocomplete="organization">
               </div>
               <div class="ob-field">
-                <label class="ob-label" for="obSlug">Custom URL <span class="ob-opt">Optional</span></label>
-                <div class="ob-slug-wrap">
-                  <span class="ob-slug-prefix">/c/</span>
-                  <input id="obSlug" type="text" placeholder="marcus-vance" maxlength="60">
-                </div>
-              </div>
-            </div>
-
-            <div class="ob-grid-2">
-              <div class="ob-field">
-                <label class="ob-label" for="obCategory"><span>Primary Discipline<em
+                <label class="ob-label" for="obCategory"><span>Primary discipline<em
                       class="ob-req">*</em></span></label>
                 <select class="ob-select" id="obCategory" required>
                   <option value="" disabled selected>Select a category...</option>
@@ -1559,29 +1618,35 @@
                   </optgroup>
                 </select>
               </div>
+            </div>
+
+            <p class="ob-note" id="obSlugNote">Your profile link on <b>usekinlo.com</b> is chosen for you after approval.</p>
+
+            <div class="ob-grid-3">
               <div class="ob-field">
                 <label class="ob-label" for="obCity"><span>City<em class="ob-req">*</em></span></label>
                 <div class="ob-city-wrap">
-                  <input class="ob-input" id="obCity" type="text" autocomplete="off"
-                    placeholder="Search or select city..." maxlength="80" required>
-                  <button type="button" class="ob-locate-btn" id="obLocateCityBtn" title="Use current location">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                    Locate
-                  </button>
+                  <input class="ob-input" id="obCity" type="text" autocomplete="address-level2"
+                    placeholder="e.g. Austin" maxlength="80" required role="combobox" aria-autocomplete="list"
+                    aria-controls="obCityMenu" aria-expanded="false">
                   <div class="ob-city-menu" id="obCityMenu" role="listbox" hidden></div>
                 </div>
+              </div>
+              <div class="ob-field">
+                <label class="ob-label" for="obRegion">State / region <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obRegion" type="text" placeholder="e.g. TX" maxlength="80" autocomplete="address-level1">
+              </div>
+              <div class="ob-field">
+                <label class="ob-label" for="obCountry">Country <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obCountry" type="text" placeholder="e.g. US" maxlength="80" autocomplete="country">
               </div>
             </div>
 
             <div class="ob-field">
               <label class="ob-label" for="obHeadline"><span>Headline <span class="ob-opt">Optional</span></span> <span
-                  id="obHeadlineCount">0 / 100</span></label>
+                  id="obHeadlineCount">0 / 140</span></label>
               <input class="ob-input" id="obHeadline" type="text"
-                placeholder="e.g. Commercial Cinematographer &amp; FPV Drone Pilot" maxlength="100">
+                placeholder="e.g. Wedding films and documentary portraits" maxlength="140">
             </div>
 
             <label class="ob-switch-row">
@@ -1592,20 +1657,8 @@
               <input type="checkbox" id="obRemote">
             </label>
 
-            <label class="ob-switch-row ob-switch-nsfw" id="obNsfwRow">
-              <span class="ob-switch-copy">
-                <strong>18+ / Sensitive Editorial Work (Gated)</strong>
-                <small>Require 18+ verified clients to request your approval before viewing.</small>
-              </span>
-              <input type="checkbox" id="obNsfwGate">
-            </label>
-
             <p class="ob-msg" id="obMsg1" role="alert"></p>
             <div class="ob-footer-bar">
-              <div class="ob-prog-wrap">
-                <div class="ob-prog-track"><i style="width:20%"></i></div>
-                <span class="ob-prog-label">20%</span>
-              </div>
               <div class="ob-actions">
                 <a class="ob-btn ob-btn-ghost" href="/explore">← Explore</a>
                 <button type="button" class="ob-btn ob-btn-primary" data-next="2">Continue →</button>
@@ -1616,33 +1669,35 @@
           <!-- STEP 2: Portfolio & Media -->
           <div class="ob-panel" data-panel="2">
             <h2>Show your <em>best work.</em></h2>
-            <p class="ob-panel-sub">Our team reviews your portfolio link and media before approving your listing.</p>
+            <p class="ob-panel-sub">A person looks at your portfolio link and media before approving your profile.</p>
 
             <div class="ob-field">
-              <label class="ob-label" for="obPortfolio"><span>Portfolio / Reel Link<em class="ob-req">*</em></span>
+              <label class="ob-label" for="obPortfolio"><span>Portfolio / reel link<em class="ob-req">*</em></span>
                 <span>Required for review</span></label>
-              <input class="ob-input" id="obPortfolio" type="url"
+              <input class="ob-input" id="obPortfolio" type="url" inputmode="url"
                 placeholder="https://vimeo.com/your-reel or https://yoursite.com" maxlength="500" required>
             </div>
 
             <div class="ob-field">
-              <label class="ob-label" for="obVideo">Featured Video URL <span class="ob-opt">Optional</span></label>
-              <input class="ob-input" id="obVideo" type="url" placeholder="https://youtube.com/watch?v=..."
+              <label class="ob-label" for="obVideo">Featured video <span class="ob-opt">Optional</span></label>
+              <input class="ob-input" id="obVideo" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..."
                 maxlength="500">
+              <small class="ob-hint">A YouTube, Vimeo or TikTok link to one video.</small>
             </div>
 
             <div class="ob-field">
-              <label class="ob-label">Gallery Photos <span class="ob-opt">Optional · Up to 6 images</span></label>
-              <div class="ob-dropzone" id="obDropzone" tabindex="0" role="button" aria-label="Upload gallery photos">
+              <label class="ob-label">Gallery photos <span class="ob-opt">Optional · Up to 6 images</span></label>
+              <div class="ob-dropzone" id="obDropzone" tabindex="0" role="button" aria-label="Add gallery photos">
                 <strong>Drop photos here or click to browse</strong>
-                <span>JPG, PNG, or WebP · Instant preview</span>
-                <input type="file" id="obFileInput" accept="image/*" multiple hidden>
+                <span>JPG, PNG or WebP · up to 8 MB each · shown after a person approves them</span>
+                <input type="file" id="obFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
               </div>
               <div class="ob-media-thumbs" id="obThumbs"></div>
+              <p class="ob-note" id="obExistingMedia" hidden></p>
             </div>
 
             <div class="ob-field">
-              <label class="ob-label" for="obAbout"><span>About &amp; Experience <span
+              <label class="ob-label" for="obAbout"><span>About &amp; experience <span
                     class="ob-opt">Optional</span></span> <span id="obBioCount">0 / 4000</span></label>
               <textarea class="ob-textarea" id="obAbout"
                 placeholder="Tell clients about your style, notable projects, or what students learn in your classes..."
@@ -1651,10 +1706,6 @@
 
             <p class="ob-msg" id="obMsg2" role="alert"></p>
             <div class="ob-footer-bar">
-              <div class="ob-prog-wrap">
-                <div class="ob-prog-track"><i style="width:40%"></i></div>
-                <span class="ob-prog-label">40%</span>
-              </div>
               <div class="ob-actions">
                 <button type="button" class="ob-btn ob-btn-ghost" data-prev="1">← Previous</button>
                 <button type="button" class="ob-btn ob-btn-primary" data-next="3">Continue →</button>
@@ -1665,17 +1716,15 @@
           <!-- STEP 3: Services & Classes -->
           <div class="ob-panel" data-panel="3">
             <h2>Define your <em>services &amp; rates.</em></h2>
-            <p class="ob-panel-sub">Transparent upfront pricing gets 3× more qualified inquiries. You keep 100%.</p>
+            <p class="ob-panel-sub">Add what you offer and what it costs. Clients pay you directly; you keep 100%.</p>
 
+            <div class="ob-existing" id="obExistingServices" hidden></div>
             <div class="ob-pkg-list" id="obPkgList"></div>
             <button type="button" class="ob-btn-dashed" id="obAddPkgBtn">+ Add another service or class</button>
+            <p class="ob-pkg-hint">Leave the price empty to show "price on request". Your lowest price becomes your "from" price.</p>
 
             <p class="ob-msg" id="obMsg3" role="alert"></p>
             <div class="ob-footer-bar">
-              <div class="ob-prog-wrap">
-                <div class="ob-prog-track"><i style="width:60%"></i></div>
-                <span class="ob-prog-label">60%</span>
-              </div>
               <div class="ob-actions">
                 <button type="button" class="ob-btn ob-btn-ghost" data-prev="2">← Previous</button>
                 <button type="button" class="ob-btn ob-btn-primary" data-next="4">Continue →</button>
@@ -1683,62 +1732,62 @@
             </div>
           </div>
 
-          <!-- STEP 4: Gear, Socials & SMS Verification -->
+          <!-- STEP 4: Gear, links & contact -->
           <div class="ob-panel" data-panel="4">
-            <h2>Gear, links &amp; <em>phone check.</em></h2>
-            <p class="ob-panel-sub">List your equipment or studio setup, and verify your phone via automated SMS.</p>
+            <h2>Gear, links &amp; <em>contact.</em></h2>
+            <p class="ob-panel-sub">List your equipment or specialties and where clients can see more of your work.</p>
 
             <div class="ob-field">
-              <label class="ob-label" for="obGearInput"><span>Gear / Equipment / Studio Setup <span
-                    class="ob-opt">Optional</span></span> <span>Press Enter to
-                  add</span></label>
+              <label class="ob-label" for="obGearInput"><span>Gear, tools &amp; specialties <span
+                    class="ob-opt">Optional</span></span> <span id="obGearCount">0 / 15</span></label>
               <div class="ob-sms-row">
-                <input class="ob-input" id="obGearInput" type="text" placeholder="e.g. RED V-Raptor 8K, DJI Inspire 3">
+                <input class="ob-input" id="obGearInput" type="text" maxlength="40" placeholder="e.g. Sony FX6">
                 <button type="button" class="ob-btn-sm" id="obAddGearBtn">Add</button>
               </div>
               <div class="ob-chip-row" id="obGearChips"></div>
               <div class="ob-chip-row">
                 <button type="button" class="ob-suggest-chip" data-gear="Sony FX6">+ Sony FX6</button>
                 <button type="button" class="ob-suggest-chip" data-gear="DJI Mavic 3 Pro">+ DJI Mavic 3 Pro</button>
-                <button type="button" class="ob-suggest-chip" data-gear="DaVinci Resolve Studio">+ DaVinci
-                  Resolve</button>
+                <button type="button" class="ob-suggest-chip" data-gear="DaVinci Resolve">+ DaVinci Resolve</button>
               </div>
             </div>
 
             <div class="ob-grid-2">
               <div class="ob-field">
                 <label class="ob-label" for="obWebsite">Website <span class="ob-opt">Optional</span></label>
-                <input class="ob-input" id="obWebsite" type="url" placeholder="https://yourstudio.com" maxlength="500">
+                <input class="ob-input" id="obWebsite" type="url" inputmode="url" placeholder="https://yourstudio.com" maxlength="500">
               </div>
               <div class="ob-field">
                 <label class="ob-label" for="obInstagram">Instagram <span class="ob-opt">Optional</span></label>
-                <input class="ob-input" id="obInstagram" type="url" placeholder="https://instagram.com/handle"
+                <input class="ob-input" id="obInstagram" type="url" inputmode="url" placeholder="https://instagram.com/yourname"
                   maxlength="300">
               </div>
             </div>
-
-            <div class="ob-sms-box">
-              <label class="ob-label" for="obPhone" style="margin-bottom:8px"><span>Phone Verification <span
-                    class="ob-opt">Optional</span></span> <span>Automated SMS ·
-                  Kept private</span></label>
-              <div class="ob-sms-row">
-                <input class="ob-input" id="obPhone" type="tel" placeholder="+1 (555) 234-5678" autocomplete="tel">
-                <button type="button" class="ob-btn-sm" id="obSendSmsBtn">Send SMS code</button>
+            <div class="ob-grid-2">
+              <div class="ob-field">
+                <label class="ob-label" for="obYoutube">YouTube <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obYoutube" type="url" inputmode="url" placeholder="https://www.youtube.com/@yourname" maxlength="300">
               </div>
-              <div id="obSmsVerifyRow" class="ob-sms-row" style="margin-top:10px" hidden>
-                <input class="ob-input" id="obSmsCode" type="text" inputmode="numeric" maxlength="6"
-                  placeholder="6-digit SMS code">
-                <button type="button" class="ob-btn-sm" id="obVerifySmsBtn">Verify</button>
+              <div class="ob-field">
+                <label class="ob-label" for="obVimeo">Vimeo <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obVimeo" type="url" inputmode="url" placeholder="https://vimeo.com/yourname" maxlength="300">
               </div>
-              <div class="ob-sms-ok" id="obSmsOk" hidden>✓ Phone verified via SMS</div>
             </div>
+
+            <div class="ob-grid-2">
+              <div class="ob-field">
+                <label class="ob-label" for="obContactEmail">Business email <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obContactEmail" type="email" inputmode="email" placeholder="hello@yourstudio.com" maxlength="254" autocomplete="email">
+              </div>
+              <div class="ob-field">
+                <label class="ob-label" for="obPhone">Phone <span class="ob-opt">Optional</span></label>
+                <input class="ob-input" id="obPhone" type="tel" placeholder="+1 555 234 5678" maxlength="40" autocomplete="tel">
+              </div>
+            </div>
+            <p class="ob-note">Your business email and phone are shown only to signed-in clients who are 18 or older.</p>
 
             <p class="ob-msg" id="obMsg4" role="alert"></p>
             <div class="ob-footer-bar">
-              <div class="ob-prog-wrap">
-                <div class="ob-prog-track"><i style="width:80%"></i></div>
-                <span class="ob-prog-label">80%</span>
-              </div>
               <div class="ob-actions">
                 <button type="button" class="ob-btn ob-btn-ghost" data-prev="3">← Previous</button>
                 <button type="button" class="ob-btn ob-btn-primary" data-next="5">Continue →</button>
@@ -1746,68 +1795,54 @@
             </div>
           </div>
 
-          <!-- STEP 5: Trial & Submit -->
+          <!-- STEP 5: Review & Submit -->
           <div class="ob-panel" data-panel="5">
-            <h2>Start your <em>90-day free trial.</em></h2>
-            <p class="ob-panel-sub">Your card reserves your Founding 100 spot. Nothing is charged today.</p>
+            <h2>Send it for <em>review.</em></h2>
+            <p class="ob-panel-sub">A person reviews your application. We email you when it's approved.</p>
 
             <div class="ob-billing-box">
               <div class="ob-billing-top">
-                <strong>Founding Creator Plan</strong>
-                <span class="ob-billing-price">$0.00 today · then $19.99/mo</span>
+                <strong>Creator plan</strong>
+                <span class="ob-billing-price">$0 today · $19.99/month after your free trial</span>
               </div>
-              <p style="margin:0;font-size:14.5px;color:var(--sub);line-height:1.48">
-                90 days free starting today, then $19.99/mo with 0% commission. Cancel anytime. Auto-canceled if not
-                approved.
+              <p style="margin:0;font-size:14.5px;color:var(--sub);line-height:1.5" id="obTrialCopy">
+                No card is taken now. Your free trial starts only when you activate your profile after approval
+                (Founding 100 creators get 90 days). After the trial it's $19.99/month and renews automatically
+                until you cancel. You can cancel any time.
               </p>
-              <div class="ob-card-fields">
-                <input class="ob-input" id="obCardNum" type="text" inputmode="numeric" placeholder="Card number"
-                  maxlength="19">
-                <input class="ob-input" id="obCardExp" type="text" inputmode="numeric" placeholder="MM / YY"
-                  maxlength="7">
-                <input class="ob-input" id="obCardCvc" type="text" inputmode="numeric" placeholder="CVC" maxlength="4">
-              </div>
             </div>
 
-            <label class="ob-switch-row" style="background:#FFFFFF">
-              <span class="ob-switch-copy">
-                <strong>I agree to the Terms, Privacy Policy &amp; Auto-Renewal<em class="ob-req">*</em></strong>
-                <small>After 90 free days, my card is charged $19.99/mo until I cancel.</small>
-              </span>
-              <input type="checkbox" id="obTermsCheck" required>
-            </label>
+            <div class="ob-preview-row" id="obPreviewRow">
+              <button type="button" class="ob-preview-trigger" id="obOpenPreviewBtn">Preview your profile</button>
+            </div>
+
+            <div id="obSubmitArea">
+              <label class="ob-switch-row" style="background:#FFFFFF">
+                <span class="ob-switch-copy">
+                  <strong>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><em class="ob-req">*</em></strong>
+                  <small>If I activate after approval, the plan renews at $19.99/month after the trial until I cancel.</small>
+                </span>
+                <input type="checkbox" id="obTermsCheck" required>
+              </label>
+              <div class="ob-ts" id="obTs"></div>
+            </div>
 
             <p class="ob-msg" id="obMsg5" role="alert"></p>
-            <div class="ob-footer-bar">
-              <div class="ob-prog-wrap">
-                <div class="ob-prog-track"><i style="width:100%"></i></div>
-                <span class="ob-prog-label">100%</span>
-              </div>
-              <div class="ob-actions">
-                <button type="button" class="ob-btn ob-btn-ghost" data-prev="4">← Previous</button>
-                <button type="button" class="ob-btn ob-btn-primary" id="obSubmitBtn">Submit for Review →</button>
+
+            <div class="ob-run" id="obRun" hidden>
+              <h3 id="obRunTitle">Sending your application</h3>
+              <ol class="ob-run-list" id="obRunList"></ol>
+              <p class="ob-msg" id="obRunMsg" role="alert"></p>
+              <div class="ob-run-actions">
+                <button type="button" class="ob-btn ob-btn-primary" id="obRetryBtn" hidden>Retry the remaining steps</button>
+                <a class="ob-btn ob-btn-ghost" id="obRunSkip" href="/seller/pending-review" hidden>Go to my application status</a>
               </div>
             </div>
-          </div>
 
-          <!-- STEP 6: Submitted Confirmation -->
-          <div class="ob-panel" data-panel="done">
-            <div class="ob-done">
-              <div class="ob-done-icon">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </div>
-              <p class="ob-kicker">APPLICATION RECEIVED</p>
-              <h2>Your storefront is <em>in review.</em></h2>
-              <p class="ob-panel-sub" style="max-width:44ch;margin:8px auto 22px">
-                A person is reviewing your portfolio now. We'll email you when <b id="obDoneSlug">/c/your-name</b> goes
-                live.
-              </p>
-              <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-                <a class="ob-btn ob-btn-primary" href="/explore">Explore Directory →</a>
-                <a class="ob-btn ob-btn-ghost" href="/pricing">View Membership</a>
+            <div class="ob-footer-bar" id="obSubmitBar">
+              <div class="ob-actions">
+                <button type="button" class="ob-btn ob-btn-ghost" data-prev="4">← Previous</button>
+                <button type="button" class="ob-btn ob-btn-primary" id="obSubmitBtn">Submit for review →</button>
               </div>
             </div>
           </div>
@@ -1816,22 +1851,21 @@
     </div>
   </main>
 
-  <!-- On-Demand Translucent Preview Sheet -->
+  <!-- Profile preview -->
   <div class="ob-preview-modal" id="obPreviewModal" role="dialog" aria-modal="true" aria-labelledby="pvName" hidden>
     <div class="ob-preview-sheet">
       <div class="ob-pv-banner">
-        <span class="ob-pv-badge" id="pvCategory">Film &amp; Video</span>
+        <span class="ob-pv-badge" id="pvCategory">Creative</span>
         <button type="button" class="ob-pv-close" id="obClosePreviewBtn" aria-label="Close preview">&times;</button>
       </div>
       <div class="ob-pv-body">
-        <h3 class="ob-pv-name" id="pvName">Marcus Vance</h3>
-        <div class="ob-pv-slug" id="pvSlug">usekinlo.com/c/marcus-vance</div>
+        <h3 class="ob-pv-name" id="pvName">Your name</h3>
+        <div class="ob-pv-slug" id="pvSlug">usekinlo.com/c/… (chosen after approval)</div>
         <p class="ob-pv-headline" id="pvHeadline">Your headline appears here.</p>
         <div class="ob-pv-meta">
-          <span class="ob-pv-pill" id="pvCity">Your City</span>
-          <span class="ob-pv-pill" id="pvPrice">From $1,200</span>
+          <span class="ob-pv-pill" id="pvCity">Your city</span>
+          <span class="ob-pv-pill" id="pvPrice">Price on request</span>
           <span class="ob-pv-pill" id="pvRemote" hidden>Remote OK</span>
-          <span class="ob-pv-pill" id="pvNsfw" hidden>18+ Gated</span>
         </div>
         <div id="pvServices"></div>
       </div>
@@ -1844,20 +1878,22 @@
 
       var $ = function (id) { return document.getElementById(id); };
       var DRAFT_KEY = 'nexus_seller_onboarding_draft_v1';
-      var currentStep = 1;
-      var smsVerified = false;
-      var gearList = [];
-      var mediaFiles = [];
-      var packages = [{ kind: 'service', title: 'Full-Day Commercial Shoot', price: '1200' }];
+      var HERE = '/seller/onboarding';
+      var MAX_TAGS = 15;          // schemas.ts creatorPatch.tags
+      var MAX_PHOTOS = 6;
+      var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+      var IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+      var TAG_RE = /^[A-Za-z0-9][A-Za-z0-9 .+&'\/#-]{1,39}$/;
 
-      var STEP_KICKERS = {
-        1: 'STEP 1 OF 5 · IDENTITY',
-        2: 'STEP 2 OF 5 · SHOWREEL & BIO',
-        3: 'STEP 3 OF 5 · PRICING MENU',
-        4: 'STEP 4 OF 5 · TRUST & GEAR',
-        5: 'STEP 5 OF 5 · FOUNDING TRIAL',
-        done: 'APPLICATION RECEIVED'
-      };
+      var currentStep = 1;
+      var locked = false;          // true once the application is in: the form can't change any more
+      var me = null;               // GET /api/me
+      var server = null;           // GET /api/creator (re-applying)
+      var serverHad = {};          // creatorPatch fields the server already has a value for
+      var gearList = [];
+      var photos = [];             // {file, url}
+      var packages = [{ kind: 'service', title: '', price: '' }];
+      var run = null;              // the submission in progress: {steps: [...]}
 
       var CATEGORY_LABELS = {
         film: 'Film & Video', aerial: 'Aerial & Drone', photo: 'Photography',
@@ -1865,11 +1901,22 @@
         class: 'Classes', pottery: 'Pottery', crochet: 'Crochet & Knitting',
         painting: 'Painting & Drawing', cooking: 'Cooking & Baking', music: 'Music Lessons'
       };
+      var FIELD_STEP = {
+        display_name: 1, category: 1, category_slug: 1, city: 1, region: 1, country: 1, headline: 1, works_remote: 1,
+        portfolio_url: 2, about: 2, url: 2, starting_price_cents: 3, title: 3, price_cents: 3,
+        tags: 4, website_url: 4, instagram_url: 4, youtube_url: 4, vimeo_url: 4, contact_email: 4, contact_phone: 4
+      };
+      var FIELD_LABEL = {
+        display_name: 'name', category: 'discipline', category_slug: 'discipline', city: 'city', region: 'state / region',
+        country: 'country', headline: 'headline', portfolio_url: 'portfolio link', works_remote: 'remote work',
+        starting_price_cents: 'prices', about: 'about', tags: 'gear & specialties', website_url: 'website',
+        instagram_url: 'Instagram link', youtube_url: 'YouTube link', vimeo_url: 'Vimeo link',
+        contact_email: 'business email', contact_phone: 'phone', title: 'title', price_cents: 'price', url: 'video link'
+      };
 
-      function slugify(str) {
-        return (str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-      }
+      function ready() { document.documentElement.setAttribute('data-guard', 'ok'); }
 
+      /* ── Steps ─────────────────────────────────────────────────────────── */
       function goStep(step, skipScroll) {
         currentStep = step;
         document.querySelectorAll('.ob-panel').forEach(function (p) {
@@ -1878,33 +1925,39 @@
         document.querySelectorAll('.ob-step-tab').forEach(function (t) {
           var n = parseInt(t.dataset.step, 10);
           var active = n === step;
-          var done = step === 'done' || (typeof step === 'number' && n < step);
+          var done = typeof step === 'number' && n < step;
           t.classList.toggle('is-active', active);
           t.classList.toggle('is-done', done);
           var node = t.querySelector('.ob-seam-node');
-          if (node) node.textContent = done ? '✓' : String(n);
+          if (node) node.textContent = done ? '\u2713' : String(n);
           if (active) t.setAttribute('aria-current', 'step');
           else t.removeAttribute('aria-current');
         });
-        if ($('obTopKicker')) $('obTopKicker').textContent = STEP_KICKERS[step] || '';
-        saveDraft();
+        if (typeof step === 'number') saveDraft();
         if (!skipScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
       function clearInvalid() {
         document.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
-        document.querySelectorAll('.ob-msg').forEach(function (m) { m.textContent = ''; });
+        document.querySelectorAll('.ob-panel .ob-msg').forEach(function (m) {
+          if (m.id !== 'obRunMsg') { m.textContent = ''; m.className = 'ob-msg'; }
+        });
       }
+
+      function say(el, text, kind) {
+        el.textContent = text || '';
+        el.className = 'ob-msg' + (kind ? ' is-' + kind : '');
+      }
+
       function flagInvalid(el, msgEl, text) {
         clearInvalid();
-        if (msgEl) { msgEl.textContent = text; msgEl.className = 'ob-msg is-bad'; }
+        if (msgEl) say(msgEl, text, 'bad');
         if (el) {
           el.classList.add('is-invalid');
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
           setTimeout(function () { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 180);
           var clearOnce = function () {
             el.classList.remove('is-invalid');
-            if (msgEl) msgEl.textContent = '';
             el.removeEventListener('input', clearOnce);
             el.removeEventListener('change', clearOnce);
           };
@@ -1914,20 +1967,110 @@
         return false;
       }
 
+      /* ── Validation (mirrors nexus-backend/src/lib/schemas.ts) ─────────── */
+      // A link as the server's link() helper accepts it. Returns the normalised href, '' for empty, or null if invalid.
+      function checkLink(raw, o) {
+        o = o || {};
+        var v = String(raw || '').trim();
+        if (!v) return '';
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+        var u;
+        try { u = new URL(v); } catch (e) { return null; }
+        var proto = u.protocol.replace(':', '');
+        if (o.httpsOnly ? proto !== 'https' : (proto !== 'https' && proto !== 'http')) return null;
+        if (u.port || u.username || u.password) return null;
+        if (!/\./.test(u.hostname)) return null;
+        if (o.host && !o.host.test(u.hostname)) return null;
+        if (o.needPath && u.pathname.length <= 1) return null;
+        var href = u.href.replace(/'/g, '%27').replace(/`/g, '%60');
+        if (href.length > (o.max || 500) || !/^[^"'`<>\\\s]+$/.test(href)) return null;
+        return href;
+      }
+      var LINKS = {
+        portfolio: {},
+        website: {},
+        instagram: { httpsOnly: true, host: /^(www\.)?instagram\.com$/i, max: 300, needPath: true },
+        vimeo: { httpsOnly: true, host: /^(www\.|player\.)?vimeo\.com$/i, max: 300, needPath: true },
+        youtube: { httpsOnly: true, host: /^((www|m)\.)?(youtube\.com|youtu\.be)$/i, max: 300, needPath: true },
+        // media video_link: https with a path; the database accepts YouTube, Vimeo and TikTok only.
+        video: { httpsOnly: true, needPath: true, max: 500,
+          host: /^((www|m)\.)?youtube\.com$|^youtu\.be$|^(www\.|player\.)?vimeo\.com$|^(www\.|vm\.)?tiktok\.com$/i }
+      };
+
+      function normTag(t) { return String(t || '').trim().replace(/\s+/g, ' '); }
+      function validEmail(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) && v.length <= 254; }
+      function dollarsToCents(v) {
+        var s = String(v == null ? '' : v).trim();
+        if (!s) return null;
+        if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
+        var c = Math.round(parseFloat(s) * 100);
+        return c > 100000000 ? NaN : c;
+      }
+
+      // Each returns true, or flags the field and returns false.
       function validateStep(step) {
         clearInvalid();
         if (step === 1) {
-          var msg = $('obMsg1');
-          msg.textContent = '';
-          if (!$('obName').value.trim()) return flagInvalid($('obName'), msg, 'Please enter your display or studio name.');
-          if (!$('obCategory').value) return flagInvalid($('obCategory'), msg, 'Please select a primary discipline.');
-          if (!$('obCity').value.trim()) return flagInvalid($('obCity'), msg, 'Please enter or select your city.');
+          var m1 = $('obMsg1');
+          var name = $('obName').value.trim();
+          if (name.length < 2) return flagInvalid($('obName'), m1, 'Please enter your display or studio name (at least 2 characters).');
+          if (!CATEGORY_LABELS[$('obCategory').value]) return flagInvalid($('obCategory'), m1, 'Please select a primary discipline.');
+          if ($('obCity').value.trim().length < 2) return flagInvalid($('obCity'), m1, 'Please enter your city.');
+          if ($('obHeadline').value.trim().length > 140) return flagInvalid($('obHeadline'), m1, 'Please keep your headline to 140 characters.');
         }
         if (step === 2) {
-          var msg2 = $('obMsg2');
-          msg2.textContent = '';
-          if (!/^https?:\/\/[^\s]+$/i.test($('obPortfolio').value.trim())) {
-            return flagInvalid($('obPortfolio'), msg2, 'Please enter a valid portfolio URL starting with https://');
+          var m2 = $('obMsg2');
+          var p = checkLink($('obPortfolio').value, LINKS.portfolio);
+          if (!p) return flagInvalid($('obPortfolio'), m2, 'Please enter a working link to your portfolio or reel, like https://vimeo.com/your-reel.');
+          $('obPortfolio').value = p;
+          var v = checkLink($('obVideo').value, LINKS.video);
+          if (v === null) return flagInvalid($('obVideo'), m2, 'Please use a https link to one video on YouTube, Vimeo or TikTok.');
+          $('obVideo').value = v;
+          if ($('obAbout').value.trim().length > 4000) return flagInvalid($('obAbout'), m2, 'Please keep your about text to 4000 characters.');
+        }
+        if (step === 3) {
+          var m3 = $('obMsg3');
+          var cards = document.querySelectorAll('#obPkgList .ob-pkg-card');
+          for (var i = 0; i < packages.length; i++) {
+            var pk = packages[i];
+            var title = String(pk.title || '').trim();
+            var hasPrice = String(pk.price || '').trim() !== '';
+            if (!title && !hasPrice) continue; // empty rows are skipped
+            if (title.length < 2 || title.length > 100) {
+              return flagInvalid(cards[i] && cards[i].querySelector('.pkg-title'), m3, 'Please give each service a title (2 to 100 characters).');
+            }
+            if (Number.isNaN(dollarsToCents(pk.price))) {
+              return flagInvalid(cards[i] && cards[i].querySelector('.pkg-price'), m3, 'Please enter a price in dollars, like 500 or 499.99 (up to $1,000,000).');
+            }
+          }
+        }
+        if (step === 4) {
+          var m4 = $('obMsg4');
+          var checks = [['obWebsite', LINKS.website, 'Please enter a working website link, like https://yourstudio.com.'],
+            ['obInstagram', LINKS.instagram, 'Please use your Instagram profile link, like https://instagram.com/yourname.'],
+            ['obYoutube', LINKS.youtube, 'Please use a YouTube link with your channel or video, like https://www.youtube.com/@yourname.'],
+            ['obVimeo', LINKS.vimeo, 'Please use a Vimeo link with your page, like https://vimeo.com/yourname.']];
+          for (var k = 0; k < checks.length; k++) {
+            var out = checkLink($(checks[k][0]).value, checks[k][1]);
+            if (out === null) return flagInvalid($(checks[k][0]), m4, checks[k][2]);
+            $(checks[k][0]).value = out;
+          }
+          var ce = $('obContactEmail').value.trim();
+          if (ce && !validEmail(ce)) return flagInvalid($('obContactEmail'), m4, 'Please enter a valid business email, or leave it empty.');
+          if ($('obPhone').value.trim().length > 40) return flagInvalid($('obPhone'), m4, 'Please keep the phone number to 40 characters.');
+          if (gearList.length > MAX_TAGS) return flagInvalid($('obGearInput'), m4, 'Please keep gear and specialties to ' + MAX_TAGS + ' items.');
+        }
+        return true;
+      }
+
+      function validateAll() {
+        for (var s = 1; s <= 4; s++) {
+          if (!validateStep(s)) {
+            var msgId = 'obMsg' + s;
+            var text = $(msgId).textContent;
+            goStep(s, true);
+            say($(msgId), text, 'bad');
+            return false;
           }
         }
         return true;
@@ -1935,441 +2078,676 @@
 
       document.querySelectorAll('[data-next]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var next = parseInt(b.dataset.next, 10);
-          if (validateStep(currentStep)) goStep(next);
+          if (validateStep(currentStep)) goStep(parseInt(b.dataset.next, 10));
         });
       });
       document.querySelectorAll('[data-prev]').forEach(function (b) {
-        b.addEventListener('click', function () { goStep(parseInt(b.dataset.prev, 10)); });
+        b.addEventListener('click', function () { if (!locked) goStep(parseInt(b.dataset.prev, 10)); });
       });
       document.querySelectorAll('.ob-step-tab').forEach(function (t) {
         t.addEventListener('click', function () {
+          if (locked || typeof currentStep !== 'number') return;
           var target = parseInt(t.dataset.step, 10);
           if (target < currentStep || validateStep(currentStep)) goStep(target);
         });
       });
 
-      /* ── Draft Persistence ── */
-      function saveDraft() {
-        try {
-          localStorage.setItem(DRAFT_KEY, JSON.stringify({
-            step: typeof currentStep === 'number' ? currentStep : 1,
-            name: $('obName').value, slug: $('obSlug').value, category: $('obCategory').value,
-            city: $('obCity').value, headline: $('obHeadline').value, remote: $('obRemote').checked,
-            nsfwGate: $('obNsfwGate').checked, portfolio: $('obPortfolio').value, video: $('obVideo').value,
-            about: $('obAbout').value, packages: packages, gearList: gearList,
-            website: $('obWebsite').value, instagram: $('obInstagram').value, phone: $('obPhone').value
-          }));
-          $('obSavePill').textContent = 'Draft saved';
-        } catch (e) { }
+      /* ── Draft (this device only) ──────────────────────────────────────── */
+      function readDraft() {
+        try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; }
       }
 
-      function restoreDraft() {
+      function saveDraft(extra) {
         try {
-          var raw = localStorage.getItem(DRAFT_KEY);
-          if (!raw) return;
-          var d = JSON.parse(raw);
-          if (d.name) $('obName').value = d.name;
-          if (d.slug) $('obSlug').value = d.slug;
-          if (d.category) $('obCategory').value = d.category;
-          if (d.city) $('obCity').value = d.city;
-          if (d.headline) { $('obHeadline').value = d.headline; syncHeadlineCount(); }
-          $('obRemote').checked = !!d.remote;
-          $('obNsfwGate').checked = !!d.nsfwGate;
-          syncNsfwState();
-          if (d.portfolio) $('obPortfolio').value = d.portfolio;
-          if (d.video) $('obVideo').value = d.video;
-          if (d.about) { $('obAbout').value = d.about; $('obBioCount').textContent = d.about.length + ' / 4000'; }
-          if (Array.isArray(d.packages) && d.packages.length) packages = d.packages;
-          if (Array.isArray(d.gearList)) gearList = d.gearList;
-          if (d.website) $('obWebsite').value = d.website;
-          if (d.instagram) $('obInstagram').value = d.instagram;
-          if (d.phone) $('obPhone').value = d.phone;
-          if (d.step >= 1 && d.step <= 5) goStep(d.step, true);
-        } catch (e) { }
+          var prev = readDraft() || {};
+          var d = {
+            step: typeof currentStep === 'number' ? currentStep : (prev.step || 1),
+            name: $('obName').value, category: $('obCategory').value,
+            city: $('obCity').value, region: $('obRegion').value, country: $('obCountry').value,
+            headline: $('obHeadline').value, remote: $('obRemote').checked,
+            portfolio: $('obPortfolio').value, video: $('obVideo').value, about: $('obAbout').value,
+            packages: packages, gearList: gearList,
+            website: $('obWebsite').value, instagram: $('obInstagram').value,
+            youtube: $('obYoutube').value, vimeo: $('obVimeo').value,
+            contactEmail: $('obContactEmail').value, phone: $('obPhone').value,
+            submitted: prev.submitted || null
+          };
+          if (extra) Object.keys(extra).forEach(function (k) { d[k] = extra[k]; });
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+          $('obSavePill').textContent = 'Draft saved on this device';
+        } catch (e) { /* private mode or full storage */ }
+      }
+
+      function clearDraft() {
+        try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+      }
+
+      function fillFromDraft(d) {
+        if (!d) return;
+        var set = function (id, v) { if (typeof v === 'string' && v) $(id).value = v; };
+        set('obName', d.name); set('obCity', d.city); set('obRegion', d.region); set('obCountry', d.country);
+        if (d.category && CATEGORY_LABELS[d.category]) $('obCategory').value = d.category;
+        set('obHeadline', d.headline); set('obPortfolio', d.portfolio); set('obVideo', d.video); set('obAbout', d.about);
+        $('obRemote').checked = !!d.remote;
+        if (Array.isArray(d.packages) && d.packages.length) {
+          packages = d.packages.filter(function (p) { return p && typeof p === 'object'; }).slice(0, 6).map(function (p) {
+            return { kind: p.kind === 'class' ? 'class' : 'service', title: String(p.title || ''), price: String(p.price || '') };
+          });
+          if (!packages.length) packages = [{ kind: 'service', title: '', price: '' }];
+        }
+        if (Array.isArray(d.gearList)) gearList = d.gearList.map(normTag).filter(function (t) { return TAG_RE.test(t); }).slice(0, MAX_TAGS);
+        set('obWebsite', d.website); set('obInstagram', d.instagram); set('obYoutube', d.youtube); set('obVimeo', d.vimeo);
+        set('obContactEmail', d.contactEmail); set('obPhone', d.phone);
+      }
+
+      function fillFromServer(data) {
+        var c = (data && data.creator) || {};
+        var set = function (id, v) { if (v !== null && v !== undefined && v !== '') $(id).value = String(v); };
+        set('obName', c.display_name);
+        if (CATEGORY_LABELS[c.category_slug]) $('obCategory').value = c.category_slug;
+        set('obCity', c.city); set('obRegion', c.region); set('obCountry', c.country); set('obHeadline', c.headline);
+        $('obRemote').checked = !!c.works_remote;
+        set('obPortfolio', c.portfolio_url); set('obAbout', c.about);
+        set('obWebsite', c.website_url); set('obInstagram', c.instagram_url);
+        set('obYoutube', c.youtube_url); set('obVimeo', c.vimeo_url);
+        set('obContactEmail', c.contact_email); set('obPhone', c.contact_phone);
+        if (Array.isArray(c.tags)) gearList = c.tags.slice(0, MAX_TAGS);
+        ['about', 'website_url', 'instagram_url', 'youtube_url', 'vimeo_url', 'contact_email', 'contact_phone'].forEach(function (k) {
+          if (c[k]) serverHad[k] = true;
+        });
+        if (Array.isArray(c.tags) && c.tags.length) serverHad.tags = true;
+
+        var services = (data && data.services) || [];
+        if (services.length) {
+          var box = $('obExistingServices');
+          box.textContent = 'Already on your profile (edit these after approval):';
+          var ul = document.createElement('ul');
+          services.forEach(function (s) {
+            var li = document.createElement('li');
+            li.textContent = s.title + ' \u00b7 ' + (s.price_cents != null ? money(s.price_cents) : 'price on request');
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+          box.hidden = false;
+        }
+        var media = ((data && data.media) || []).filter(function (m) { return m.status !== 'removed'; });
+        if (media.length) {
+          $('obExistingMedia').textContent = 'You already have ' + media.length + (media.length === 1 ? ' photo or video' : ' photos or videos') +
+            ' on file. New ones you add here are added to them.';
+          $('obExistingMedia').hidden = false;
+        }
       }
 
       $('obClearDraftBtn').addEventListener('click', function () {
-        try { localStorage.removeItem(DRAFT_KEY); } catch (e) { }
-        location.reload();
+        KinloApp.confirm({ title: 'Clear your draft?', body: 'This removes what you typed on this device. It does not change anything already sent.', confirmText: 'Clear draft', danger: true })
+          .then(function (yes) { if (yes) { clearDraft(); location.reload(); } });
       });
 
-      /* ── Live Slug & Preview Modal ── */
-      var slugEdited = false;
-      $('obSlug').addEventListener('input', function () { slugEdited = true; saveDraft(); });
-      $('obName').addEventListener('input', function () {
-        if (!slugEdited) $('obSlug').value = slugify($('obName').value);
-        saveDraft();
+      ['obName', 'obCategory', 'obCity', 'obRegion', 'obCountry', 'obHeadline', 'obRemote', 'obPortfolio', 'obVideo', 'obAbout',
+        'obWebsite', 'obInstagram', 'obYoutube', 'obVimeo', 'obContactEmail', 'obPhone'].forEach(function (id) {
+        $(id).addEventListener('input', function () { if (!locked) saveDraft(); });
+        $(id).addEventListener('change', function () { if (!locked) saveDraft(); });
       });
-      ['obCategory', 'obCity', 'obHeadline', 'obRemote', 'obNsfwGate', 'obPortfolio', 'obVideo', 'obAbout', 'obWebsite', 'obInstagram', 'obPhone'].forEach(function (id) {
-        $(id).addEventListener('input', saveDraft);
-        $(id).addEventListener('change', saveDraft);
-      });
-      function syncHeadlineCount() {
+
+      function syncCounts() {
         var len = $('obHeadline').value.length;
-        var el = $('obHeadlineCount');
-        if (!el) return;
-        el.textContent = len + ' / 100';
-        el.style.color = len >= 100 ? '#DC2626' : (len >= 85 ? '#D97706' : '');
+        $('obHeadlineCount').textContent = len + ' / 140';
+        $('obHeadlineCount').style.color = len >= 140 ? '#DC2626' : (len >= 120 ? '#D97706' : '');
+        $('obBioCount').textContent = $('obAbout').value.length + ' / 4000';
+        $('obGearCount').textContent = gearList.length + ' / ' + MAX_TAGS;
       }
-      function syncNsfwState() {
-        var row = $('obNsfwRow');
-        if (row) row.classList.toggle('is-gated-on', $('obNsfwGate').checked);
-      }
-      $('obHeadline').addEventListener('input', syncHeadlineCount);
-      $('obNsfwGate').addEventListener('change', syncNsfwState);
-      syncHeadlineCount();
-      syncNsfwState();
+      $('obHeadline').addEventListener('input', syncCounts);
+      $('obAbout').addEventListener('input', syncCounts);
 
-      /* ── Custom Searchable City Combobox ── */
+      /* ── City suggestions (fill city, region and country) ──────────────── */
       var CITIES = [
-        { name: 'Austin, TX', region: 'US' },
-        { name: 'Los Angeles, CA', region: 'US' },
-        { name: 'New York, NY', region: 'US' },
-        { name: 'San Francisco, CA', region: 'US' },
-        { name: 'Chicago, IL', region: 'US' },
-        { name: 'Miami, FL', region: 'US' },
-        { name: 'Seattle, WA', region: 'US' },
-        { name: 'Nashville, TN', region: 'US' },
-        { name: 'Atlanta, GA', region: 'US' },
-        { name: 'Denver, CO', region: 'US' },
-        { name: 'London, UK', region: 'Europe' },
-        { name: 'Berlin, DE', region: 'Europe' },
-        { name: 'Paris, FR', region: 'Europe' },
-        { name: 'Amsterdam, NL', region: 'Europe' },
-        { name: 'Toronto, ON', region: 'Canada' },
-        { name: 'Vancouver, BC', region: 'Canada' },
-        { name: 'Tokyo, JP', region: 'Asia' },
-        { name: 'Singapore, SG', region: 'Asia' },
-        { name: 'Mumbai, IN', region: 'Asia' },
-        { name: 'Sydney, AU', region: 'Oceania' }
+        ['Austin', 'TX', 'US'], ['Los Angeles', 'CA', 'US'], ['New York', 'NY', 'US'], ['San Francisco', 'CA', 'US'],
+        ['Chicago', 'IL', 'US'], ['Miami', 'FL', 'US'], ['Seattle', 'WA', 'US'], ['Nashville', 'TN', 'US'],
+        ['Atlanta', 'GA', 'US'], ['Denver', 'CO', 'US'], ['London', '', 'GB'], ['Berlin', '', 'DE'], ['Paris', '', 'FR'],
+        ['Amsterdam', '', 'NL'], ['Toronto', 'ON', 'CA'], ['Vancouver', 'BC', 'CA'], ['Tokyo', '', 'JP'],
+        ['Singapore', '', 'SG'], ['Mumbai', 'MH', 'IN'], ['Sydney', 'NSW', 'AU']
       ];
       var cityInput = $('obCity');
       var cityMenu = $('obCityMenu');
       var cityHi = -1;
 
+      function closeCityMenu() { cityMenu.hidden = true; cityInput.setAttribute('aria-expanded', 'false'); }
+      function pickCity(c) {
+        cityInput.value = c[0];
+        $('obRegion').value = c[1];
+        $('obCountry').value = c[2];
+        closeCityMenu();
+        saveDraft();
+      }
       function renderCityMenu(query) {
-        if (!cityMenu) return;
         var q = (query || '').toLowerCase().trim();
-        var matches = CITIES.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) !== -1; });
+        var matches = CITIES.filter(function (c) { return !q || c[0].toLowerCase().indexOf(q) === 0; });
         cityMenu.innerHTML = '';
         cityHi = -1;
-        if (!matches.length) { cityMenu.hidden = true; return; }
+        if (!matches.length || (matches.length === 1 && matches[0][0].toLowerCase() === q)) return closeCityMenu();
         matches.forEach(function (c) {
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'ob-city-opt';
           btn.setAttribute('role', 'option');
-          btn.innerHTML = '<span>' + c.name + '</span><small>' + c.region + '</small>';
-          btn.addEventListener('mousedown', function (e) {
-            e.preventDefault();
-            cityInput.value = c.name;
-            cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-            cityMenu.hidden = true;
-            saveDraft();
-          });
+          var a = document.createElement('span'); a.textContent = c[0] + (c[1] ? ', ' + c[1] : '');
+          var b = document.createElement('small'); b.textContent = c[2];
+          btn.appendChild(a); btn.appendChild(b);
+          btn.addEventListener('mousedown', function (e) { e.preventDefault(); pickCity(c); });
           cityMenu.appendChild(btn);
         });
         cityMenu.hidden = false;
+        cityInput.setAttribute('aria-expanded', 'true');
       }
-
-      if (cityInput && cityMenu) {
-        cityInput.addEventListener('focus', function () { renderCityMenu(cityInput.value); });
-        cityInput.addEventListener('input', function () { renderCityMenu(cityInput.value); });
-        cityInput.addEventListener('keydown', function (e) {
-          if (cityMenu.hidden) return;
-          var opts = cityMenu.querySelectorAll('.ob-city-opt');
-          if (!opts.length) return;
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            cityHi = (cityHi + 1) % opts.length;
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            cityHi = (cityHi - 1 + opts.length) % opts.length;
-          } else if (e.key === 'Enter' && cityHi >= 0) {
-            e.preventDefault();
-            opts[cityHi].dispatchEvent(new Event('mousedown'));
-            return;
-          } else if (e.key === 'Escape') {
-            cityMenu.hidden = true;
-            return;
-          } else { return; }
-          opts.forEach(function (o, i) { o.classList.toggle('is-hi', i === cityHi); });
-          if (opts[cityHi]) opts[cityHi].scrollIntoView({ block: 'nearest' });
-        });
-        document.addEventListener('click', function (e) {
-          if (!e.target.closest('.ob-city-wrap')) cityMenu.hidden = true;
-        });
-      }
-
-      /* ── One-Click Full Sample Data (Demo) ── */
-      if ($('obFillDemoBtn')) {
-        $('obFillDemoBtn').addEventListener('click', function () {
-          clearInvalid();
-          $('obName').value = 'Marcus Vance';
-          $('obSlug').value = 'marcus-vance';
-          slugEdited = true;
-          $('obCategory').value = 'film';
-          $('obCity').value = 'Austin, TX';
-          $('obHeadline').value = 'Commercial Cinematographer & FPV Drone Pilot';
-          syncHeadlineCount();
-          $('obRemote').checked = true;
-          $('obNsfwGate').checked = true;
-          syncNsfwState();
-
-          $('obPortfolio').value = 'https://vimeo.com/marcusvance';
-          $('obVideo').value = 'https://youtube.com/watch?v=dQw4w9WgXcQ';
-          $('obAbout').value = '10+ years directing commercial brand films, music videos, and stabilized FPV aerial sequences across Texas and the US. Available for full-day productions and 1-on-1 cinematography mentorship.';
-          $('obBioCount').textContent = $('obAbout').value.length + ' / 4000';
-
-          packages = [
-            { kind: 'service', title: 'Full-Day Commercial Shoot', price: '1200' },
-            { kind: 'class', title: '1-on-1 FPV & Color Grading Workshop', price: '280' }
-          ];
-          renderPackages();
-
-          gearList = ['RED V-Raptor 8K', 'DJI Inspire 3', 'Sony FX6', 'DaVinci Resolve Studio'];
-          renderGear();
-          $('obWebsite').value = 'https://marcusvance.studio';
-          $('obInstagram').value = 'https://instagram.com/marcusvance';
-          $('obPhone').value = '+1 (512) 555-0194';
-          smsVerified = true;
-          $('obSmsVerifyRow').hidden = true;
-          $('obSmsOk').hidden = false;
-          $('obSendSmsBtn').textContent = 'Verified';
-          $('obSendSmsBtn').disabled = true;
-
-          $('obCardNum').value = '4242 4242 4242 4242';
-          $('obCardExp').value = '12 / 29';
-          $('obCardCvc').value = '424';
-          $('obTermsCheck').checked = true;
-
-          saveDraft();
-          $('obSavePill').textContent = 'Sample data loaded';
-        });
-      }
-
-      var locateBtn = $('obLocateCityBtn');
-      if (locateBtn) {
-        locateBtn.addEventListener('click', function () {
-          if (!navigator.geolocation) {
-            $('obMsg1').textContent = 'Geolocation is not supported by your browser. Please pick or type your city.';
-            $('obMsg1').className = 'ob-msg is-bad';
-            return;
-          }
-          locateBtn.disabled = true;
-          var origHtml = locateBtn.innerHTML;
-          locateBtn.textContent = 'Locating…';
-          navigator.geolocation.getCurrentPosition(function (pos) {
-            fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude)
-              .then(function (r) { return r.json(); })
-              .then(function (data) {
-                var a = (data && data.address) || {};
-                var city = a.city || a.town || a.village || a.county || '';
-                var region = a.state_code || a.state || a.country_code && a.country_code.toUpperCase() || '';
-                if (city) {
-                  $('obCity').value = region ? (city + ', ' + region) : city;
-                  saveDraft();
-                }
-              })
-              .catch(function () {
-                $('obMsg1').textContent = 'Could not look up city name. Please select or type your city.';
-                $('obMsg1').className = 'ob-msg is-bad';
-              })
-              .finally(function () {
-                locateBtn.disabled = false;
-                locateBtn.innerHTML = origHtml;
-              });
-          }, function () {
-            locateBtn.disabled = false;
-            locateBtn.innerHTML = origHtml;
-            $('obMsg1').textContent = 'Location permission denied. Please select or type your city.';
-            $('obMsg1').className = 'ob-msg is-bad';
-          }, { timeout: 8000 });
-        });
-      }
-
-      $('obAbout').addEventListener('input', function () {
-        $('obBioCount').textContent = $('obAbout').value.length + ' / 4000';
+      cityInput.addEventListener('focus', function () { renderCityMenu(cityInput.value); });
+      cityInput.addEventListener('input', function () { renderCityMenu(cityInput.value); });
+      cityInput.addEventListener('keydown', function (e) {
+        if (cityMenu.hidden) return;
+        var opts = cityMenu.querySelectorAll('.ob-city-opt');
+        if (!opts.length) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); cityHi = (cityHi + 1) % opts.length; }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cityHi = (cityHi - 1 + opts.length) % opts.length; }
+        else if (e.key === 'Enter' && cityHi >= 0) { e.preventDefault(); opts[cityHi].dispatchEvent(new Event('mousedown')); return; }
+        else if (e.key === 'Escape') { closeCityMenu(); return; }
+        else return;
+        opts.forEach(function (o, i) { o.classList.toggle('is-hi', i === cityHi); });
+        if (opts[cityHi]) opts[cityHi].scrollIntoView({ block: 'nearest' });
       });
+      document.addEventListener('click', function (e) { if (!e.target.closest('.ob-city-wrap')) closeCityMenu(); });
 
-      function openPreview() {
-        var name = $('obName').value.trim() || 'Marcus Vance';
-        var slug = slugify($('obSlug').value || name) || 'your-name';
-        $('pvCategory').textContent = CATEGORY_LABELS[$('obCategory').value] || 'Creative';
-        $('pvName').textContent = name;
-        $('pvSlug').textContent = 'usekinlo.com/c/' + slug;
-        $('pvHeadline').textContent = $('obHeadline').value.trim() || 'Your headline appears here.';
-        $('pvCity').textContent = $('obCity').value.trim() || 'Your City';
-        var prices = packages.filter(function (p) { return parseFloat(p.price) > 0; }).map(function (p) { return parseFloat(p.price); });
-        $('pvPrice').textContent = prices.length ? 'From $' + Math.min.apply(null, prices).toLocaleString() : 'Inquire';
-        $('pvRemote').hidden = !$('obRemote').checked;
-        $('pvNsfw').hidden = !$('obNsfwGate').checked;
-        var svc = $('pvServices');
-        svc.innerHTML = '';
-        packages.slice(0, 3).forEach(function (p) {
-          var row = document.createElement('div');
-          row.className = 'ob-pv-svc';
-          row.innerHTML = '<strong>' + (p.title || 'Service').replace(/</g, '&lt;') + '</strong><span>' + (p.price ? '$' + Number(p.price).toLocaleString() : 'Inquire') + '</span>';
-          svc.appendChild(row);
-        });
-        $('obPreviewModal').hidden = false;
-      }
-      if ($('obOpenPreviewBtn')) $('obOpenPreviewBtn').addEventListener('click', openPreview);
-      $('obClosePreviewBtn').addEventListener('click', function () { $('obPreviewModal').hidden = true; });
-      $('obPreviewModal').addEventListener('click', function (e) { if (e.target === $('obPreviewModal')) $('obPreviewModal').hidden = true; });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('obPreviewModal').hidden = true; });
-
-      /* ── Media Dropzone ── */
+      /* ── Photos ────────────────────────────────────────────────────────── */
       var dropzone = $('obDropzone');
       var fileInput = $('obFileInput');
-      dropzone.addEventListener('click', function () { fileInput.click(); });
-      dropzone.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+      dropzone.addEventListener('click', function () { if (!locked) fileInput.click(); });
+      dropzone.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); fileInput.click(); } });
       dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('is-drag'); });
       dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('is-drag'); });
-      dropzone.addEventListener('drop', function (e) { e.preventDefault(); dropzone.classList.remove('is-drag'); addFiles(e.dataTransfer.files); });
+      dropzone.addEventListener('drop', function (e) { e.preventDefault(); dropzone.classList.remove('is-drag'); if (!locked) addFiles(e.dataTransfer.files); });
       fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
 
       function addFiles(files) {
-        Array.prototype.slice.call(files).forEach(function (f) {
-          if (mediaFiles.length >= 6 || !f.type.startsWith('image/')) return;
-          mediaFiles.push({ name: f.name, url: URL.createObjectURL(f) });
+        var skipped = [];
+        Array.prototype.slice.call(files || []).forEach(function (f) {
+          if (photos.length >= MAX_PHOTOS) return skipped.push(f.name + ' (6 photos at most)');
+          if (IMAGE_TYPES.indexOf(f.type) === -1) return skipped.push(f.name + ' (use JPG, PNG or WebP)');
+          if (!f.size || f.size > MAX_IMAGE_BYTES) return skipped.push(f.name + ' (8 MB at most)');
+          photos.push({ file: f, url: URL.createObjectURL(f) });
         });
         renderThumbs();
+        if (skipped.length) say($('obMsg2'), 'Not added: ' + skipped.join(', ') + '.', 'bad');
+        else say($('obMsg2'), '');
       }
       function renderThumbs() {
-        var wrap = $('obThumbs'); wrap.innerHTML = '';
-        mediaFiles.forEach(function (m, idx) {
+        var wrap = $('obThumbs');
+        wrap.innerHTML = '';
+        photos.forEach(function (m, idx) {
           var d = document.createElement('div'); d.className = 'ob-thumb';
-          var img = document.createElement('img'); img.src = m.url; img.alt = m.name;
-          var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×';
-          rm.addEventListener('click', function () { mediaFiles.splice(idx, 1); renderThumbs(); });
+          var img = document.createElement('img'); img.src = m.url; img.alt = m.file.name;
+          var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '\u00d7';
+          rm.setAttribute('aria-label', 'Remove ' + m.file.name);
+          rm.addEventListener('click', function () {
+            if (locked) return;
+            URL.revokeObjectURL(m.url);
+            photos.splice(idx, 1);
+            renderThumbs();
+          });
           d.appendChild(img); d.appendChild(rm); wrap.appendChild(d);
         });
       }
 
-      /* ── Packages ── */
+      /* ── Services ──────────────────────────────────────────────────────── */
+      function money(cents) {
+        var d = cents / 100;
+        return '$' + d.toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
+      }
       function renderPackages() {
-        var list = $('obPkgList'); list.innerHTML = '';
+        var list = $('obPkgList');
+        list.innerHTML = '';
         packages.forEach(function (pkg, idx) {
-          var card = document.createElement('div'); card.className = 'ob-pkg-card';
+          var card = document.createElement('div');
+          card.className = 'ob-pkg-card';
           card.innerHTML =
             '<div class="ob-pkg-top"><div class="ob-pkg-kind">' +
             '<button type="button" class="' + (pkg.kind === 'service' ? 'is-on' : '') + '" data-k="service">Service</button>' +
             '<button type="button" class="' + (pkg.kind === 'class' ? 'is-on' : '') + '" data-k="class">Class / Lesson</button>' +
             '</div>' + (packages.length > 1 ? '<button type="button" class="ob-pkg-del">Remove</button>' : '') + '</div>' +
-            '<div class="ob-grid-2"><div class="ob-field" style="margin-bottom:0"><label class="ob-label">Title</label>' +
-            '<input class="ob-input pkg-title" type="text" placeholder="e.g. Half-Day Shoot" value="' + (pkg.title || '').replace(/"/g, '&quot;') + '"></div>' +
-            '<div class="ob-field" style="margin-bottom:0"><label class="ob-label">Price (USD)</label>' +
-            '<input class="ob-input pkg-price" type="number" min="0" placeholder="500" value="' + (pkg.price || '') + '"></div></div>';
+            '<div class="ob-grid-2"><div class="ob-field" style="margin-bottom:0"><label class="ob-label" for="pkgTitle' + idx + '">Title</label>' +
+            '<input class="ob-input pkg-title" id="pkgTitle' + idx + '" type="text" maxlength="100" placeholder="e.g. Half-day shoot" value="' + KinloApp.esc(pkg.title || '') + '"></div>' +
+            '<div class="ob-field" style="margin-bottom:0"><label class="ob-label" for="pkgPrice' + idx + '">Price (USD)</label>' +
+            '<input class="ob-input pkg-price" id="pkgPrice' + idx + '" type="text" inputmode="decimal" placeholder="e.g. 500" value="' + KinloApp.esc(pkg.price || '') + '"></div></div>';
           card.querySelectorAll('[data-k]').forEach(function (kb) {
             kb.addEventListener('click', function () { pkg.kind = kb.dataset.k; renderPackages(); saveDraft(); });
           });
           var delBtn = card.querySelector('.ob-pkg-del');
           if (delBtn) delBtn.addEventListener('click', function () { packages.splice(idx, 1); renderPackages(); saveDraft(); });
           card.querySelector('.pkg-title').addEventListener('input', function (e) { pkg.title = e.target.value; saveDraft(); });
-          card.querySelector('.pkg-price').addEventListener('input', function (e) { pkg.price = e.target.value; saveDraft(); });
+          card.querySelector('.pkg-price').addEventListener('input', function (e) { pkg.price = e.target.value.replace(/[$,\s]/g, ''); saveDraft(); });
           list.appendChild(card);
         });
+        $('obAddPkgBtn').hidden = packages.length >= 6;
       }
       $('obAddPkgBtn').addEventListener('click', function () {
         if (packages.length < 6) { packages.push({ kind: 'service', title: '', price: '' }); renderPackages(); saveDraft(); }
       });
 
-      /* ── Gear ── */
+      /* ── Gear (creator tags) ───────────────────────────────────────────── */
       function addGear(val) {
-        var c = (val || '').trim();
-        if (!c || gearList.indexOf(c) !== -1 || gearList.length >= 12) return;
-        gearList.push(c); renderGear(); saveDraft();
+        var t = normTag(val);
+        var msg = $('obMsg4');
+        if (!t) return;
+        if (gearList.length >= MAX_TAGS) return say(msg, 'You can add up to ' + MAX_TAGS + ' items.', 'bad');
+        if (!TAG_RE.test(t)) return say(msg, 'Use 2 to 40 letters, numbers, spaces or . + & \' / # - and start with a letter or number.', 'bad');
+        if (gearList.some(function (g) { return g.toLowerCase() === t.toLowerCase(); })) return say(msg, '"' + t + '" is already in your list.', 'bad');
+        say(msg, '');
+        gearList.push(t);
+        renderGear();
+        saveDraft();
       }
       function renderGear() {
-        var wrap = $('obGearChips'); wrap.innerHTML = '';
+        var wrap = $('obGearChips');
+        wrap.innerHTML = '';
         gearList.forEach(function (g, i) {
           var s = document.createElement('span'); s.className = 'ob-chip'; s.textContent = g + ' ';
-          var b = document.createElement('button'); b.type = 'button'; b.textContent = '×';
-          b.addEventListener('click', function () { gearList.splice(i, 1); renderGear(); saveDraft(); });
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = '\u00d7';
+          b.setAttribute('aria-label', 'Remove ' + g);
+          b.addEventListener('click', function () { if (locked) return; gearList.splice(i, 1); renderGear(); saveDraft(); });
           s.appendChild(b); wrap.appendChild(s);
         });
+        syncCounts();
       }
       $('obAddGearBtn').addEventListener('click', function () { addGear($('obGearInput').value); $('obGearInput').value = ''; });
-      $('obGearInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addGear($('obGearInput').value); $('obGearInput').value = ''; } });
+      $('obGearInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); addGear($('obGearInput').value); $('obGearInput').value = ''; }
+      });
       document.querySelectorAll('.ob-suggest-chip').forEach(function (b) { b.addEventListener('click', function () { addGear(b.dataset.gear); }); });
 
-      /* ── SMS & Card Formatting ── */
-      $('obSendSmsBtn').addEventListener('click', function () {
-        var msg = $('obMsg4'); msg.textContent = '';
-        if ($('obPhone').value.trim().length < 7) { msg.textContent = 'Please enter a valid phone number.'; msg.className = 'ob-msg is-bad'; $('obPhone').focus(); return; }
-        $('obSmsVerifyRow').hidden = false; $('obSendSmsBtn').textContent = 'Resend SMS'; $('obSmsCode').focus();
-      });
-      $('obVerifySmsBtn').addEventListener('click', function () {
-        var msg = $('obMsg4');
-        if (!/^\d{6}$/.test($('obSmsCode').value.trim())) { msg.textContent = 'Enter the 6-digit SMS code.'; msg.className = 'ob-msg is-bad'; return; }
-        msg.textContent = ''; smsVerified = true; $('obSmsVerifyRow').hidden = true; $('obSmsOk').hidden = false;
-        $('obSendSmsBtn').textContent = 'Verified'; $('obSendSmsBtn').disabled = true;
-      });
-      $('obCardNum').addEventListener('input', function () {
-        var d = $('obCardNum').value.replace(/\D/g, '').slice(0, 16);
-        $('obCardNum').value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
-      });
-      $('obCardExp').addEventListener('input', function () {
-        var d = $('obCardExp').value.replace(/\D/g, '').slice(0, 4);
-        $('obCardExp').value = d.length > 2 ? d.slice(0, 2) + ' / ' + d.slice(2) : d;
-      });
+      /* ── Preview ───────────────────────────────────────────────────────── */
+      function newServices() {
+        return packages.filter(function (p) { return String(p.title || '').trim(); }).map(function (p, i) {
+          var cents = dollarsToCents(p.price);
+          return { kind: p.kind === 'class' ? 'class' : 'service', title: String(p.title).trim(),
+            price_cents: Number.isNaN(cents) ? null : cents, sort: i };
+        });
+      }
+      function startingPriceCents() {
+        var prices = newServices().map(function (s) { return s.price_cents; });
+        ((server && server.services) || []).forEach(function (s) { prices.push(s.price_cents); });
+        prices = prices.filter(function (c) { return typeof c === 'number' && c > 0; });
+        return prices.length ? Math.min.apply(null, prices) : null;
+      }
+      function openPreview() {
+        $('pvCategory').textContent = CATEGORY_LABELS[$('obCategory').value] || 'Creative';
+        $('pvName').textContent = $('obName').value.trim() || 'Your name';
+        var slug = me && me.creator && me.creator.slug;
+        $('pvSlug').textContent = slug ? 'usekinlo.com/c/' + slug : 'usekinlo.com/c/\u2026 (chosen after approval)';
+        $('pvHeadline').textContent = $('obHeadline').value.trim() || 'Your headline appears here.';
+        $('pvCity').textContent = [$('obCity').value.trim(), $('obRegion').value.trim()].filter(Boolean).join(', ') || 'Your city';
+        var from = startingPriceCents();
+        $('pvPrice').textContent = from ? 'From ' + money(from) : 'Price on request';
+        $('pvRemote').hidden = !$('obRemote').checked;
+        var svc = $('pvServices');
+        svc.innerHTML = '';
+        newServices().slice(0, 3).forEach(function (p) {
+          var row = document.createElement('div');
+          row.className = 'ob-pv-svc';
+          var a = document.createElement('strong'); a.textContent = p.title;
+          var b = document.createElement('span'); b.textContent = p.price_cents != null ? money(p.price_cents) : 'On request';
+          row.appendChild(a); row.appendChild(b);
+          svc.appendChild(row);
+        });
+        $('obPreviewModal').hidden = false;
+        $('obClosePreviewBtn').focus();
+      }
+      function closePreview() {
+        if ($('obPreviewModal').hidden) return;
+        $('obPreviewModal').hidden = true;
+        $('obOpenPreviewBtn').focus();
+      }
+      $('obOpenPreviewBtn').addEventListener('click', openPreview);
+      $('obClosePreviewBtn').addEventListener('click', closePreview);
+      $('obPreviewModal').addEventListener('click', function (e) { if (e.target === $('obPreviewModal')) closePreview(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePreview(); });
 
-      /* ── Submit ── */
-      $('obSubmitBtn').addEventListener('click', function () {
-        var msg = $('obMsg5'); msg.textContent = '';
-        if (!$('obTermsCheck').checked) {
-          return flagInvalid($('obTermsCheck').closest('.ob-switch-row') || $('obTermsCheck'), msg, 'Please accept the Terms, Privacy Policy, and auto-renewal notice.');
+      /* ── Submit: apply, then everything else, step by step ─────────────── */
+      function appSource() {
+        var src = {};
+        try { src = JSON.parse(sessionStorage.getItem('kinlo_src') || '{}') || {}; } catch (e) { src = {}; }
+        var qs = new URLSearchParams(location.search);
+        if (qs.get('utm_source')) src.utm_source = qs.get('utm_source').slice(0, 100);
+        if (qs.get('ref')) src.ref = qs.get('ref').slice(0, 40);
+        return src;
+      }
+
+      function applicationBody(termsVersion, token) {
+        var b = {
+          display_name: $('obName').value.trim(),
+          category: $('obCategory').value,
+          city: $('obCity').value.trim()
+        };
+        var region = $('obRegion').value.trim(), country = $('obCountry').value.trim(), headline = $('obHeadline').value.trim();
+        if (region) b.region = region;
+        if (country) b.country = country;
+        b.portfolio_url = checkLink($('obPortfolio').value, LINKS.portfolio);
+        b.works_remote = $('obRemote').checked;
+        var from = startingPriceCents();
+        if (from) b.starting_price_cents = from;
+        if (headline) b.headline = headline;
+        var src = appSource();
+        if (src.utm_source) b.utm_source = String(src.utm_source);
+        if (src.ref) b.ref = String(src.ref);
+        if (termsVersion) b.terms_version = termsVersion;
+        if (token) b.turnstileToken = token;
+        return b;
+      }
+
+      // PATCH /api/creator: only fields with a value, plus fields the server had that were cleared (null).
+      function profilePatch() {
+        var p = {};
+        function put(key, value) {
+          if (value) p[key] = value;
+          else if (serverHad[key]) p[key] = null;
         }
-        var btn = $('obSubmitBtn'); btn.disabled = true; btn.textContent = 'Submitting...';
-        // The Terms box was ticked: send the exact Terms version the server says is current, so the
-        // acceptance is recorded with the application (people signed in long ago have none on file).
-        fetch('/api/me', { credentials: 'same-origin' })
-          .then(function (r) { return r.ok ? r.json() : {}; })
-          .catch(function () { return {}; })
-          .then(function (me) { return (me && me.terms && me.terms.current_version) || undefined; })
-          .then(function (termsVersion) { return fetch('/api/apply', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            terms_version: termsVersion,
-            display_name: $('obName').value.trim(),
-            category: $('obCategory').value,
-            city: $('obCity').value.trim(),
-            portfolio_url: $('obPortfolio').value.trim(),
-            works_remote: $('obRemote').checked,
-            headline: $('obHeadline').value.trim() || null
-          })
-        }); })
-          .then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok === true, status: r.status, error: d.error }; });
-          })
-          .catch(function () { return { ok: false, error: 'network' }; })
-          .then(function (res) {
-            if (!res.ok) {
-              var why = {
-                network: "Can't reach Kinlo right now. Check your connection and try again.",
-                unauthenticated: 'Your session has expired. Please sign in again.',
-                terms_required: 'Please accept the Terms of Service to continue.',
-                age_gate_required: 'Please add your date of birth before applying.',
-                age_restricted: 'You must be at least 18 to apply as a creator.',
-                already_applied: 'You have already applied. We will email you when it has been reviewed.',
-                rate_limited: 'Too many attempts. Please wait a few minutes and try again.',
-                invalid_input: 'Please check your details (name, category, city and portfolio link) and try again.'
-              }[res.error];
-              msg.textContent = why || 'Something went wrong. Your application was not sent. Please try again.';
-              return;
-            }
-            $('obDoneSlug').textContent = '/c/' + (slugify($('obSlug').value || $('obName').value) || 'your-name');
-            goStep('done');
-          })
-          .finally(function () { btn.disabled = false; btn.textContent = 'Submit for Review →'; });
+        put('about', $('obAbout').value.trim());
+        put('website_url', checkLink($('obWebsite').value, LINKS.website));
+        put('instagram_url', checkLink($('obInstagram').value, LINKS.instagram));
+        put('youtube_url', checkLink($('obYoutube').value, LINKS.youtube));
+        put('vimeo_url', checkLink($('obVimeo').value, LINKS.vimeo));
+        if (gearList.length) p.tags = gearList.slice(0, MAX_TAGS);
+        else if (serverHad.tags) p.tags = [];
+        put('contact_email', $('obContactEmail').value.trim().toLowerCase());
+        put('contact_phone', $('obPhone').value.trim());
+        return p;
+      }
+
+      function failText(err) {
+        var text = err && err.own ? err.message : KinloApp.message(err);
+        if (err && err.code === 'invalid_input' && err.fields && err.fields.length) {
+          text = 'Please check: ' + err.fields.map(function (f) {
+            var last = String(f).split('.')[0];
+            return FIELD_LABEL[last] || last;
+          }).join(', ') + '.';
+        }
+        return text;
+      }
+
+      function uploadPhoto(step) {
+        var f = step.file;
+        var chain = Promise.resolve();
+        if (!step.storagePath) {
+          chain = KinloApp.api('POST', '/api/creator/media/upload-url', { content_type: f.type, size: f.size })
+            .then(function (u) {
+              return fetch(u.signed_url, { method: u.method || 'PUT', headers: u.headers || { 'content-type': f.type }, body: f })
+                .then(function (res) {
+                  if (!res.ok) {
+                    var e = new Error("The photo didn't finish uploading. Please try again.");
+                    e.code = 'upload_failed';
+                    e.own = true;
+                    throw e;
+                  }
+                  step.storagePath = u.storage_path;
+                }, function () {
+                  var e = new Error("The photo didn't finish uploading. Check your connection and try again.");
+                  e.code = 'network';
+                  e.own = true;
+                  throw e;
+                });
+            });
+        }
+        return chain.then(function () {
+          return KinloApp.api('POST', '/api/creator/media', { kind: 'image', storage_path: step.storagePath });
+        });
+      }
+
+      // The steps after the application. Built once per submission, so a retry repeats the same requests.
+      function laterSteps() {
+        var steps = [];
+        var patch = profilePatch();
+        if (Object.keys(patch).length) {
+          steps.push({ key: 'profile', label: 'Save your bio, links, gear and contact details',
+            run: function () { return KinloApp.api('PATCH', '/api/creator', patch); } });
+        }
+        var base = ((server && server.services) || []).length;
+        newServices().forEach(function (s, i) {
+          var body = { kind: s.kind, title: s.title, price_cents: s.price_cents, price_on_request: s.price_cents == null, sort: base + i };
+          steps.push({ key: 'service:' + i, label: 'Add ' + (s.kind === 'class' ? 'class' : 'service') + ' \u201c' + s.title + '\u201d',
+            run: function () { return KinloApp.api('POST', '/api/creator/services', body); } });
+        });
+        var video = checkLink($('obVideo').value, LINKS.video);
+        if (video) {
+          steps.push({ key: 'video', label: 'Add your featured video',
+            run: function () { return KinloApp.api('POST', '/api/creator/media', { kind: 'video_link', url: video }); } });
+        }
+        photos.forEach(function (p, i) {
+          var step = { key: 'photo:' + i, label: 'Upload photo ' + (i + 1) + ' of ' + photos.length + ' (' + p.file.name + ')', file: p.file };
+          step.run = function () { return uploadPhoto(step); };
+          steps.push(step);
+        });
+        return steps;
+      }
+
+      function renderRun() {
+        var list = $('obRunList');
+        list.innerHTML = '';
+        run.steps.forEach(function (s) {
+          var li = document.createElement('li');
+          li.className = 'is-' + s.state;
+          li.dataset.key = s.key;
+          var dot = document.createElement('span'); dot.className = 'ob-run-dot'; dot.setAttribute('aria-hidden', 'true');
+          var body = document.createElement('span');
+          var label = document.createElement('span'); label.className = 'ob-run-label'; label.textContent = s.label;
+          body.appendChild(label);
+          var stateText = { waiting: 'waiting', working: 'in progress', done: 'done', failed: 'failed', skipped: 'not sent' }[s.state];
+          var sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' (' + stateText + ')';
+          body.appendChild(sr);
+          if (s.why) { var why = document.createElement('small'); why.className = 'ob-run-why'; why.textContent = s.why; body.appendChild(why); }
+          li.appendChild(dot); li.appendChild(body);
+          list.appendChild(li);
+        });
+        $('obRun').hidden = false;
+      }
+
+      function markDone(key) {
+        var d = readDraft() || {};
+        var sub = d.submitted || { applied: true, done: [] };
+        if (sub.done.indexOf(key) === -1) sub.done.push(key);
+        saveDraft({ submitted: sub });
+      }
+
+      function lock() {
+        locked = true;
+        $('obSubmitArea').hidden = true;
+        $('obSubmitBar').hidden = true;
+        $('obClearDraftBtn').hidden = true;
+        document.querySelectorAll('.ob-step-tab').forEach(function (t) { t.disabled = true; });
+        $('obRunTitle').textContent = 'Your application is in';
+      }
+
+      // Runs every step that is not done yet, one after another, then reports.
+      function runPending() {
+        var todo = run.steps.filter(function (s) { return s.state === 'waiting' || s.state === 'failed'; });
+        $('obRetryBtn').hidden = true;
+        $('obRunSkip').hidden = true;
+        say($('obRunMsg'), 'Saving the rest of your profile\u2026');
+        var chain = Promise.resolve();
+        todo.forEach(function (s) {
+          chain = chain.then(function () {
+            s.state = 'working'; s.why = ''; renderRun();
+            return s.run().then(function () {
+              s.state = 'done';
+              markDone(s.key);
+            }, function (err) {
+              s.state = 'failed';
+              s.why = failText(err);
+            }).then(renderRun);
+          });
+        });
+        return chain.then(finish);
+      }
+
+      function finish() {
+        var failed = run.steps.filter(function (s) { return s.state === 'failed'; });
+        if (!failed.length) {
+          clearDraft();
+          try { sessionStorage.removeItem('kinlo_src'); } catch (e) { /* ignore */ }
+          say($('obRunMsg'), 'All done. Taking you to your application status\u2026', 'ok');
+          setTimeout(function () { location.assign('/seller/pending-review'); }, 500);
+          return;
+        }
+        say($('obRunMsg'), 'Your application is in and a person will review it. ' + failed.length +
+          (failed.length === 1 ? ' part' : ' parts') + ' of your profile didn\u2019t save yet. Your draft is kept on this device.', 'bad');
+        $('obRetryBtn').hidden = false;
+        $('obRunSkip').hidden = false;
+      }
+
+      $('obRetryBtn').addEventListener('click', function () {
+        if (run) runPending();
       });
 
-      restoreDraft();
+      function applyFailed(err) {
+        var msg = $('obMsg5');
+        var code = err && err.code;
+        if (code === 'age_restricted') { goStep('blocked'); return; }
+        var text = failText(err);
+        if (code === 'invalid_input' && err.fields && err.fields.length) {
+          var step = FIELD_STEP[String(err.fields[0]).split('.')[0]];
+          if (step) { goStep(step); return say($('obMsg' + step), text + ' Your application was not sent yet.', 'bad'); }
+        }
+        say(msg, text + (code === 'already_applied' ? '' : ' Your application was not sent.'), 'bad');
+        var link = null;
+        if (code === 'unauthenticated') link = ['/login?redirect=' + encodeURIComponent(HERE), 'Sign in again'];
+        if (code === 'age_gate_required') link = ['/signup?intent=creator&redirect=' + encodeURIComponent(HERE), 'Add your date of birth'];
+        if (code === 'already_applied') link = [KinloApp.homeFor(me), 'See your application'];
+        if (code === 'terms_outdated' || code === 'terms_required') {
+          $('obTermsCheck').checked = false;
+          KinloApp.me({ fresh: true }).then(function (m) { if (m) me = m; }, function () { /* keep the old one */ });
+        }
+        if (link) {
+          var a = document.createElement('a');
+          a.href = link[0]; a.textContent = link[1];
+          msg.appendChild(document.createTextNode(' '));
+          msg.appendChild(a);
+        }
+      }
+
+      $('obSubmitBtn').addEventListener('click', function () {
+        var msg = $('obMsg5');
+        say(msg, '');
+        if (!validateAll()) return;
+        if (!$('obTermsCheck').checked) {
+          return flagInvalid($('obTermsCheck').closest('.ob-switch-row') || $('obTermsCheck'), msg, 'Please accept the Terms and Privacy Policy.');
+        }
+        var btn = $('obSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending\u2026';
+        var later = laterSteps();
+        run = { steps: [{ key: 'apply', label: 'Send your application', state: 'working' }].concat(later.map(function (s) {
+          s.state = 'waiting'; return s;
+        })) };
+        renderRun();
+        // The Terms version the server says is current; ticking the box accepts that version.
+        KinloApp.me({ fresh: true }).catch(function () { return me; }).then(function (m) {
+          if (m) me = m;
+          var version = me && me.terms && me.terms.current_version;
+          return KinloAuth.token($('obTs')).then(function (token) {
+            return KinloApp.api('POST', '/api/apply', applicationBody(version, token));
+          });
+        }).then(function () {
+          run.steps[0].state = 'done';
+          saveDraft({ submitted: { applied: true, done: ['apply'] } });
+          lock();
+          renderRun();
+          return runPending();
+        }, function (err) {
+          run = null;
+          $('obRun').hidden = true;
+          btn.disabled = false;
+          btn.textContent = 'Submit for review \u2192';
+          applyFailed(err);
+        });
+      });
+
+      // Came back after the application went in but some parts did not save (draft kept on this device).
+      function resume(draft) {
+        goStep(5, true);
+        var done = (draft.submitted && draft.submitted.done) || [];
+        var steps = laterSteps().filter(function (s) { return s.key.indexOf('photo:') !== 0; });
+        steps.forEach(function (s) { s.state = done.indexOf(s.key) !== -1 ? 'done' : 'waiting'; });
+        run = { steps: [{ key: 'apply', label: 'Send your application', state: 'done' }].concat(steps) };
+        lock();
+        renderRun();
+        var waiting = steps.filter(function (s) { return s.state === 'waiting'; });
+        if (!waiting.length) return finish();
+        say($('obRunMsg'), 'Your application is in. ' + waiting.length + (waiting.length === 1 ? ' part' : ' parts') +
+          ' of your profile still need saving. Photos picked before you left this page were not kept; you can add them after approval.', 'bad');
+        $('obRetryBtn').hidden = false;
+        $('obRunSkip').hidden = false;
+      }
+
+      /* ── Load: who is this? ────────────────────────────────────────────── */
+      function loadFailed(err) {
+        document.documentElement.setAttribute('data-guard', 'error');
+        KinloApp.modal({
+          title: 'We couldn\u2019t load this page',
+          body: KinloApp.message(err),
+          dismissible: false,
+          actions: [{ label: 'Try again', kind: 'primary', onClick: function () { location.reload(); return false; } }]
+        });
+      }
+
+      function start() {
+        KinloApp.me().then(function (m) {
+          if (!m) return location.replace('/login?redirect=' + encodeURIComponent(HERE));
+          me = m;
+          if (m.role === 'admin') return location.replace(KinloApp.homeFor(m));
+          var state = KinloApp.creatorState(m);
+          var draft = readDraft();
+          if (state === 'applied' && draft && draft.submitted && draft.submitted.applied) {
+            fillFromDraft(draft);
+            renderPackages(); renderGear(); syncCounts();
+            resume(draft);
+            return ready();
+          }
+          if (state !== 'none' && state !== 'rejected') return location.replace(KinloApp.homeFor(m));
+          try { localStorage.setItem('kinlo_intent', 'creator'); } catch (e) { /* private mode */ }
+          var gate = m.profile && m.profile.age_gate;
+          if (gate === 'blocked') { goStep('blocked', true); return ready(); }
+          if (gate !== 'passed') {
+            return location.replace('/signup?intent=creator&redirect=' + encodeURIComponent(HERE));
+          }
+          var fill;
+          if (state === 'rejected') {
+            $('obReapplyNote').hidden = false;
+            $('obRejectReason').textContent = m.creator.reject_reason
+              ? 'Reviewer\u2019s note: ' + m.creator.reject_reason
+              : 'Update your details below and send them again.';
+            if (m.creator.slug) {
+              var note = $('obSlugNote');
+              note.textContent = 'Your profile link: ';
+              var b = document.createElement('b'); b.textContent = 'usekinlo.com/c/' + m.creator.slug;
+              note.appendChild(b);
+            }
+            fill = KinloApp.api('GET', '/api/creator').then(function (data) {
+              server = data;
+              fillFromServer(data);
+            }, function () { fillFromDraft(draft); });
+          } else {
+            fill = Promise.resolve(fillFromDraft(draft));
+          }
+          return fill.then(function () {
+            if (!$('obName').value && m.profile && m.profile.display_name) $('obName').value = m.profile.display_name;
+            renderPackages();
+            renderGear();
+            syncCounts();
+            if (draft && draft.step >= 1 && draft.step <= 5 && !server) goStep(draft.step, true);
+            ready();
+          });
+        }).catch(loadFailed);
+      }
+
       renderPackages();
       renderGear();
+      syncCounts();
+      start();
     })();
   </script>
 

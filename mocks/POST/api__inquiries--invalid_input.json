@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "body": {
+    "error": "invalid_input",
+    "fields": [
+      "message"
+    ]
+  }
+}

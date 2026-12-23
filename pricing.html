@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/css/fees.css?v=live28">
   <link rel="stylesheet" href="/css/founding.css?v=live28">
   <link rel="stylesheet" href="/css/pricing.css?v=3">
+  <link rel="stylesheet" href="/css/public.css?v=1">
 </head>
 
 <body class="pr-body">
@@ -34,14 +35,15 @@
         <a href="/#how" class="nx-nav-link">How it works</a>
       </div>
       <div class="nx-nav-actions">
-        <a href="/explore" class="nx-shortlist-btn" id="shortlistToggleBtn" aria-label="Saved creators">
+        <a href="/explore?saved=1" class="nx-shortlist-btn" id="shortlistToggleBtn" aria-label="Saved creators">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
           </svg>
           <span>Saved</span>
-          <span class="badge" id="shortlistBadgeCount">0</span>
+          <span class="badge" id="shortlistBadgeCount" data-saved-badge hidden></span>
         </a>
+        <span data-nav-user><a class="kp-nav-login" href="/login?redirect=%2Fpricing">Log in</a></span>
         <a href="/#join" class="nx-nav-apply-btn">
           <span>Join as a creator</span>
           <span aria-hidden="true">→</span>
@@ -192,7 +194,7 @@
                 <div class="ct-card-sub">Creator Membership</div>
                 <div class="ct-card-pill is-hero-pill"><span><span class="nx-count" data-count-from="20"
                       data-count-to="0" data-count-suffix="%">0%</span> Commission · Flat $<span class="nx-count"
-                      data-count-from="49.99" data-count-to="19.99" data-count-decimals="2">19.99</span>/mo</span>
+                      data-count-from="19.99" data-count-to="19.99" data-count-decimals="2">19.99</span>/mo</span>
                 </div>
                 <div class="ct-budget-impact is-win">On <span data-calc-budget>$5,000</span> · Keep <strong
                     data-calc-keep="nx">$5,000</strong></div>
@@ -384,10 +386,10 @@
                   The first 100 approved creators and teachers list free for 90 days and keep a Founding badge on their
                   profile for good.
                 </p>
-                <div class="nx-seat-meter" aria-label="Founding spots available">
+                <div class="nx-seat-meter" data-founding-meter aria-label="Founding spots available" hidden>
                   <div class="nx-seat-top">
-                    <span>Limited to 100 creators &amp; teachers</span>
-                    <span class="nx-seat-left">0 of 100 taken</span>
+                    <span>Founding spots</span>
+                    <span class="nx-seat-left" data-founding-left></span>
                   </div>
                   <div class="nx-seat-track">
                     <div class="nx-seat-fill" style="width: 0%;"></div>
@@ -454,7 +456,7 @@
                   <span class="nx-crit-num">04</span>
                   <div class="nx-crit-body">
                     <strong class="nx-crit-title">Real person</strong>
-                    <p class="nx-crit-desc">Verified email and profile that is genuinely you, not an agency.</p>
+                    <p class="nx-crit-desc">A confirmed email and a profile that is genuinely you, not an agency.</p>
                   </div>
                 </div>
                 <div class="nx-crit-item nx-crit-item-wide">
@@ -594,8 +596,8 @@
               </span>
             </summary>
             <div class="pr-faq-answer">
-              <p>Kinlo is completely free for producers, brands, and agencies. There are no service fees, no markups on
-                day rates, and no account required to browse and contact talent.</p>
+              <p>Kinlo is completely free for clients. There are no service fees and no markups on
+                rates. Browse without an account. Free to ask. Sign in with a one-time email code.</p>
             </div>
           </details>
 
@@ -675,7 +677,9 @@
 
   <script src="/assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>
   <script src="/js/fees-calculator.js?v=copy1" defer></script>
-  <script src="/js/pricing.js?v=3" defer></script>
+  <script src="/js/kinlo-app.js?v=1" defer></script>
+  <script src="/js/kinlo-public.js?v=1" defer></script>
+  <script src="/js/pricing.js?v=4" defer></script>
 </body>
 
 </html>

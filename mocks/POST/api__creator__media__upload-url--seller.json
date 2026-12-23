@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "body": {
+    "signed_url": "/__kinlo_upload_mock/7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/7f7e0a1b.webp?token=mock",
+    "token": "mock",
+    "storage_path": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/7f7e0a1b.webp",
+    "method": "PUT",
+    "headers": {
+      "content-type": "image/webp"
+    },
+    "max_bytes": 8388608,
+    "expires_in": 7200
+  }
+}

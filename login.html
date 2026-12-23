@@ -555,7 +555,8 @@
   </style>
   <meta name="turnstile-sitekey" content="1x00000000000000000000BB">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-  <script src="/js/auth-guard.js?v=1"></script>
+  <script src="/js/auth-guard.js?v=2"></script>
+  <script src="/js/kinlo-app.js"></script>
   <style>
     .hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
     .jn-ts:empty { display: none; }
@@ -591,7 +592,7 @@
         <aside class="jn-login-aside" aria-label="Kinlo member benefits">
           <p class="jn-k">KINLO MEMBER ACCESS</p>
           <h2>Direct work, <em>zero</em> middlemen.</h2>
-          <p>Pick up right where you left off — manage client briefs, shortlist talent, or update your verified storefront.</p>
+          <p>Pick up right where you left off — manage client briefs, shortlist talent, or update your storefront.</p>
           <span class="jn-glass-pill">0% Commission · Direct Bookings</span>
           <a class="jn-flip" href="/signup">Create an account →</a>
         </aside>
@@ -667,8 +668,8 @@
             </div>
             <p class="jn-k">VERIFIED</p>
             <h2 id="h1LoginDone" tabindex="-1">You're <em>in.</em></h2>
-            <p class="jn-p" id="loginDoneSub">Welcome back. Taking you to the directory…</p>
-            <a class="jn-btn" id="loginDoneBtn" href="/explore">Go to the directory →</a>
+            <p class="jn-p" id="loginDoneSub">Welcome back. Taking you to your account…</p>
+            <a class="jn-btn" id="loginDoneBtn" href="/app">Continue →</a>
           </section>
         </div>
       </div>
@@ -693,6 +694,35 @@
     var msgCode = $('msgLoginCode');
     var resendBtn = $('loginResendBtn');
     var changeEmailBtn = $('loginChangeEmailBtn');
+    var qs = new URLSearchParams(location.search);
+
+    // Where to go after sign-in: a safe ?redirect= (kept in sessionStorage so it survives the Google
+    // round trip), else a path a public page stored, else the person's home from /api/me.
+    KinloAuth.rememberRedirect(qs.get('redirect'));
+
+    function storedIntent() {
+      var i = qs.get('intent');
+      if (i === 'creator' || i === 'client') return i;
+      try { if (localStorage.getItem('kinlo_intent') === 'creator') return 'creator'; } catch (e) { /* private mode */ }
+      return 'client';
+    }
+
+    // Google comes back to /signup?intent=…, which restores the stored redirect.
+    var googleBtn = $('googleLoginBtn');
+    googleBtn.href = '/api/auth/google?intent=' + storedIntent();
+    googleBtn.addEventListener('click', function () {
+      var r = KinloAuth.pendingRedirect();
+      if (r) KinloAuth.rememberRedirect(r);
+      googleBtn.href = '/api/auth/google?intent=' + storedIntent();
+    });
+
+    function destination() {
+      var r = KinloAuth.pendingRedirect();
+      if (r) return Promise.resolve(r);
+      return KinloApp.me({ fresh: true }).then(function (me) {
+        return me ? KinloApp.homeFor(me) : null;
+      });
+    }
 
     function showStep(id) {
       document.querySelectorAll('.auth-step').forEach(function (s) {
@@ -845,10 +875,20 @@
             return;
           }
           clearInterval(resendTimer);
-          showStep('stepLoginDone');
-          setTimeout(function () {
-            window.location.href = '/explore';
-          }, 1600);
+          busy(verifyBtn, true);
+          destination().then(function (dest) {
+            if (!dest) {
+              busy(verifyBtn, false);
+              return say(msgCode, "You're signed in, but we couldn't load your account. Please reload the page and try again.", 'bad');
+            }
+            KinloAuth.clearRedirect();
+            $('loginDoneBtn').href = dest;
+            showStep('stepLoginDone');
+            setTimeout(function () { window.location.assign(dest); }, 700);
+          }, function (err) {
+            busy(verifyBtn, false);
+            say(msgCode, KinloApp.message(err), 'bad');
+          });
         });
     });
 
@@ -886,12 +926,14 @@
 
     // Google sends people back here with ?error=... when sign-in fails.
     (function () {
-      var err = new URLSearchParams(location.search).get('error');
+      var err = qs.get('error');
       if (!err) return;
       say(msgStart, err === 'sign_in_failed'
         ? "Google sign-in didn't work. Please try again, or use your email below."
-        : 'Something went wrong signing you in. Please try again.', 'bad');
-      history.replaceState(null, '', location.pathname);
+        : KinloAuth.message({ error: err }, 'Something went wrong signing you in. Please try again.'), 'bad');
+      var keep = new URLSearchParams(location.search);
+      keep.delete('error');
+      history.replaceState(null, '', location.pathname + (keep.toString() ? '?' + keep.toString() : ''));
     })();
 
     changeEmailBtn.addEventListener('click', function () {

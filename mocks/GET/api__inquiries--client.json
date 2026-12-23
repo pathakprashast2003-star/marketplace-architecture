@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "body": {
+    "as": "client",
+    "total": 3,
+    "page": 1,
+    "page_size": 20,
+    "items": [
+      {
+        "id": "5b0c0000-0000-4000-8000-000000000001",
+        "status": "replied",
+        "created_at": "2026-11-20T14:03:11.52+00:00",
+        "last_message_at": "2026-12-21T09:12:00+00:00",
+        "other": {
+          "name": "Maya Films",
+          "slug": "maya-films",
+          "avatar_path": "c1a2b3c4-0000-4000-8000-000000000001/avatar.jpg",
+          "avatar_src": "/api/img/c1a2b3c4-0000-4000-8000-000000000001/avatar.jpg"
+        },
+        "brief": {
+          "event_date": "2027-06-14",
+          "date_flexible": true,
+          "budget": "$500-$1,500",
+          "people_count": 40
+        },
+        "last_message": {
+          "preview": "Yes, I am free that day. Could you tell me a bit more about the venue?",
+          "from": "them"
+        }
+      },
+      {
+        "id": "5b0c0000-0000-4000-8000-000000000002",
+        "status": "new",
+        "created_at": "2026-12-22T18:40:00+00:00",
+        "last_message_at": "2026-12-22T18:40:00+00:00",
+        "other": {
+          "name": "Northlight Aerial",
+          "slug": "northlight-aerial",
+          "avatar_path": null,
+          "avatar_src": null
+        },
+        "brief": {
+          "event_date": null,
+          "date_flexible": true,
+          "budget": "$800",
+          "people_count": null
+        },
+        "last_message": {
+          "preview": "Hi! We need drone shots of a vineyard for a small brand film.",
+          "from": "me"
+        }
+      },
+      {
+        "id": "5b0c0000-0000-4000-8000-000000000003",
+        "status": "closed",
+        "created_at": "2026-10-02T10:00:00+00:00",
+        "last_message_at": "2026-10-03T08:00:00+00:00",
+        "other": {
+          "name": "Old Studio",
+          "slug": "old-studio",
+          "avatar_path": null,
+          "avatar_src": null
+        },
+        "brief": {
+          "event_date": "2026-11-01",
+          "date_flexible": false,
+          "budget": null,
+          "people_count": 12
+        },
+        "last_message": {
+          "preview": "Thanks, we went with someone else.",
+          "from": "me"
+        }
+      }
+    ]
+  }
+}
