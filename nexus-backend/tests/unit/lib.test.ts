@@ -87,6 +87,9 @@ describe('database errors become clean responses', () => {
     expect(toHttpError({ code: 'P0001', message: 'forbidden' })).toMatchObject({ status: 403 })
     expect(toHttpError({ code: 'P0001', message: 'invalid:portfolio_url' })).toMatchObject({ status: 400, code: 'invalid_input' })
     expect(toHttpError({ code: '23514', message: 'violates check constraint "creators_city_check"' })).toMatchObject({ status: 400, code: 'invalid_input' })
+    expect(toHttpError({ code: 'P0001', message: 'terms_required' })).toMatchObject({ status: 403, code: 'terms_required' })
+    expect(toHttpError({ code: 'P0001', message: 'terms_outdated' })).toMatchObject({ status: 409, code: 'terms_outdated' })
+    expect(toHttpError({ code: 'P0001', message: 'adult_confirmation_required' })).toMatchObject({ status: 403, code: 'adult_confirmation_required' })
     const unknown = toHttpError({ code: '42P01', message: 'relation "secret_table" does not exist' })
     expect(unknown).not.toBeInstanceOf(HttpError)
   })
@@ -120,6 +123,45 @@ describe('input rules', () => {
     expect(S.creatorPatch.safeParse({ instagram_url: 'https://www.instagram.com/me' }).success).toBe(true)
     expect(S.creatorPatch.safeParse({ starting_price_cents: -1 }).success).toBe(false)
     expect(S.creatorPatch.safeParse({ starting_price_cents: 1.5 }).success).toBe(false)
+  })
+
+  it('tags and video links on a profile', () => {
+    expect(S.creatorPatch.parse({ tags: [' ARRI Alexa 35 ', 'FPV'] }).tags).toEqual(['ARRI Alexa 35', 'FPV'])
+    expect(S.creatorPatch.safeParse({ tags: Array.from({ length: 16 }, (_, i) => `tag ${i}`) }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ tags: ['a'] }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ tags: ['<b>bold</b>'] }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ tags: 'FPV' }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ vimeo_url: 'https://vimeo.com/123' }).success).toBe(true)
+    expect(S.creatorPatch.safeParse({ vimeo_url: 'https://vimeo.com.evil.io/123' }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ youtube_url: 'https://youtu.be/abc' }).success).toBe(true)
+    expect(S.creatorPatch.safeParse({ youtube_url: 'https://m.youtube.com/@me' }).success).toBe(true)
+    expect(S.creatorPatch.safeParse({ youtube_url: 'http://youtube.com/@me' }).success).toBe(false)
+    expect(S.creatorPatch.safeParse({ youtube_url: null, vimeo_url: null, tags: [] }).success).toBe(true)
+    // links are re-written by the URL parser, so quotes and brackets come out percent-encoded
+    expect(S.creatorPatch.parse({ vimeo_url: 'https://vimeo.com/1"onmouseover=alert(1)' }).vimeo_url).toBe('https://vimeo.com/1%22onmouseover=alert(1)')
+    expect(S.creatorPatch.parse({ website_url: 'https://example.com/<b>' }).website_url).toBe('https://example.com/%3Cb%3E')
+    expect(S.creatorPatch.parse({ portfolio_url: "https://example.com/joe's-films?x=`y`" }).portfolio_url).toBe('https://example.com/joe%27s-films?x=%60y%60')
+    expect(S.creatorPatch.parse({ vimeo_url: 'https://vimeo.com:443/1' }).vimeo_url).toBe('https://vimeo.com/1') // default port dropped
+    for (const bad of ['https://vimeo.com:8443/1', 'https://u:p@vimeo.com/1', 'https://vimeo.com', 'https://vimeo.com/']) {
+      expect(S.creatorPatch.safeParse({ vimeo_url: bad }).success, bad).toBe(false)
+    }
+    expect(S.creatorPatch.safeParse({ website_url: 'https://user@example.com/' }).success).toBe(false)
+    expect(S.searchQuery.parse({ tag: ' Cooke 2x ' }).tag).toBe('Cooke 2x')
+    expect(S.searchQuery.safeParse({ tag: 'x'.repeat(41) }).success).toBe(false)
+  })
+
+  it('consent, adult confirmation and the admin birth-date reset', () => {
+    expect(S.consentCreate.safeParse({ kind: 'terms', version: '2026-12-23' }).success).toBe(true)
+    expect(S.consentCreate.safeParse({ kind: 'adult', version: 'v1' }).success).toBe(true)
+    expect(S.consentCreate.safeParse({ kind: 'marketing', version: 'v1' }).success).toBe(false)
+    expect(S.consentCreate.safeParse({ kind: 'terms', version: '' }).success).toBe(false)
+    const inq = { creator_id: '6f1c2b2e-58a4-4b6f-9d0f-2f1d0f7a9a11', name: 'Sam', message: 'x'.repeat(30) }
+    expect(S.inquiryCreate.safeParse({ ...inq, confirm_adult: true, terms_version: '2026-12-23' }).success).toBe(true)
+    expect(S.inquiryCreate.safeParse({ ...inq, confirm_adult: false }).success).toBe(true) // the database then asks for the tick
+    expect(S.inquiryCreate.safeParse({ ...inq, confirm_adult: 'yes' }).success).toBe(false)
+    expect(S.adminUser.safeParse({ action: 'reset_age_gate', email: ' Jo@Example.com ', reason: 'Sent ID; typed 2016 for 2006' })).toMatchObject({ success: true, data: { email: 'jo@example.com' } })
+    expect(S.adminUser.safeParse({ action: 'reset_age_gate', email: 'jo@example.com' }).success).toBe(false) // reason required
+    expect(S.adminUser.safeParse({ action: 'make_admin', email: 'jo@example.com', reason: 'because' }).success).toBe(false)
   })
 
   it('applications, inquiries, codes and admin actions', () => {
@@ -162,7 +204,7 @@ describe('emails', () => {
   })
 
   it('every template the database queues can be rendered', () => {
-    for (const t of ['waitlist_confirm', 'application_received', 'application_approved', 'application_rejected', 'approval_reminder', 'approval_expired', 'trial_ending', 'profile_hidden_payment', 'inquiry_new', 'message_new', 'weekly_digest']) {
+    for (const t of ['age_gate_reset', 'waitlist_confirm', 'application_received', 'application_approved', 'application_rejected', 'approval_reminder', 'approval_expired', 'trial_ending', 'profile_hidden_payment', 'inquiry_new', 'message_new', 'weekly_digest']) {
       const m = render(t, {}, 'a@b.co', 'account')
       expect(m.subject.length).toBeGreaterThan(3)
       expect(m.text).not.toMatch(/undefined|null|NaN|Invalid Date/)

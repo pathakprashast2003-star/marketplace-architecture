@@ -15,6 +15,7 @@ export const GET = route(async (req: NextRequest) => {
     p_remote: q.remote === undefined ? null : q.remote === 'true',
     p_min_price: q.min_price ?? null,
     p_max_price: q.max_price ?? null,
+    p_tag: q.tag ?? null,
     p_limit: PAGE,
     p_offset: (q.page - 1) * PAGE,
   })

@@ -33,7 +33,7 @@ describe.skipIf(!hasPg)('inquiries, messages, blocks and reviews', () => {
     const { creatorId } = await liveCreator(db, admin)
     await fails(inquire(null, creatorId), 'unauthenticated')
     await fails(inquire(await makeUser(db, { verified: false }), creatorId), 'email_not_verified')
-    await fails(inquire(await makeUser(db, { dob: null }), creatorId), 'age_gate_required')
+    await fails(inquire(await makeUser(db, { dob: null }), creatorId), 'adult_confirmation_required')
     const teen = new Date(Date.now() - 15 * 365.25 * 86400e3).toISOString().slice(0, 10)
     await fails(inquire(await makeUser(db, { dob: teen }), creatorId), 'age_restricted')
   })

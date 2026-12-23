@@ -14,6 +14,7 @@ export const POST = route(async (req: NextRequest) => {
   const ipHash = await rateLimitIp(req, 'apply', 10, 3600)
   await rateLimit(`apply:user:${user.id}`, 5, 3600)
   await verifyTurnstile(body.turnstileToken, req)
+  if (body.terms_version) await rpc('record_consent', { p_user_id: user.id, p_kind: 'terms', p_version: body.terms_version, p_ip_hash: ipHash, p_source: 'apply' })
   // Re-applying: close any Stripe checkout page left open from an earlier approval, so nobody can
   // pay while their application is back in review.
   const { data: prior, error: priorError } = await adminClient()

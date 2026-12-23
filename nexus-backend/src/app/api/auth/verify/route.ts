@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { acceptTermsOnSignIn } from '@/lib/consent'
 import { rateLimit, rateLimitIp } from '@/lib/guards'
 import { HttpError, json, readJson, route, hashKey } from '@/lib/http'
 import { nextForIntent } from '@/lib/redirects'
@@ -14,5 +15,6 @@ export const POST = route(async (req: NextRequest) => {
   const supabase = await serverClient()
   const { data, error } = await supabase.auth.verifyOtp({ email: body.email, token: body.code, type: 'email' })
   if (error || !data.user) throw new HttpError(400, 'invalid_code')
+  await acceptTermsOnSignIn(data.user.id, ipHash, 'email_code')
   return json({ ok: true, next: nextForIntent(body.intent) })
 })

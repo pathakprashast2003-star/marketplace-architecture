@@ -4,8 +4,26 @@ const text = (max: number, min = 0) => z.string().trim().min(min).max(max)
 const optText = (max: number) => z.string().trim().max(max).optional().nullable()
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email())
 const token = z.string().max(2048).optional()
-const httpUrl = z.url({ protocol: /^https?$/ }).max(500)
+// A link as the URL parser re-writes it (quotes and brackets come out percent-encoded), with no
+// port and no user:password, and never containing a quote, bracket or backslash. Same rule as the
+// database check creators_links_safe. For video sites a real path is required (not just the home page).
+const link = (o: { protocol?: RegExp; hostname?: RegExp; max?: number; needPath?: boolean } = {}) =>
+  z
+    .url({ protocol: o.protocol ?? /^https?$/, ...(o.hostname ? { hostname: o.hostname } : {}) })
+    .max(o.max ?? 500)
+    .transform((u) => new URL(u))
+    .refine((u) => !u.port && !u.username && !u.password && (!o.needPath || u.pathname.length > 1), 'invalid link')
+    .transform((u) => u.href.replace(/'/g, '%27').replace(/`/g, '%60'))
+    .pipe(z.string().max(o.max ?? 500).regex(/^[^"'`<>\\\s]+$/))
+const httpUrl = link()
 const cents = z.number().int().min(0).max(100_000_000)
+// A gear or specialty tag, same rule as the database (tags_ok).
+const tag = z
+  .string()
+  .max(200)
+  .transform((t) => t.trim().replace(/\s+/g, ' '))
+  .pipe(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 .+&'\/#-]{1,39}$/))
+const VERSION = text(40, 1)
 const CATEGORIES = ['film', 'aerial', 'photo', 'art', 'd3', 'other', 'class', 'pottery', 'crochet', 'painting', 'cooking', 'music'] as const
 
 export const waitlistCreate = z.object({
@@ -48,6 +66,7 @@ export const application = z.object({
   headline: optText(140),
   utm_source: optText(100),
   ref: optText(40),
+  terms_version: VERSION.optional(), // the Terms version shown on the form; recorded before applying
   turnstileToken: token,
 })
 
@@ -65,7 +84,10 @@ export const creatorPatch = z
     price_on_request: z.boolean(),
     portfolio_url: httpUrl,
     website_url: httpUrl.nullable(),
-    instagram_url: z.url({ protocol: /^https$/, hostname: /^(www\.)?instagram\.com$/ }).max(300).nullable(),
+    instagram_url: link({ protocol: /^https$/, hostname: /^(www\.)?instagram\.com$/, max: 300, needPath: true }).nullable(),
+    vimeo_url: link({ protocol: /^https$/, hostname: /^(www\.|player\.)?vimeo\.com$/, max: 300, needPath: true }).nullable(),
+    youtube_url: link({ protocol: /^https$/, hostname: /^((www|m)\.)?(youtube\.com|youtu\.be)$/, max: 300, needPath: true }).nullable(),
+    tags: z.array(tag).max(15),
     avatar_path: text(300).nullable(),
     cover_path: text(300).nullable(),
     contact_email: email.nullable(),
@@ -91,7 +113,7 @@ export const service = z
 
 export const mediaAdd = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('image'), storage_path: text(300, 10) }),
-  z.object({ kind: z.literal('video_link'), url: z.url({ protocol: /^https$/ }).max(500) }),
+  z.object({ kind: z.literal('video_link'), url: link({ protocol: /^https$/, needPath: true }) }),
 ])
 
 export const claimAdd = z.object({ claim: text(80, 2) })
@@ -105,6 +127,8 @@ export const inquiryCreate = z.object({
   phone: optText(40),
   people: z.number().int().min(1).max(10_000).optional().nullable(),
   message: text(4000, 20),
+  confirm_adult: z.boolean().optional(), // the "I'm 18 or older" box on the inquiry form (only true is recorded)
+  terms_version: VERSION.optional(),
   turnstileToken: token,
 })
 
@@ -138,6 +162,10 @@ export const adminModeration = z.discriminatedUnion('type', [
   z.object({ type: z.literal('claim'), id: z.uuid(), verified: z.boolean() }),
 ])
 
+export const consentCreate = z.object({ kind: z.enum(['terms', 'adult']), version: VERSION })
+
+export const adminUser = z.object({ action: z.literal('reset_age_gate'), email, reason: text(500, 3) })
+
 export const searchQuery = z.object({
   q: z.string().max(80).optional(),
   category: z.enum(CATEGORIES).optional(),
@@ -145,5 +173,6 @@ export const searchQuery = z.object({
   remote: z.enum(['true', 'false']).optional(),
   min_price: z.coerce.number().int().min(0).max(100_000_000).optional(),
   max_price: z.coerce.number().int().min(0).max(100_000_000).optional(),
+  tag: text(40, 2).optional(),
   page: z.coerce.number().int().min(1).max(200).default(1),
 })

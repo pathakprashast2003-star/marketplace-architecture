@@ -55,7 +55,7 @@ export async function freshDb(): Promise<Db> {
 let n = 0
 export async function makeUser(
   db: Db,
-  o: { verified?: boolean; dob?: string | null; ageDays?: number; email?: string } = {},
+  o: { verified?: boolean; dob?: string | null; ageDays?: number; email?: string; terms?: boolean } = {},
 ): Promise<string> {
   const email = o.email ?? `u${++n}_${randomUUID().slice(0, 8)}@example.com`
   const { rows } = await db.root.query(
@@ -65,7 +65,17 @@ export async function makeUser(
   )
   const id = rows[0].id as string
   if (o.dob !== null) await db.svc.query('select public.complete_profile($1, $2, $3)', [id, 'Test User', o.dob ?? '1990-01-01'])
+  // Accepts the current terms unless the test says not to (sign-up shows the terms line).
+  if (o.terms !== false) await acceptTerms(db, id)
   return id
+}
+
+export async function currentTerms(db: Db): Promise<string> {
+  return (await db.root.query(`select public.setting_text('terms_version', '') as v`)).rows[0].v as string
+}
+
+export async function acceptTerms(db: Db, userId: string): Promise<void> {
+  await db.svc.query(`select public.record_consent($1, 'terms', $2, null, 'test')`, [userId, await currentTerms(db)])
 }
 
 export async function makeAdmin(db: Db): Promise<string> {

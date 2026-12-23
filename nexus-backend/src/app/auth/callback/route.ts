@@ -1,5 +1,7 @@
 import type { NextRequest } from 'next/server'
+import { acceptTermsOnSignIn } from '@/lib/consent'
 import { env } from '@/lib/env'
+import { clientIp, hashIp } from '@/lib/http'
 import { safeNext } from '@/lib/redirects'
 import { serverClient } from '@/lib/supabase-server'
 
@@ -11,7 +13,8 @@ export async function GET(req: NextRequest) {
   const next = safeNext(url.searchParams.get('next')) // exact allow-list, never an outside address
   if (!code || code.length > 512) return Response.redirect(`${base}/login?error=sign_in_failed`, 302)
   const supabase = await serverClient()
-  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) return Response.redirect(`${base}/login?error=sign_in_failed`, 302)
+  if (data.user) await acceptTermsOnSignIn(data.user.id, hashIp(clientIp(req)), 'google')
   return Response.redirect(`${base}${next}`, 302)
 }

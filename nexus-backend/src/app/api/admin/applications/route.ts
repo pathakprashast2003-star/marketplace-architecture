@@ -9,7 +9,7 @@ export const GET = route(async (req: NextRequest) => {
   const view = new URL(req.url).searchParams.get('view') === 'edits' ? 'edits' : 'applied'
   let q = adminClient()
     .from('creators')
-    .select('id, slug, status, updated_at, avatar_path, cover_path, about, display_name, headline, category_slug, city, region, portfolio_url, works_remote, starting_price_cents, applications_count, duplicate_of, needs_review, utm_source, ref_code, created_at')
+    .select('id, slug, status, updated_at, avatar_path, cover_path, about, display_name, headline, category_slug, city, region, portfolio_url, website_url, instagram_url, vimeo_url, youtube_url, tags, works_remote, starting_price_cents, applications_count, duplicate_of, needs_review, utm_source, ref_code, created_at')
     .order('created_at', { ascending: true })
     .limit(100)
   q = view === 'edits' ? q.eq('needs_review', true) : q.eq('status', 'applied')

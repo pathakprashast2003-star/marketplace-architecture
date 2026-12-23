@@ -37,10 +37,11 @@ plan, tests first, adversarial review, fix, gate.
 | `POST /api/auth/otp`, `/api/auth/verify` | anyone | Email sign-in code |
 | `GET /api/auth/google`, `/auth/callback` | anyone | Google sign-in |
 | `POST /api/profile` | signed in | Name + date of birth (age gate) |
+| `POST /api/consent` | signed in | Record acceptance of the current Terms (`kind: terms`) or "I'm 18+" (`kind: adult`) |
 | `GET /api/me` | signed in | Dashboard data |
 | `POST /api/apply` | verified adult | Creator application |
 | `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile |
-| `GET /api/creators`, `/api/creators/[slug]` | anyone | Search and public profile |
+| `GET /api/creators`, `/api/creators/[slug]` | anyone | Search (`q`, `category`, `city`, `tag`, price) and public profile |
 | `GET /api/creators/[slug]/contact` | verified adult | Creator contact details |
 | `POST /api/saves`, `/api/reports`, `/api/reviews` | signed in | Save, report, review |
 | `POST /api/inquiries`, `/[id]/messages`, `/[id]/block` | verified adult | Inquiry pipeline |
@@ -48,6 +49,7 @@ plan, tests first, adversarial review, fix, gate.
 | `POST /api/stripe/webhook` | Stripe | Signature-checked, idempotent |
 | `GET /api/cron/[outbox|grace|reconcile|nightly|weekly]` | scheduler | Needs `CRON_SECRET` |
 | `/api/admin/*` | admin + MFA | Review queue, hide/unhide, moderation |
+| `POST /api/admin/users` | admin + MFA | Reset a mistaken birth date (blocked or under 18), with a logged reason |
 | `DELETE /api/account` | signed in | Delete everything |
 | `GET/POST /api/unsubscribe` | link in email | Stop update emails |
 
@@ -88,7 +90,17 @@ Without a Postgres the database tests are skipped and say so.
 
 Table `app_settings`: `grace_days` (7), `min_completeness` (40), `ranking_mode`
 (`launch` or `weighted`), `founding_trial_days` (90), `standard_trial_days` (30),
-`approval_expiry_days` (30).
+`approval_expiry_days` (30), `terms_version` (date of the current Terms; change it when the Terms
+change and everyone is asked to accept again), `adult_statement_version` (`v1`).
+
+## Who must prove what
+
+| Action | Needs |
+|---|---|
+| Apply as a creator | Verified email, real date of birth 18+, current Terms accepted |
+| Send an inquiry, see contact details | Verified email, current Terms, and either a birth date 18+ or "I'm 18 or older" ticked |
+| Review | Same as inquiry (plus the review rules) |
+| Under 13 entered by mistake | Admin reset via `POST /api/admin/users` (reason logged, person emailed) |
 
 ## Not built yet
 

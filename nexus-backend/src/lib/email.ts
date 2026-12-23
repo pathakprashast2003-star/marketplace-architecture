@@ -14,21 +14,26 @@ const day = (v: unknown): string => {
 
 // One function per email. Plain words, no promises the product does not keep.
 const TEMPLATES: Record<string, (p: Payload) => Rendered> = {
+  age_gate_reset: () => ({
+    subject: 'You can enter your date of birth again',
+    lines: ['We reset the date of birth on your Kinlo account, as you asked.', 'Sign in and enter it once more. Please check the year before you save.'],
+    cta: { label: 'Sign in', path: '/login' },
+  }),
   waitlist_confirm: (p) => ({
-    subject: "You're on the Nexus list",
+    subject: "You're on the Kinlo list",
     lines: [
-      p.role === 'creator' ? 'Thanks for your interest in listing on Nexus.' : 'We saved your request.',
+      p.role === 'creator' ? 'Thanks for your interest in listing on Kinlo.' : 'We saved your request.',
       "We'll email you when matching creators near you are approved.",
       'We only email you about this request.',
     ],
   }),
   application_received: (p) => ({
-    subject: 'We got your Nexus application',
+    subject: 'We got your Kinlo application',
     lines: [`Hi ${s(p.name, 'there')},`, 'A person reviews every application. You can keep building your profile while you wait.'],
     cta: { label: 'Check your application', path: '/application-status' },
   }),
   application_approved: (p) => ({
-    subject: p.founding_number ? `You're Founding creator #${s(p.founding_number)}` : "You're approved on Nexus",
+    subject: p.founding_number ? `You're Founding creator #${s(p.founding_number)}` : "You're approved on Kinlo",
     lines: [
       `Hi ${s(p.name, 'there')}, your profile is approved.`,
       `Your ${s(p.trial_days)} free days started today. Add a card to go live: nothing is charged until the free days end.`,
@@ -37,17 +42,17 @@ const TEMPLATES: Record<string, (p: Payload) => Rendered> = {
     cta: { label: 'Go live', path: '/billing' },
   }),
   application_rejected: (p) => ({
-    subject: 'About your Nexus application',
+    subject: 'About your Kinlo application',
     lines: [`Hi ${s(p.name, 'there')},`, "We can't approve your profile yet.", p.reason ? `Reviewer's note: ${s(p.reason)}` : '', 'You can update it and apply again.'],
     cta: { label: 'Update and re-apply', path: '/apply' },
   }),
   approval_reminder: (p) => ({
-    subject: 'Your Nexus profile is approved but not live yet',
+    subject: 'Your Kinlo profile is approved but not live yet',
     lines: [`Hi ${s(p.name, 'there')},`, `Add a card to go live. Your approval lapses on ${day(p.expires_at)}.`],
     cta: { label: 'Go live', path: '/billing' },
   }),
   approval_expired: (p) => ({
-    subject: 'Your Nexus approval has lapsed',
+    subject: 'Your Kinlo approval has lapsed',
     lines: [`Hi ${s(p.name, 'there')},`, 'You did not finish setting up within 30 days, so the approval lapsed. You can apply again any time.'],
     cta: { label: 'Apply again', path: '/apply' },
   }),
@@ -61,7 +66,7 @@ const TEMPLATES: Record<string, (p: Payload) => Rendered> = {
     cta: { label: 'Manage billing', path: '/billing' },
   }),
   profile_hidden_payment: (p) => ({
-    subject: 'Your Nexus profile is hidden',
+    subject: 'Your Kinlo profile is hidden',
     lines: [`Hi ${s(p.name, 'there')},`, 'Your payment did not go through, so your profile is hidden for now. Update your card and it comes back straight away.'],
     cta: { label: 'Update card', path: '/billing' },
   }),
@@ -72,12 +77,12 @@ const TEMPLATES: Record<string, (p: Payload) => Rendered> = {
       p.event_date ? `Date: ${s(p.event_date)}` : '',
       p.budget ? `Budget: ${s(p.budget)}` : '',
       `"${s(p.snippet)}"`,
-      'Reply from your Nexus inbox. Fast replies rank higher.',
+      'Reply from your Kinlo inbox. Fast replies rank higher.',
     ],
     cta: { label: 'Open inbox', path: `/inbox?i=${encodeURIComponent(s(p.inquiry_id))}` },
   }),
   message_new: (p) => ({
-    subject: `New message from ${s(p.from_name, 'Nexus')}`,
+    subject: `New message from ${s(p.from_name, 'Kinlo')}`,
     lines: [`"${s(p.snippet)}"`],
     cta: { label: 'Reply', path: `/inbox?i=${encodeURIComponent(s(p.inquiry_id))}` },
   }),
