@@ -1,5 +1,5 @@
 /**
- * Nexus Directory & Talent Explorer Engine (/explore)
+ * Kinlo Directory & Talent Explorer Engine (/explore)
  * High-performance faceted filtering, video reel hover preview,
  * localStorage shortlist drawer, and direct lead inquiry modal.
  */
@@ -16,7 +16,7 @@
 
   /* ── 1. CURATED 34-CREATOR DATASET ── */
   const P = 'assets/cinema_posters/';
-  const RAW_CREATORS = window.NEXUS_CREATORS || [];   // shared list: js/creators-data.js
+  const RAW_CREATORS = window.KINLO_CREATORS || [];   // shared list: js/creators-data.js
 
   // Some sample stills are tiny (400×480) and look blurry on a card: swap them for sharp photos of the same craft.
   const SHARP = {

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activate Founding 100 Trial · Kinlo</title>
+  <link rel="stylesheet" href="/css/base.css?v=live27">
+  <style>
+    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+    .card { max-width: 560px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; padding: 40px; }
+    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34D399; font-size: 0.8rem; font-weight: 600; margin-bottom: 16px; }
+    h1 { font-size: 2rem; margin: 0 0 10px; }
+    p { color: #94A3B8; line-height: 1.6; }
+    .summary { background: rgba(255,255,255,0.04); border-radius: 16px; padding: 20px; margin: 24px 0; }
+    .row { display: flex; justify-content: space-between; margin-bottom: 8px; color: #CBD5E1; }
+    .btn { width: 100%; border: none; cursor: pointer; background: #2563EB; color: #fff; padding: 14px 24px; border-radius: 999px; font-weight: 700; font-size: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="pill">✓ Approved · Founding 100</div>
+    <h1>Activate your 90-day free trial.</h1>
+    <p>Publish your Kinlo storefront today with $0.00 due now. Keep 100% of every booking.</p>
+    <div class="summary">
+      <div class="row"><span>Due today</span><strong>$0.00</strong></div>
+      <div class="row"><span>After 90 days</span><strong>$19.99 / month</strong></div>
+      <div class="row" style="margin-bottom:0;"><span>Platform commission</span><strong>0%</strong></div>
+    </div>
+    <button class="btn" id="activate-btn">Continue to Stripe ($0.00 today) →</button>
+  </div>
+  <script>
+    document.getElementById('activate-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/billing/checkout', { method: 'POST' });
+        const data = await res.json();
+        if (data.url) window.location.href = data.url;
+        else alert('Stripe checkout will launch once live keys are connected.');
+      } catch {
+        alert('Stripe checkout will launch once live keys are connected.');
+      }
+    });
+  </script>
+</body>
+</html>

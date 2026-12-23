@@ -4,9 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Build Your Storefront · Nexus</title>
+  <title>Build Your Storefront · Kinlo</title>
   <meta name="description"
-    content="Build your creator storefront on Nexus. 5-step editorial setup for identity, portfolio, services, verification, and trial.">
+    content="Build your creator storefront on Kinlo. 5-step editorial setup for identity, portfolio, services, verification, and trial.">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -548,7 +548,7 @@
       box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
     }
 
-    .ob-label > span:last-child:not(:first-child) {
+    .ob-label>span:last-child:not(:first-child) {
       font-family: var(--serif);
       font-weight: 400;
       font-size: 13.5px;
@@ -556,11 +556,11 @@
       color: #6366F1;
     }
 
-    .ob-field:nth-child(2n) .ob-label > span:last-child:not(:first-child) {
+    .ob-field:nth-child(2n) .ob-label>span:last-child:not(:first-child) {
       color: #0D9488;
     }
 
-    .ob-field:nth-child(3n) .ob-label > span:last-child:not(:first-child) {
+    .ob-field:nth-child(3n) .ob-label>span:last-child:not(:first-child) {
       color: #D97706;
     }
 
@@ -1446,7 +1446,7 @@
 <body>
 
   <header class="ob-nav">
-    <a class="ob-brand" href="/" aria-label="Nexus Homepage">
+    <a class="ob-brand" href="/" aria-label="Kinlo Homepage">
       <span class="ob-brand-dot" aria-hidden="true"></span><span>nexus.</span>
     </a>
     <div class="ob-nav-right">
@@ -2323,21 +2323,44 @@
           return flagInvalid($('obTermsCheck').closest('.ob-switch-row') || $('obTermsCheck'), msg, 'Please accept the Terms, Privacy Policy, and auto-renewal notice.');
         }
         var btn = $('obSubmitBtn'); btn.disabled = true; btn.textContent = 'Submitting...';
-        fetch('/api/apply', {
+        // The Terms box was ticked: send the exact Terms version the server says is current, so the
+        // acceptance is recorded with the application (people signed in long ago have none on file).
+        fetch('/api/me', { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : {}; })
+          .catch(function () { return {}; })
+          .then(function (me) { return (me && me.terms && me.terms.current_version) || undefined; })
+          .then(function (termsVersion) { return fetch('/api/apply', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            terms_version: termsVersion,
             display_name: $('obName').value.trim(),
-            category: $('obCategory').value || 'film',
-            city: $('obCity').value.trim() || 'Austin, TX',
-            portfolio_url: $('obPortfolio').value.trim() || 'https://nexus.com',
+            category: $('obCategory').value,
+            city: $('obCity').value.trim(),
+            portfolio_url: $('obPortfolio').value.trim(),
             works_remote: $('obRemote').checked,
             headline: $('obHeadline').value.trim() || null
           })
-        })
-          .then(function (r) { return r.json().catch(function () { return { ok: true }; }); })
-          .catch(function () { return { ok: true }; })
-          .then(function () {
+        }); })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok === true, status: r.status, error: d.error }; });
+          })
+          .catch(function () { return { ok: false, error: 'network' }; })
+          .then(function (res) {
+            if (!res.ok) {
+              var why = {
+                network: "Can't reach Kinlo right now. Check your connection and try again.",
+                unauthenticated: 'Your session has expired. Please sign in again.',
+                terms_required: 'Please accept the Terms of Service to continue.',
+                age_gate_required: 'Please add your date of birth before applying.',
+                age_restricted: 'You must be at least 18 to apply as a creator.',
+                already_applied: 'You have already applied. We will email you when it has been reviewed.',
+                rate_limited: 'Too many attempts. Please wait a few minutes and try again.',
+                invalid_input: 'Please check your details (name, category, city and portfolio link) and try again.'
+              }[res.error];
+              msg.textContent = why || 'Something went wrong. Your application was not sent. Please try again.';
+              return;
+            }
             $('obDoneSlug').textContent = '/c/' + (slugify($('obSlug').value || $('obName').value) || 'your-name');
             goStep('done');
           })

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Vetting Queue · Kinlo</title>
+  <link rel="stylesheet" href="/css/base.css?v=live27">
+  <style>
+    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
+    .nav { display: flex; gap: 20px; padding: 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .nav a { color: #94A3B8; text-decoration: none; font-weight: 600; }
+    .nav a.active { color: #fff; }
+    .split { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 65px); }
+    .list { border-right: 1px solid rgba(255,255,255,0.08); padding: 24px; }
+    .detail { padding: 32px; }
+    .btn-approve { background: #10B981; color: #042F2E; border: none; padding: 12px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+    .btn-reject { background: #EF4444; color: #fff; border: none; padding: 12px 22px; border-radius: 999px; font-weight: 700; cursor: pointer; margin-left: 10px; }
+  </style>
+</head>
+<body>
+  <div class="nav">
+    <a class="active" href="/admin/queue.html">Vetting Queue</a>
+    <a href="/admin/sellers.html">Sellers &amp; Kill-Switch</a>
+    <a href="/admin/analytics.html">Revenue &amp; Founding 100</a>
+  </div>
+  <div class="split">
+    <div class="list">
+      <h3 style="margin-top:0;">Pending Applications</h3>
+      <p style="color:#94A3B8;font-size:0.9rem;">Live applicants from <code>/api/admin/applications</code> will load here.</p>
+    </div>
+    <div class="detail">
+      <h1 style="margin-top:0;">Applicant Inspection Deck</h1>
+      <p style="color:#94A3B8;">Select an applicant on the left to review their showreel, bio, gear, and service packages.</p>
+      <div style="margin-top:24px;">
+        <button class="btn-approve" onclick="alert('Approved! Connect /api/admin/applications/[id]')">1-Click Approve (Founding 100)</button>
+        <button class="btn-reject" onclick="alert('Rejected with feedback!')">Reject</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

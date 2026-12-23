@@ -165,7 +165,7 @@ function Cell({
 }
 
 /* ─── Main export ──────────────────────────────────────────────────────────── */
-export function NexusComparisonSection({
+export function KinloComparisonSection({
   initialBillings = 105000,
   onSelectPlan,
 }: {
@@ -209,7 +209,7 @@ export function NexusComparisonSection({
     if (onSelectPlan) {
       onSelectPlan(plan);
     } else if (typeof window !== "undefined" && (window as any).openInquiryModal) {
-      (window as any).openInquiryModal("Nexus Direct Membership", "Curated Commercial Roster");
+      (window as any).openInquiryModal("Kinlo Direct Membership", "Curated Commercial Roster");
     }
   };
 
@@ -271,7 +271,7 @@ export function NexusComparisonSection({
                   {/* intentionally empty */}
                 </th>
 
-                {/* Nexus Direct */}
+                {/* Kinlo Direct */}
                 <th scope="col" className="py-7 px-6 text-center w-[22%] bg-[#FAF7F2] border-l border-slate-900/[0.07] align-bottom"> {/* taste-skill-ignore */}
                   <div className="flex flex-col items-center gap-1.5 pb-1">
                     <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C55221]/10 ${TNR} text-[11px] font-bold text-[#C55221] tracking-wide uppercase`}>
@@ -482,4 +482,4 @@ export function NexusComparisonSection({
   );
 }
 
-export default NexusComparisonSection;
+export default KinloComparisonSection;

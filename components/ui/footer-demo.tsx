@@ -17,11 +17,11 @@ declare global {
   }
 }
 
-export interface NexusFooterProps {
+export interface KinloFooterProps {
   className?: string;
 }
 
-export function NexusFooter({ className }: NexusFooterProps) {
+export function KinloFooter({ className }: KinloFooterProps) {
   const triggerInquiry = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (
       typeof window !== "undefined" &&
@@ -103,12 +103,12 @@ export function NexusFooter({ className }: NexusFooterProps) {
       }}
       socialLinks={socialLinks}
       columns={columns}
-      copyright="© 2026 Nexus. All rights reserved."
+      copyright="© 2026 Kinlo. All rights reserved."
       legalLinks={legalLinks}
     />
   );
 }
 
 export function FooterDemo() {
-  return <NexusFooter className="border-t border-slate-200 bg-white" />;
+  return <KinloFooter className="border-t border-slate-200 bg-white" />;
 }

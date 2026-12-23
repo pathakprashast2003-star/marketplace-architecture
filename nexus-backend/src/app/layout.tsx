@@ -1,4 +1,4 @@
-export const metadata = { title: 'Nexus' }
+export const metadata = { title: 'Kinlo' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -16,13 +16,17 @@
   var SITEKEY = meta ? meta.content : '';
 
   var MESSAGES = {
-    network: "Can't reach Nexus right now. Check your connection and try again.",
+    network: "Can't reach Kinlo right now. Check your connection and try again.",
     rate_limited: 'Too many attempts. Please wait a few minutes and try again.',
     bot_check_failed: "We couldn't confirm you're a person. Please try again.",
     invalid_code: "That code isn't right or has expired. Check your email and try again.",
     invalid_input: 'Please check what you entered and try again.',
     unauthenticated: 'Your session has expired. Please start again.',
-    age_restricted: 'You must be at least 18 to create a creator account.'
+    age_restricted: 'You must be at least 18 to continue.',
+    terms_required: 'Please accept the Terms of Service and Privacy Policy to continue.',
+    terms_outdated: 'Our Terms were just updated. Please reload the page and accept them again.',
+    adult_confirmation_required: 'Please confirm you are 18 or older to contact creators.',
+    age_gate_required: 'Please enter your date of birth to continue.'
   };
 
   function post(path, body) {
@@ -92,5 +96,5 @@
     return !!(hp && hp.value);
   }
 
-  window.NexusAuth = { post: post, message: message, token: token, trapped: trapped };
+  window.KinloAuth = { post: post, message: message, token: token, trapped: trapped };
 })();

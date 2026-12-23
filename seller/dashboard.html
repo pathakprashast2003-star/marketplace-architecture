@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creator Dashboard · Kinlo</title>
+  <link rel="stylesheet" href="/css/base.css?v=live27">
+  <style>
+    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
+    .wrap { max-width: 1120px; margin: 48px auto; padding: 0 24px; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .stat { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 22px; }
+    .stat .label { color: #94A3B8; font-size: 0.85rem; }
+    .stat .val { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 24px; }
+    .btn { display: inline-block; background: #2563EB; color: #fff; padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; }
+    .btn-ghost { background: rgba(255,255,255,0.07); color: #F8FAFC; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 style="margin:0;">Creator Command Center</h1>
+        <p style="color:#94A3B8;margin:6px 0 0;">Manage your storefront, incoming client leads, and Founding 100 billing.</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a class="btn btn-ghost" href="/seller/storefront-editor.html">Edit Storefront</a>
+        <button class="btn" id="billing-btn">Stripe Billing Portal</button>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="stat"><div class="label">Storefront Status</div><div class="val" style="color:#34D399;">Live</div></div>
+      <div class="stat"><div class="label">Founding Trial</div><div class="val">90 Days Free</div></div>
+      <div class="stat"><div class="label">New Client Leads</div><div class="val" id="lead-count">0</div></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0;">Recent Inquiries</h2>
+      <p style="color:#94A3B8;">Incoming project briefs from clients will appear here and in your email inbox.</p>
+    </div>
+  </div>
+  <script>
+    document.getElementById('billing-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/billing/portal', { method: 'POST' });
+        const data = await res.json();
+        if (data.url) window.location.href = data.url;
+        else alert('Stripe Billing Portal will open once live keys are connected.');
+      } catch {
+        alert('Stripe Billing Portal will open once live keys are connected.');
+      }
+    });
+  </script>
+</body>
+</html>

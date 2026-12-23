@@ -18,7 +18,7 @@
     // Upwork/Fiverr takes roughly 20% on creative billings
     const upworkCut = billings * 0.20;
     
-    // Nexus charges $19.99/mo ($239.88/yr)
+    // Kinlo charges $19.99/mo ($239.88/yr)
     const nexusCost = 239.88;
     const netSavings = upworkCut - nexusCost;
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Log in · Nexus — 0% Commission Creator Marketplace</title>
-  <meta name="description" content="Log in to your Nexus account with a one-time email code or Google. No password needed.">
+  <title>Log in · Kinlo — 0% Commission Creator Marketplace</title>
+  <meta name="description" content="Log in to your Kinlo account with a one-time email code or Google. No password needed.">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -564,7 +564,7 @@
 </head>
 <body>
   <header class="nx-auth-nav">
-    <a href="/" class="nx-auth-brand" aria-label="Nexus Homepage">
+    <a href="/" class="nx-auth-brand" aria-label="Kinlo Homepage">
       <span class="nx-auth-brand-dot" aria-hidden="true"></span>
       <span>nexus.</span>
     </a>
@@ -588,8 +588,8 @@
 
       <div class="jn-grid">
         <!-- LEFT HALF: Signature Blue Brand Panel -->
-        <aside class="jn-login-aside" aria-label="Nexus member benefits">
-          <p class="jn-k">NEXUS MEMBER ACCESS</p>
+        <aside class="jn-login-aside" aria-label="Kinlo member benefits">
+          <p class="jn-k">KINLO MEMBER ACCESS</p>
           <h2>Direct work, <em>zero</em> middlemen.</h2>
           <p>Pick up right where you left off — manage client briefs, shortlist talent, or update your verified storefront.</p>
           <span class="jn-glass-pill">0% Commission · Direct Bookings</span>
@@ -601,7 +601,7 @@
           <!-- STEP 1: Email or Google -->
           <section class="auth-step is-on" id="stepLoginStart" aria-labelledby="h1LoginStart">
             <p class="jn-k">LOG IN</p>
-            <h2 id="h1LoginStart" tabindex="-1">Log in to <em>Nexus.</em></h2>
+            <h2 id="h1LoginStart" tabindex="-1">Log in to <em>Kinlo.</em></h2>
             <p class="jn-p">Enter your email for a one-time 6-digit code, or continue with Google.</p>
 
             <a class="jn-btn is-google btn-google" id="googleLoginBtn" href="/api/auth/google" rel="nofollow">
@@ -626,7 +626,7 @@
             <p class="jn-terms">By continuing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
 
             <div class="jn-fine">
-              <span>Don't have an account? <a href="/signup">Sign up for Nexus</a></span>
+              <span>Don't have an account? <a href="/signup">Sign up for Kinlo</a></span>
               <span>Looking to hire creative talent? <a href="/explore">Browse directory →</a></span>
             </div>
           </section>
@@ -652,7 +652,7 @@
             </div>
 
             <div class="jn-fine">
-              <span>Don't have an account? <a href="/signup">Sign up for Nexus</a></span>
+              <span>Don't have an account? <a href="/signup">Sign up for Kinlo</a></span>
             </div>
           </section>
 
@@ -741,14 +741,14 @@
           if (firstInput) firstInput.focus();
         }, 100);
       }
-      if (NexusAuth.trapped(this)) return showCodeStep(); // bot: look normal, send nothing
+      if (KinloAuth.trapped(this)) return showCodeStep(); // bot: look normal, send nothing
 
       busy(sendCodeBtn, true);
-      NexusAuth.token($('tsLogin'))
-        .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: email, turnstileToken: t }); })
+      KinloAuth.token($('tsLogin'))
+        .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: email, turnstileToken: t }); })
         .then(function (r) {
           busy(sendCodeBtn, false);
-          if (!r.ok) return say(msgStart, NexusAuth.message(r, 'Unable to send your code right now. Please try again.'), 'bad');
+          if (!r.ok) return say(msgStart, KinloAuth.message(r, 'Unable to send your code right now. Please try again.'), 'bad');
           showCodeStep();
         });
     });
@@ -834,11 +834,11 @@
       say(msgCode, '');
       busy(verifyBtn, true);
 
-      NexusAuth.post('/api/auth/verify', { email: email, code: code })
+      KinloAuth.post('/api/auth/verify', { email: email, code: code })
         .then(function (r) {
           busy(verifyBtn, false);
           if (!r.ok) {
-            say(msgCode, NexusAuth.message(r, 'That code didn\'t work. Please try again.'), 'bad');
+            say(msgCode, KinloAuth.message(r, 'That code didn\'t work. Please try again.'), 'bad');
             codeInputs().forEach(function (i) { i.value = ''; i.classList.remove('filled'); });
             var first = codeInputs()[0];
             if (first) first.focus();
@@ -872,12 +872,12 @@
 
     resendBtn.addEventListener('click', function () {
       resendBtn.disabled = true;
-      NexusAuth.token($('tsLogin'))
-        .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: email, turnstileToken: t }); })
+      KinloAuth.token($('tsLogin'))
+        .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: email, turnstileToken: t }); })
         .then(function (r) {
           if (!r.ok) {
             resendBtn.disabled = false;
-            return say(msgCode, NexusAuth.message(r, 'Unable to send a new code. Please try again.'), 'bad');
+            return say(msgCode, KinloAuth.message(r, 'Unable to send a new code. Please try again.'), 'bad');
           }
           say(msgCode, 'A new code has been sent to your email.', 'ok');
           startResendTimer();

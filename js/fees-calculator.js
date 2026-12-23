@@ -70,7 +70,7 @@
         });
         applyBudgetValues(5000);
       }
-      /* Subtle cursor-reactive specular sheen on Royal Cobalt Nexus Card & Slate Obsidian Banner */
+      /* Subtle cursor-reactive specular sheen on Royal Cobalt Kinlo Card & Slate Obsidian Banner */
       if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
         document.querySelectorAll('#fees .ct-card.is-hero, #founding .nx-found-banner').forEach(surface => {
           surface.addEventListener('mousemove', (e) => {

@@ -4,9 +4,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Join Nexus · Find your creative or be found</title>
+  <title>Join Kinlo · Find your creative or be found</title>
   <meta name="description"
-    content="Sign up for Nexus. Choose whether you're looking to hire vetted creative talent or claim a founding creator spot with 0% commission.">
+    content="Sign up for Kinlo. Choose whether you're looking to hire vetted creative talent or claim a founding creator spot with 0% commission.">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24' fill='none'%3E%3Cpath d='M6.2 19.8L10.6 4.4L20.8 19.6L25.4 4.2' stroke='%233B54EE' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -1133,7 +1133,7 @@
 
   <!-- Clean Editorial Top Nav -->
   <header class="nx-auth-nav">
-    <a class="nx-auth-brand" href="/" aria-label="Nexus Homepage">
+    <a class="nx-auth-brand" href="/" aria-label="Kinlo Homepage">
       <span class="nx-auth-brand-dot"></span>nexus.
     </a>
     <div class="nx-auth-nav-actions">
@@ -1319,7 +1319,7 @@
           <div class="jn-step" id="creatorStep3" hidden>
             <p class="jn-k">CREATOR PROFILE · STEP 3 OF 3</p>
             <h3>A bit <em>about you.</em></h3>
-            <p class="jn-p">Creators on Nexus must be at least 18 years old to open a commercial storefront.</p>
+            <p class="jn-p">Creators on Kinlo must be at least 18 years old to open a commercial storefront.</p>
 
             <form id="creatorAboutForm" novalidate>
               <label class="jn-l" for="creatorName">Full name / Studio name</label>
@@ -1369,7 +1369,7 @@
             <p class="jn-k">AGE REQUIREMENT</p>
             <h3>Age requirement <em>not met.</em></h3>
             <p class="jn-p">
-              To register as a commercial creator and accept paid client bookings on Nexus, you must be at least 18
+              To register as a commercial creator and accept paid client bookings on Kinlo, you must be at least 18
               years of age.
             </p>
             <a class="jn-btn is-google" href="/">Return to Homepage</a>
@@ -1385,7 +1385,7 @@
               </svg>
             </div>
             <p class="jn-k">ACCOUNT CREATED</p>
-            <h2>You're in! Welcome to <em>Nexus.</em></h2>
+            <h2>You're in! Welcome to <em>Kinlo.</em></h2>
             <p class="jn-p">
               Your founding creator account has been created. Next, we'll set up your showreel, bio, disciplines, and
               pricing.
@@ -1580,14 +1580,14 @@
           setupOtpGrid($('clientOtpGrid'), $('clientVerifyBtn'));
           startResendCooldown($('clientResendBtn'), 'clientResend');
         }
-        if (NexusAuth.trapped(this)) return showClientCode(); // bot: look normal, send nothing
+        if (KinloAuth.trapped(this)) return showClientCode(); // bot: look normal, send nothing
 
         busy(btn, true);
-        NexusAuth.token($('tsClient'))
-          .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: val, intent: 'client', turnstileToken: t }); })
+        KinloAuth.token($('tsClient'))
+          .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: val, intent: 'client', turnstileToken: t }); })
           .then(function (r) {
             busy(btn, false);
-            if (!r.ok) return say(msg, NexusAuth.message(r, 'Unable to send your code right now. Please try again.'), 'err');
+            if (!r.ok) return say(msg, KinloAuth.message(r, 'Unable to send your code right now. Please try again.'), 'err');
             showClientCode();
           });
       });
@@ -1598,11 +1598,11 @@
         var msg = $('clientMsg2');
         btn.disabled = true;
         btn.textContent = 'Sending...';
-        NexusAuth.token($('tsClient'))
-          .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: email, intent: 'client', turnstileToken: t }); })
+        KinloAuth.token($('tsClient'))
+          .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: email, intent: 'client', turnstileToken: t }); })
           .then(function (r) {
             if (!r.ok) {
-              say(msg, NexusAuth.message(r, 'Unable to send a new code. Please try again.'), 'err');
+              say(msg, KinloAuth.message(r, 'Unable to send a new code. Please try again.'), 'err');
               btn.disabled = false;
               btn.textContent = 'Resend code';
               return;
@@ -1626,10 +1626,10 @@
 
         say(msg, '');
         busy(btn, true);
-        NexusAuth.post('/api/auth/verify', { email: $('clientSentEmail').textContent, code: code, intent: 'client' })
+        KinloAuth.post('/api/auth/verify', { email: $('clientSentEmail').textContent, code: code, intent: 'client' })
           .then(function (r) {
             if (!r.ok) {
-              say(msg, NexusAuth.message(r, 'Invalid code. Please double-check and try again.'), 'err');
+              say(msg, KinloAuth.message(r, 'Invalid code. Please double-check and try again.'), 'err');
               inputs.forEach(function (i) { i.value = ''; i.classList.remove('is-filled'); });
               inputs[0].focus();
               busy(btn, false);
@@ -1669,14 +1669,14 @@
           startCreatorResendTimer();
           setupOtpGrid($('creatorOtpGrid'), $('creatorVerifyBtn'));
         }
-        if (NexusAuth.trapped(this)) return showCreatorCode(); // bot: look normal, send nothing
+        if (KinloAuth.trapped(this)) return showCreatorCode(); // bot: look normal, send nothing
 
         busy(btn, true);
-        NexusAuth.token($('tsCreator'))
-          .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: val, intent: 'creator', turnstileToken: t }); })
+        KinloAuth.token($('tsCreator'))
+          .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: val, intent: 'creator', turnstileToken: t }); })
           .then(function (r) {
             busy(btn, false);
-            if (!r.ok) return say(msg, NexusAuth.message(r, 'Unable to send verification code. Please try again.'), 'err');
+            if (!r.ok) return say(msg, KinloAuth.message(r, 'Unable to send verification code. Please try again.'), 'err');
             showCreatorCode();
           });
       });
@@ -1744,11 +1744,11 @@
         say(msg, '');
         busy(btn, true);
 
-        NexusAuth.post('/api/auth/verify', { email: creatorEmail, code: code, intent: 'creator' })
+        KinloAuth.post('/api/auth/verify', { email: creatorEmail, code: code, intent: 'creator' })
           .then(function (r) {
             busy(btn, false);
             if (!r.ok) {
-              say(msg, NexusAuth.message(r, 'Invalid code. Please double-check and try again.'), 'err');
+              say(msg, KinloAuth.message(r, 'Invalid code. Please double-check and try again.'), 'err');
               inputs.forEach(function (i) { i.value = ''; i.classList.remove('is-filled'); });
               inputs[0].focus();
               return;
@@ -1782,12 +1782,12 @@
         var msg = $('creatorMsg2');
         var btn = $('creatorResendBtn');
         btn.disabled = true;
-        NexusAuth.token($('tsCreator'))
-          .then(function (t) { return NexusAuth.post('/api/auth/otp', { email: creatorEmail, intent: 'creator', turnstileToken: t }); })
+        KinloAuth.token($('tsCreator'))
+          .then(function (t) { return KinloAuth.post('/api/auth/otp', { email: creatorEmail, intent: 'creator', turnstileToken: t }); })
           .then(function (r) {
             if (!r.ok) {
               btn.disabled = false;
-              return say(msg, NexusAuth.message(r, 'Unable to send a new code. Please try again.'), 'err');
+              return say(msg, KinloAuth.message(r, 'Unable to send a new code. Please try again.'), 'err');
             }
             say(msg, 'A new code has been emailed to you.', 'ok');
             startCreatorResendTimer();
@@ -1834,7 +1834,7 @@
         }
 
         busy(btn, true);
-        NexusAuth.post('/api/profile', {
+        KinloAuth.post('/api/profile', {
           display_name: nameInput.value.trim(),
           date_of_birth: y + '-' + m + '-' + d
         })
@@ -1845,7 +1845,7 @@
               $('creatorStepUnderage').hidden = false;
               return;
             }
-            if (!r.ok) return say(msg, NexusAuth.message(r, 'Something went wrong saving your details. Please try again.'), 'err');
+            if (!r.ok) return say(msg, KinloAuth.message(r, 'Something went wrong saving your details. Please try again.'), 'err');
             $('creatorStep3').hidden = true;
             $('creatorStepDone').hidden = false;
           });

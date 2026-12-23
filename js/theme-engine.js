@@ -199,7 +199,7 @@ resetProgressBar();
   if (shareBtn) {
     shareBtn.addEventListener('click', async () => {
       const shareData = {
-        title: 'Nexus · Find the Creative Edge',
+        title: 'Kinlo · Find the Creative Edge',
         text: '0% commission creative director & production marketplace.',
         url: window.location.href
       };

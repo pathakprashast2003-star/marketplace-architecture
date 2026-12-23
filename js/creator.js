@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const ALL = window.NEXUS_CREATORS || [];
+  const ALL = window.KINLO_CREATORS || [];
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const abs = (p) => (/^(https?:)?\//.test(p) ? p : '/' + p);
   const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
@@ -38,11 +38,11 @@
     return '';
   }
 
-  /* ── Combined status line (Approved by Nexus · Availability) ── */
+  /* ── Combined status line (Approved by Kinlo · Availability) ── */
   function creatorMetaLine(approved, availability, from) {
     const items = [];
     if (approved) {
-      items.push('<span class="cpx-status-item cpx-status--approved"><span class="cpx-status-dot"></span>Approved by Nexus</span>');
+      items.push('<span class="cpx-status-item cpx-status--approved"><span class="cpx-status-dot"></span>Approved by Kinlo</span>');
     }
     if (availability === 'open') {
       items.push('<span class="cpx-status-item cpx-status--open"><span class="cpx-status-dot"></span>Taking bookings</span>');
@@ -111,7 +111,7 @@
   badge();
 
   if (!c) {
-    document.title = 'Creator not found · Nexus';
+    document.title = 'Creator not found · Kinlo';
     main.innerHTML = `
       <section class="cpx-missing">
         <p class="cpx-eyebrow">Nothing here</p>
@@ -144,9 +144,9 @@
   const isSaved = () => loadSaved().has(c.slug);
 
   (p.workMeta || []).forEach((m, i) => { if (work[i]) work[i].meta = m; });
-  document.title = c.creator + ' · ' + c.craft + ' · Nexus';
+  document.title = c.creator + ' · ' + c.craft + ' · Kinlo';
   (function setMeta() {
-    const desc = c.creator + ', ' + c.craft + ' in ' + c.city + '. ' + (p.headline || c.bio || '') + ' Contact directly on Nexus. 0% commission.';
+    const desc = c.creator + ', ' + c.craft + ' in ' + c.city + '. ' + (p.headline || c.bio || '') + ' Contact directly on Kinlo. 0% commission.';
     const url = location.origin + '/c/' + c.slug;
     const tags = { 'description': desc, 'og:title': c.creator + ' · ' + c.craft, 'og:description': desc, 'og:image': location.origin + '/' + String(c.src).replace(/^\//, ''), 'og:url': url, 'og:type': 'profile', 'twitter:card': 'summary_large_image' };
     Object.keys(tags).forEach((k) => {
@@ -160,7 +160,7 @@
     l.href = url;
   })();
   const md = document.querySelector('meta[name="description"]');
-  if (md) md.setAttribute('content', c.creator + ', ' + c.craft + ' in ' + c.city + '. ' + (p.headline || c.bio) + '. Sample profile on Nexus. 0% commission.');
+  if (md) md.setAttribute('content', c.creator + ', ' + c.craft + ' in ' + c.city + '. ' + (p.headline || c.bio) + '. Sample profile on Kinlo. 0% commission.');
 
   const ic = {
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>',
@@ -289,9 +289,9 @@
           <div class="cpx-table-wrap"><table class="cpx-table cpx-cred-table">
             <thead><tr><th scope="col">Licence or insurance</th><th scope="col">Issued by</th><th scope="col">Valid until</th><th scope="col">Status</th></tr></thead>
             <tbody>${p.credentials.map((x) => `
-              <tr><th scope="row" class="cpx-cred-n">${esc(x.name.replace(/\s*\(self-reported\)/i, ''))}</th><td>${esc(x.issuer || 'Not added')}</td><td>${esc(x.until || 'Not added')}</td><td class="cpx-cred-b ${x.checked ? 'is-ok' : ''}">${x.checked ? ic.check + 'Document checked by Nexus' : 'Not checked yet'}</td></tr>`).join('')}
+              <tr><th scope="row" class="cpx-cred-n">${esc(x.name.replace(/\s*\(self-reported\)/i, ''))}</th><td>${esc(x.issuer || 'Not added')}</td><td>${esc(x.until || 'Not added')}</td><td class="cpx-cred-b ${x.checked ? 'is-ok' : ''}">${x.checked ? ic.check + 'Document checked by Kinlo' : 'Not checked yet'}</td></tr>`).join('')}
             </tbody></table>
-            <p class="cpx-table-foot">Entered and confirmed by ${esc(first)}. Nexus checks the documents ${esc(first)} uploads. Ask for copies before you book.</p></div>` : '', sampleNote)}
+            <p class="cpx-table-foot">Entered and confirmed by ${esc(first)}. Kinlo checks the documents ${esc(first)} uploads. Ask for copies before you book.</p></div>` : '', sampleNote)}
 
         ${sec('kit', 'Kit', gear.length ? `
           <div class="cpx-table-wrap"><table class="cpx-table cpx-kit-table cpx-kit cpx-kit-grid">
@@ -313,14 +313,14 @@
             <li><b>1</b><h3>Send a request</h3><p>Tell ${esc(first)} the date, place and what you need. It is free and needs no account.</p></li>
             <li><b>2</b><h3>Get a reply</h3><p>${esc(first)} answers by email with questions or a quote.</p></li>
             <li><b>3</b><h3>Agree the details</h3><p>Settle the scope, price and deposit directly with ${esc(first)}.</p></li>
-            <li><b>4</b><h3>Pay ${esc(first)} directly</h3><p>Nexus takes no commission. Your money goes straight to ${esc(first)}.</p></li>
+            <li><b>4</b><h3>Pay ${esc(first)} directly</h3><p>Kinlo takes no commission. Your money goes straight to ${esc(first)}.</p></li>
           </ol>`)}
 
         ${sec('faq', 'Questions', (p.faq || []).length ? `
           <div class="cpx-faq">${p.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>` : '')}
 
         ${sec('reviews', 'Reviews', `
-          <div class="cpx-empty"><p class="cpx-empty-t">No reviews yet</p><p>Reviews appear after clients work with ${esc(first)} through Nexus. Only people who sent a request can leave one.</p></div>`)}
+          <div class="cpx-empty"><p class="cpx-empty-t">No reviews yet</p><p>Reviews appear after clients work with ${esc(first)} through Kinlo. Only people who sent a request can leave one.</p></div>`)}
 
         <p class="cpx-report"><button type="button" class="cpx-textbtn" id="cpxReport">Report this profile</button></p>
       </div>
@@ -414,7 +414,7 @@
     const url = location.origin + '/c/' + c.slug;
     const label = shareBtn.querySelector('span');
     try {
-      if (navigator.share) { await navigator.share({ title: c.creator + ' on Nexus', text: c.creator + ', ' + c.craft + ' in ' + c.city, url }); return; }
+      if (navigator.share) { await navigator.share({ title: c.creator + ' on Kinlo', text: c.creator + ', ' + c.craft + ' in ' + c.city, url }); return; }
       await navigator.clipboard.writeText(url);
       label.textContent = 'Link copied';
     } catch (e) {

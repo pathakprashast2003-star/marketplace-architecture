@@ -86,7 +86,7 @@
       if (pw.value.trim().length < 6) { lm.className = 'jn-msg is-err'; lm.textContent = 'Enter your password or 6-digit code.'; return bad(pw); }
       const bt = loginForm.querySelector('button[type="submit"]');
       bt.textContent = 'Signed in'; bt.classList.add('is-done'); bt.disabled = true;
-      lm.className = 'jn-msg is-ok'; lm.textContent = 'Verified. Redirecting to your Nexus workspace...';
+      lm.className = 'jn-msg is-ok'; lm.textContent = 'Verified. Redirecting to your Kinlo workspace...';
     });
   }
   if (qs.get('role') === 'creator') setMode('be');

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storefront Editor · Kinlo</title>
+  <link rel="stylesheet" href="/css/base.css?v=live27">
+  <style>
+    body { background: #080C14; color: #F8FAFC; font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
+    .wrap { max-width: 860px; margin: 48px auto; padding: 0 24px; }
+    .panel { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 28px; margin-bottom: 20px; }
+    label { display: block; color: #94A3B8; font-size: 0.85rem; margin-bottom: 6px; }
+    input, textarea { width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 10px; padding: 12px; margin-bottom: 16px; font-family: inherit; }
+    .btn { background: #2563EB; color: #fff; border: none; padding: 12px 24px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="/seller/dashboard.html" style="color:#60A5FA;text-decoration:none;">← Back to Dashboard</a>
+    <h1>Storefront Customizer</h1>
+    <div class="panel">
+      <label>Display Name / Studio</label>
+      <input type="text" placeholder="Marcus Vance">
+      <label>Bio &amp; Craft Focus</label>
+      <textarea rows="4" placeholder="Commercial DP &amp; aerial cinematographer..."></textarea>
+      <label><input type="checkbox" style="width:auto;margin-right:8px;"> Vacation Mode (temporarily hide storefront from directory)</label>
+      <button class="btn" onclick="alert('Saved! Connect /api/creator to persist changes.')">Save Changes</button>
+    </div>
+  </div>
+</body>
+</html>

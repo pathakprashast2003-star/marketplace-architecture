@@ -1,4 +1,4 @@
-/* ── Nexus sample creators: ONE shared list ─────────────────────────────────
+/* ── Kinlo sample creators: ONE shared list ─────────────────────────────────
    Used by the Explore page, the creator profile page (/c/<slug>) and anywhere
    else that needs creator data. Edit creators here only.
    Every path is relative to the site root ("assets/..."). */
@@ -624,7 +624,7 @@
     { rating: 4.8, reviewsCount: 16, billed: '$92k+ billed',  sla: 'Replies under 3h', direct: true }
   ];
 
-  window.NEXUS_CREATORS = RAW.map((c, i) => {
+  window.KINLO_CREATORS = RAW.map((c, i) => {
     const heroImage = sharpSrc(c);
     const trustStat = TRUST_STATS[i % TRUST_STATS.length];
     return Object.assign({}, c, {
@@ -638,5 +638,5 @@
       profile: sampleProfile(c, i)
     });
   });
-  window.NEXUS_CREATOR_URL = (nameOrSlug) => '/c/' + (nameOrSlug.includes(' ') || /[A-Z]/.test(nameOrSlug) ? slug(nameOrSlug) : nameOrSlug);
+  window.KINLO_CREATOR_URL = (nameOrSlug) => '/c/' + (nameOrSlug.includes(' ') || /[A-Z]/.test(nameOrSlug) ? slug(nameOrSlug) : nameOrSlug);
 })();

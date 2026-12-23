@@ -9,7 +9,7 @@
                   handwritten arrows draw themselves
      Join       – trust ticks rise, the two-sided card opens from its centre seam
      Economics  – calculator wipes in from the left; the three price cards are
-                  dealt from a fanned stack in the middle, Nexus lands last
+                  dealt from a fanned stack in the middle, Kinlo lands last
      How        – step lines draw left→right; cards arrive from four directions
                   (left, right, below-left, below-right); radar rings ripple,
                   avatars fly out from the centre
