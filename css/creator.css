@@ -3054,3 +3054,7 @@ body.cpx-body .cpx .cpx-thumb-cap span { font: italic 400 13px "Times New Roman"
   body.cpx-body .cpx table.cpx-class-table tbody td.is-act { order: 11; }
 }
 @media (max-width: 640px) { body.cpx-body .cpx table.cpx-table.cpx-class-table tbody tr:nth-child(n) > :is(th, td):nth-child(n) { border: 0 !important; box-shadow: none !important; } }
+
+/* A very long name, place or tag is cut with … instead of widening the page on a phone. */
+.cpx-fact-label, .cpx-about-tags span, .cpx-textlink { display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.cpx-facts li, .cpx-about-grid > div { min-width: 0; max-width: 100%; }

@@ -53,7 +53,7 @@ plan, tests first, adversarial review, fix, gate.
 | `POST /api/inquiries`, `/[id]/messages`, `/[id]/block` | verified adult | Inquiry pipeline |
 | `GET /api/inquiries`, `/api/inquiries/[id]` | signed in | Inbox (`as`, `status`, `page`) and one thread (`before`, `limit`); others' threads answer 404 |
 | `GET /api/auth/mfa`, `POST /api/auth/mfa/enroll`, `/verify` | signed in (adding an app: admins only) | Authenticator app: status, add (QR + secret), check a 6-digit code (session becomes aal2). Adding an app emails the account |
-| `POST /api/billing/checkout`, `/portal` | creator | Stripe Checkout and Customer Portal |
+| `POST /api/billing/checkout`, `/portal` | creator | Stripe Checkout and Customer Portal (Stripe unreachable: `502 billing_unavailable`, `retry-after`) |
 | `POST /api/stripe/webhook` | Stripe | Signature-checked, idempotent |
 | `GET /api/cron/[outbox|grace|reconcile|nightly|weekly]` | scheduler | Needs `CRON_SECRET` |
 | `/api/admin/*` | admin + MFA | Review queue, hide/unhide, moderation |
@@ -64,7 +64,7 @@ plan, tests first, adversarial review, fix, gate.
 
 ## Setup (once the accounts exist)
 
-1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0010`
+1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0011`
    (SQL editor or `supabase db push`). Turn on point-in-time recovery / daily backups.
 2. **Supabase Auth**:
    - Enable Email (set the email template to show the 6-digit `{{ .Token }}`) and Google.
@@ -129,6 +129,9 @@ change and everyone is asked to accept again), `adult_statement_version` (`v1`).
 | Send an inquiry, see contact details | Verified email, current Terms, and either a birth date 18+ or "I'm 18 or older" ticked |
 | Review | Same as inquiry (plus the review rules) |
 | Under 13 entered by mistake | Admin reset via `POST /api/admin/users` (reason logged, person emailed) |
+
+Ages are counted on the calendar date of the last time zone on Earth (UTC-12), so nobody passes 13 or 18 before
+their birthday has started where they live (people east of it may wait up to a day).
 
 ## Not built yet
 

@@ -27,6 +27,14 @@
  *                                        scaled down (same type and name, quality 0.85, EXIF rotation applied).
  *                                        Resolves the original file if it is small enough, the result is not
  *                                        smaller, or anything fails. Never rejects.
+ *   KinloApp.MAX_ORIGINAL_BYTES       -> 30 MB: refuse a photo bigger than this before decoding it (phones choke on it).
+ *   KinloApp.isImageBytes(file)       -> Promise<boolean>: the bytes really are a JPEG, PNG or WebP (a HEIC or PDF
+ *                                        renamed .jpg is not). Check the file you are about to upload.
+ *
+ * A signed-in page (one that passed guard()) that gets 401 from any call goes to /login?redirect=<here>, and is
+ * loaded again if the browser restores it from the back/forward cache (so nothing private shows after sign-out).
+ * A 2xx answer that is not JSON, or a GET with an empty body, is treated as server_error (a proxy error page,
+ * a cut-off body), never as "no data".
  */
 (function () {
   'use strict';
@@ -50,6 +58,7 @@
     age_restricted: 'You must be at least 18 to continue.',
     age_gate_required: 'Please enter your date of birth to continue.',
     adult_confirmation_required: 'Please confirm you are 18 or older to contact creators.',
+    billing_unavailable: 'We can\u2019t reach our payment provider right now. Please try again in a minute.',
     image_not_approved: 'Only your approved photos can be your profile photo or cover. Pick one from your gallery once a person has approved it.'
   };
 
@@ -70,6 +79,8 @@
     return err;
   }
 
+  var guarded = false; // this page passed guard(): it shows signed-in data
+
   function api(method, path, body) {
     var init = {
       method: (method || 'GET').toUpperCase(),
@@ -84,15 +95,24 @@
       function (res) {
         return res.text().then(function (text) {
           var data = null;
+          var broken = false;
           if (text) {
-            try { data = JSON.parse(text); } catch (e) { data = null; }
+            try { data = JSON.parse(text); } catch (e) { broken = true; }
           }
-          if (res.ok) return data;
+          if (res.ok) {
+            // not JSON, or a read with nothing in it: a proxy error page or a cut-off answer, not "no data"
+            if (broken || (!text && init.method === 'GET')) throw apiError('server_error', res.status);
+            return data;
+          }
           var code = (data && data.error) || (res.status === 401 ? 'unauthenticated'
             : res.status === 403 ? 'forbidden' : res.status === 404 ? 'not_found'
               : res.status === 429 ? 'rate_limited' : res.status >= 500 ? 'server_error' : 'unknown');
           if (code === 'mfa_required' && location.pathname !== '/admin/mfa') {
             location.assign('/admin/mfa?redirect=' + encodeURIComponent(here()));
+          }
+          // The session ended while a signed-in page was open (expired, or signed out in another tab).
+          if (res.status === 401 && guarded && path.indexOf('/api/auth/') !== 0) {
+            location.replace('/login?redirect=' + encodeURIComponent(here()));
           }
           throw apiError(code, res.status, data);
         });
@@ -196,6 +216,7 @@
         location.replace('/login?redirect=' + encodeURIComponent(here()));
         return null;
       }
+      guarded = true;
       var state = creatorState(m);
       var roleOk = !roles || roles.indexOf(m.role) !== -1;
       var statusOk = !statuses || statuses.indexOf(state) !== -1 ||
@@ -368,6 +389,7 @@
         var f = box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
         var first = f[0], last = f[f.length - 1];
+        if (!box.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
@@ -397,8 +419,11 @@
     return handle;
   }
 
+  var confirming = false;
   function confirmBox(opts) {
     opts = opts || {};
+    if (confirming) return Promise.resolve(false); // a double submit must not stack a second box (or act twice)
+    confirming = true;
     return modal({
       title: opts.title || 'Are you sure?',
       body: opts.body || '',
@@ -406,7 +431,7 @@
         { label: opts.cancelText || 'Cancel', kind: 'secondary', value: false },
         { label: opts.confirmText || 'Confirm', kind: opts.danger ? 'danger' : 'primary', value: true }
       ]
-    }).result.then(function (v) { return v === true; });
+    }).result.then(function (v) { confirming = false; return v === true; });
   }
 
   var SHRINK_EDGE = 2000;
@@ -431,6 +456,19 @@
     }).catch(function () { return file; });
   }
 
+  // Back/forward can bring a signed-in page back from memory after signing out: load it again so the guard decides.
+  window.addEventListener('pageshow', function (e) { if (e.persisted && guarded) location.reload(); });
+
+  var MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
+  function isImageBytes(file) {
+    if (!file || !file.size || typeof file.slice !== 'function') return Promise.resolve(false);
+    return file.slice(0, 12).arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf);
+      var at = function (i, s) { for (var k = 0; k < s.length; k++) if (b[i + k] !== s.charCodeAt(k)) return false; return true; };
+      return (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) || (b[0] === 0x89 && at(1, 'PNG')) || (at(0, 'RIFF') && at(8, 'WEBP'));
+    }, function () { return false; });
+  }
+
   window.KinloApp = {
     api: api,
     me: me,
@@ -447,6 +485,8 @@
     modal: modal,
     confirm: confirmBox,
     esc: esc,
-    shrinkImage: shrinkImage
+    shrinkImage: shrinkImage,
+    MAX_ORIGINAL_BYTES: MAX_ORIGINAL_BYTES,
+    isImageBytes: isImageBytes
   };
 })();

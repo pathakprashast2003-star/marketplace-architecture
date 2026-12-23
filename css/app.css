@@ -39,6 +39,8 @@
 
 html[data-guard="pending"] body > :not(.app-loading):not(.app-toasts) { visibility: hidden; }
 
+body { overflow-wrap: anywhere; }
+
 .app-body {
   margin: 0;
   min-height: 100vh;

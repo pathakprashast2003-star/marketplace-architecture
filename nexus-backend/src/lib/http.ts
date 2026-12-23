@@ -41,6 +41,11 @@ export function route<C = unknown>(fn: Handler<C>, opts: { sameOrigin?: boolean;
         return json({ error: 'invalid_input', fields: [...new Set(e.issues.map((i) => i.path.join('.')))] }, 400, cors)
       }
       report(e, `${req.method} ${new URL(req.url).pathname}`)
+      // Stripe unreachable, overloaded or failing on its side: a clean "try again shortly", not "our bug".
+      const stripeType = (e as { type?: unknown } | null)?.type
+      if (stripeType === 'StripeConnectionError' || stripeType === 'StripeAPIError' || stripeType === 'StripeRateLimitError') {
+        return json({ error: 'billing_unavailable' }, 502, { 'retry-after': '30', ...cors })
+      }
       return json({ error: 'server_error' }, 500, cors)
     }
   }

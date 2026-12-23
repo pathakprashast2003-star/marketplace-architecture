@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
-const text = (max: number, min = 0) => z.string().trim().min(min).max(max)
+// Something a person can see: not only spaces, zero-width/format characters, combining marks or blank fillers.
+const VISIBLE = /[^\s\p{Cc}\p{Cf}\p{Z}\p{M}\u115F\u1160\u3164\uFFA0\u2800]/u
+const text = (max: number, min = 0) => {
+  const t = z.string().trim().min(min).max(max)
+  return min > 0 ? t.refine((v) => VISIBLE.test(v), 'nothing visible') : t
+}
+// An optional profile text: blank means "none" (stored as null), so re-saving a blank field is not a change.
+const blankNull = (max: number) => text(max).nullable().transform((v) => v || null)
 const optText = (max: number) => z.string().trim().max(max).optional().nullable()
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email())
 const token = z.string().max(2048).optional()
@@ -24,6 +31,7 @@ const tag = z
   .transform((t) => t.trim().replace(/\s+/g, ' '))
   .pipe(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 .+&'\/#-]{1,39}$/))
 const VERSION = text(40, 1)
+const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10)
 const CATEGORIES = ['film', 'aerial', 'photo', 'art', 'd3', 'other', 'class', 'pottery', 'crochet', 'painting', 'cooking', 'music'] as const
 
 export const waitlistCreate = z.object({
@@ -73,12 +81,12 @@ export const application = z.object({
 export const creatorPatch = z
   .object({
     display_name: text(80, 2),
-    headline: text(140).nullable(),
-    about: text(4000).nullable(),
+    headline: blankNull(140),
+    about: blankNull(4000),
     category_slug: z.enum(CATEGORIES),
     city: text(80, 2),
-    region: text(80).nullable(),
-    country: text(80).nullable(),
+    region: blankNull(80),
+    country: blankNull(80),
     works_remote: z.boolean(),
     starting_price_cents: cents.nullable(),
     price_on_request: z.boolean(),
@@ -91,7 +99,7 @@ export const creatorPatch = z
     avatar_path: text(300).nullable(),
     cover_path: text(300).nullable(),
     contact_email: email.nullable(),
-    contact_phone: text(40).nullable(),
+    contact_phone: blankNull(40),
   })
   .partial()
   .strict()
@@ -121,7 +129,8 @@ export const claimAdd = z.object({ claim: text(80, 2) })
 export const inquiryCreate = z.object({
   creator_id: z.uuid(),
   name: text(80, 1),
-  event_date: z.iso.date().optional().nullable(),
+  // From yesterday (UTC: still today in the Americas) to 10 years ahead.
+  event_date: z.iso.date().refine((d) => d >= isoDay(-1) && d <= isoDay(3653), 'out of range').optional().nullable(),
   date_flexible: z.boolean().default(false),
   budget: optText(40),
   phone: optText(40),

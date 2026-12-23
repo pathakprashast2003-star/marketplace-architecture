@@ -169,6 +169,35 @@ describe.skipIf(!hasPg)('Stripe webhooks end to end (real signature check, real 
     expect(again.body.duplicate).toBe(true)
   })
 
+  it('different events for the same customer at the same moment: all acknowledged, one final state, each recorded done', async () => {
+    const fake = fakeStripe()
+    const { creatorId, customer } = await approvedCreator()
+    const id = sid()
+    fake.state.subs.set(customer, [{ id, status: 'trialing', created: 1 }])
+    const types = ['checkout.session.completed', 'customer.subscription.created', 'invoice.paid', 'customer.subscription.updated', 'invoice.payment_failed', 'customer.subscription.trial_will_end']
+    const events = types.map((t) => signed(evt(t, customer)))
+    const running = events.map((e) => handleStripeWebhook(deps(fake), e.payload, e.header))
+    fake.state.subs.set(customer, [{ id, status: 'past_due', created: 1 }]) // Stripe moves on while they run
+    const out = await Promise.all(running)
+    expect(out.map((o) => o.status)).toEqual(types.map(() => 200))
+    // a late read can only land on what Stripe says now: one more event settles it
+    const last = signed(evt('customer.subscription.updated', customer))
+    await handleStripeWebhook(deps(fake), last.payload, last.header)
+    expect(await statusOf(creatorId)).toBe('past_due')
+    const ids = [...events, last].map((e) => JSON.parse(e.payload).id)
+    const done = await db.root.query('select count(*)::int as n from public.stripe_events where id = any($1) and processed_at is not null', [ids])
+    expect(done.rows[0].n).toBe(ids.length)
+  })
+
+  it('an event of a type we do not handle for a customer we do not know is acknowledged without touching anything', async () => {
+    const fake = fakeStripe()
+    const s = signed(evt('invoice.paid', 'cus_nobody_knows'))
+    expect((await handleStripeWebhook(deps(fake), s.payload, s.header)).status).toBe(200)
+    const s2 = signed({ id: `evt_${randomUUID()}`, type: 'customer.subscription.updated', created: Math.floor(Date.now() / 1000), data: { object: { id: 'sub_1' } } })
+    expect((await handleStripeWebhook(deps(fake), s2.payload, s2.header)).status).toBe(200) // no customer field at all
+    expect(fake.state.listCalls).toBe(0)
+  })
+
   it('events arriving in the wrong order still end on what Stripe says now', async () => {
     const fake = fakeStripe()
     const { creatorId, customer } = await approvedCreator()

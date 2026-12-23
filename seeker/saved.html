@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Saved creators · Kinlo</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/app.css?v=20261223">
   <link rel="stylesheet" href="/css/seeker.css">
 </head>
 <body class="app-body">
@@ -44,7 +44,7 @@
   </div>
 
   <script src="/js/auth-guard.js"></script>
-  <script src="/js/kinlo-app.js"></script>
+  <script src="/js/kinlo-app.js?v=20261223"></script>
   <script src="/js/consent-gate.js"></script>
   <script src="/seeker/seeker.js"></script>
   <script>
@@ -93,7 +93,7 @@
           window.scrollTo(0, 0);
         });
       }).catch(function (err) {
-        if (err.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname + location.search));
+        if (err.status === 401) return; // KinloApp.api already sent the person to sign in
         S.error(grid, err, function () { load(page); });
       });
     }

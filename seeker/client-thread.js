@@ -237,7 +237,7 @@
               return attempt(body, true);
             }
             idle();
-            if (e.status === 401) return location.replace('/login?redirect=' + encodeURIComponent(location.pathname));
+            if (e.status === 401) return; // KinloApp.api already sent the person to sign in
             if (e.code === 'forbidden') { fail('This conversation was closed, so your message was not sent.'); return; }
           if (e.code === 'rate_limited') { fail('You\u2019ve sent a lot of messages in this conversation. Please wait a while and try again (up to 30 messages an hour).'); return; }
             fail(KinloApp.message(e));

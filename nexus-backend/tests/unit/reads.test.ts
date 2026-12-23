@@ -284,6 +284,22 @@ describe('creator routes', () => {
   })
 })
 
+describe('creator routes: storage down', () => {
+  it('upload link: storage failing (5xx or no answer) is a reported 500, never "limit reached"', async () => {
+    const { POST } = await import('@/app/api/creator/media/upload-url/route')
+    state.signUpload.mockResolvedValueOnce({ data: null, error: { message: 'Internal Server Error', status: 500 } })
+    let res = await POST(post('/api/creator/media/upload-url', { content_type: 'image/png', size: 10 }), {})
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: 'server_error' })
+    state.signUpload.mockResolvedValueOnce({ data: null, error: { name: 'StorageUnknownError', message: 'fetch failed' } })
+    res = await POST(post('/api/creator/media/upload-url', { content_type: 'image/png', size: 10 }), {})
+    expect(res.status).toBe(500)
+    state.signUpload.mockRejectedValueOnce(new DOMException('The operation timed out.', 'TimeoutError'))
+    res = await POST(post('/api/creator/media/upload-url', { content_type: 'image/png', size: 10 }), {})
+    expect(res.status).toBe(500)
+  })
+})
+
 describe('admin MFA routes', () => {
   const verified = { id: ID, factor_type: 'totp', status: 'verified', created_at: 'x', updated_at: 'x' }
   const unverified = { ...verified, id: '44444444-4444-4444-8444-444444444444', status: 'unverified' }

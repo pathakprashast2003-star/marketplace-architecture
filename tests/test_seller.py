@@ -806,7 +806,7 @@ def upload_routes(page, storage_path="7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/7f7e.
     return log
 
 
-WEBP = b"RIFF" + b"\x00" * 60
+WEBP = b"RIFF" + b"\x38\x00\x00\x00" + b"WEBP" + b"\x00" * 52   # 64 bytes, a real WebP header
 
 
 def test_editor_gallery_upload_flow(browser):

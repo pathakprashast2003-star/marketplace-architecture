@@ -1489,11 +1489,11 @@
       .ob-run-actions .ob-btn { width: 100%; }
     }
   </style>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/app.css?v=20261223">
   <meta name="turnstile-sitekey" content="1x00000000000000000000BB">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script src="/js/auth-guard.js?v=2"></script>
-  <script src="/js/kinlo-app.js"></script>
+  <script src="/js/kinlo-app.js?v=20261223"></script>
 </head>
 
 <body>
@@ -2279,9 +2279,14 @@
           adding = adding.then(function () {
             if (photos.length >= MAX_PHOTOS) return skipped.push(orig.name + ' (6 photos at most)');
             if (IMAGE_TYPES.indexOf(orig.type) === -1) return skipped.push(orig.name + ' (use JPG, PNG or WebP)');
+            if (!orig.size) return skipped.push(orig.name + ' (empty file)');
+            if (orig.size > KinloApp.MAX_ORIGINAL_BYTES) return skipped.push(orig.name + ' (30 MB at most)'); // before decoding it
             return KinloApp.shrinkImage(orig).then(function (f) {
-              if (!f.size || f.size > MAX_IMAGE_BYTES) return skipped.push(f.name + ' (8 MB at most)');
-              photos.push({ file: f, url: URL.createObjectURL(f) });
+              if (f.size > MAX_IMAGE_BYTES) return skipped.push(f.name + ' (8 MB at most)');
+              return KinloApp.isImageBytes(f).then(function (real) {
+                if (!real) return skipped.push(f.name + ' (not a JPEG, PNG or WebP image)');
+                photos.push({ file: f, url: URL.createObjectURL(f) });
+              });
             });
           });
         });

@@ -250,13 +250,21 @@
     return '';
   }
 
+  var NOT_IMAGE = 'This file isn\u2019t a JPEG, PNG or WebP image (HEIC photos and PDFs can\u2019t be used). Save it as a JPEG and try again.';
+
   // shrink (over 2000px) -> upload-url -> PUT the file to the signed link -> storage_path
   function upload(original) {
     var bad = IMAGE_TYPES[original && original.type] ? '' : checkFile(original);
+    if (!bad && original.size > A.MAX_ORIGINAL_BYTES) bad = 'This photo is over 30 MB. Please pick a smaller one.'; // before decoding it
     if (bad) return Promise.reject(Object.assign(new Error(bad), { code: 'bad_file' }));
     return A.shrinkImage(original).then(function (file) {
       bad = checkFile(file);
       if (bad) throw Object.assign(new Error(bad), { code: 'bad_file' });
+      return A.isImageBytes(file).then(function (real) {
+        if (!real) throw Object.assign(new Error(NOT_IMAGE), { code: 'bad_file' });
+        return file;
+      });
+    }).then(function (file) {
       return A.api('POST', '/api/creator/media/upload-url', { content_type: file.type, size: file.size }).then(function (up) {
         var headers = up.headers || { 'content-type': file.type };
         return fetch(up.signed_url, { method: up.method || 'PUT', headers: headers, body: file }).then(function (res) {

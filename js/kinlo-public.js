@@ -52,6 +52,12 @@
     return n;
   }
   function here() { return location.pathname + location.search; }
+  // Today on this device's calendar (YYYY-MM-DD), for date pickers.
+  function localToday() {
+    var d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
   function loginUrl(hash) { return '/login?redirect=' + encodeURIComponent(here() + (hash || '')); }
 
   function money(cents) {
@@ -275,7 +281,7 @@
     var msgIn = el('textarea', { id: 'inqMessage', className: 'nx-form-textarea', minlength: '20', maxlength: '4000', required: '',
       placeholder: 'What you need, where, and anything ' + (creator.display_name || 'they') + ' should know.' });
     msgIn.value = (draft && draft.message) || (opts.service ? opts.service + ': ' : '');
-    var dateIn = el('input', { type: 'date', id: 'inqDate', className: 'nx-form-input' });
+    var dateIn = el('input', { type: 'date', id: 'inqDate', className: 'nx-form-input', min: localToday() });
     dateIn.value = (draft && draft.event_date) || '';
     var flexIn = el('input', { type: 'checkbox', id: 'inqFlexible' });
     flexIn.checked = !!(draft && draft.date_flexible);
@@ -372,6 +378,7 @@
       var message = msgIn.value.trim();
       if (!nameIn.value.trim()) { showError('Please add your name.'); nameIn.focus(); return; }
       if (message.length < 20) { showError('Please write at least 20 characters about what you need.'); msgIn.focus(); return; }
+      if (dateIn.value && dateIn.value < dateIn.min) { showError('Pick an event date from today on.'); dateIn.focus(); return; }
       var people = peopleIn.value ? parseInt(peopleIn.value, 10) : null;
       if (people != null && (!(people >= 1) || people > 10000)) { showError('People must be a number from 1 to 10,000.'); peopleIn.focus(); return; }
       var adultBox = document.getElementById('inqAdult');
@@ -409,6 +416,8 @@
         var code = err && err.code;
         if (code === 'adult_confirmation_required') { needAdult = true; paintConsent(); }
         if (code === 'terms_required' || code === 'terms_outdated') { needTerms = true; paintConsent(); }
+        // The Terms changed after this page loaded: fetch the new version so the next tick accepts it (the text stays).
+        if (code === 'terms_outdated' && App()) App().me({ fresh: true }).then(function (m) { if (m) who = m; }, function () { /* keep the old one */ });
         if (code === 'age_gate_required') {
           showError('Please add your date of birth first.', { href: '/seeker/dashboard', text: 'Add it on your dashboard' });
         } else if (code === 'unauthenticated') {
@@ -416,6 +425,8 @@
           showError('Your session has expired.', { href: loginUrl('#inquire'), text: 'Sign in again' });
         } else if (code === 'adult_confirmation_required') {
           showError("Please tick \u201cI'm 18 or older\u201d to contact creators.");
+        } else if (code === 'terms_outdated') {
+          showError('Our Terms were just updated. Please read them and tick the box again to send your request.');
         } else if (code === 'terms_required') {
           showError('Please accept the Terms of Service and Privacy Policy to continue.');
         } else {
