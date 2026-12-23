@@ -36,7 +36,8 @@
       "approval_expires_at": null,
       "stripe_status": "unpaid",
       "cancel_at_period_end": false,
-      "past_due_since": "2026-12-01T08:00:00.000Z"
+      "past_due_since": "2026-12-01T08:00:00.000Z",
+      "current_period_end": "2027-01-05T10:00:00.000Z"
     },
     "price": {
       "monthly_cents": 1999

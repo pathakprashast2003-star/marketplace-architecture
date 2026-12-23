@@ -38,7 +38,7 @@ plan, tests first, adversarial review, fix, gate.
 | `GET /api/auth/google`, `/auth/callback` | anyone | Google sign-in |
 | `POST /api/profile` | signed in | Name + date of birth (age gate) |
 | `POST /api/consent` | signed in | Record acceptance of the current Terms (`kind: terms`) or "I'm 18+" (`kind: adult`) |
-| `GET /api/me` | signed in | Dashboard data |
+| `GET /api/me` | signed in | Dashboard data (`billing.current_period_end` = next renewal date, or last paid day when cancelling) |
 | `POST /api/apply` | verified adult | Creator application |
 | `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile. Avatar/cover must be one of the creator's own **approved** gallery images (`409 image_not_approved` otherwise) |
 | `GET /api/creator` | creator | Own full profile for the edit page (services, media with 5-minute image links, claims, contact) |
@@ -64,7 +64,7 @@ plan, tests first, adversarial review, fix, gate.
 
 ## Setup (once the accounts exist)
 
-1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0009`
+1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0010`
    (SQL editor or `supabase db push`). Turn on point-in-time recovery / daily backups.
 2. **Supabase Auth**:
    - Enable Email (set the email template to show the 6-digit `{{ .Token }}`) and Google.
@@ -81,7 +81,10 @@ plan, tests first, adversarial review, fix, gate.
    email) with SPF, DKIM and DMARC.
 5. **Cloudflare Turnstile**: create a widget; the secret goes in `TURNSTILE_SECRET_KEY` and the site key in
    `TURNSTILE_SITE_KEY` (the build writes it into every page; a production build fails without it or with a test key).
-6. **Vercel**: import the repo, set every variable from `.env.example`. `vercel.json` schedules
+6. **Sentry** (optional): create a project and set `SENTRY_DSN`. Every error `src/lib/observe.ts` logs is also
+   sent to Sentry with plain `fetch` (no SDK): error type, scrubbed message, tags `where`/`env`/`release`, and the
+   scrubbed extras; never request bodies, emails, names, IPs or cookies. Sending gives up after 2 s and never fails a request.
+7. **Vercel**: import the repo, set every variable from `.env.example`. `vercel.json` schedules
    the jobs (the 5-minute and hourly ones need a paid Vercel plan; on the free plan point any
    scheduler at the same URLs with the `Authorization: Bearer <CRON_SECRET>` header).
 
@@ -130,5 +133,4 @@ change and everyone is asked to accept again), `adult_statement_version` (`v1`).
 ## Not built yet
 
 - Pages (sign-up, login, apply, dashboard, inbox, admin). Only the API exists.
-- Sentry: `src/lib/observe.ts` logs scrubbed errors; run the Sentry wizard to forward them.
 - Learner plan ($11.99) is waitlist only, as agreed.

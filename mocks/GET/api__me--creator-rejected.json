@@ -36,7 +36,8 @@
       "approval_expires_at": null,
       "stripe_status": null,
       "cancel_at_period_end": false,
-      "past_due_since": null
+      "past_due_since": null,
+      "current_period_end": null
     },
     "price": {
       "monthly_cents": 1999

@@ -96,6 +96,8 @@
           var left = S.daysUntil(b.trial_ends_at);
           fact('Free trial ends', S.date(b.trial_ends_at) + (left != null && left >= 0 ? ' (' + left + (left === 1 ? ' day' : ' days') + ' left)' : ''), 'trialEnd');
           fact(b.cancel_at_period_end ? 'Subscription ends' : 'First charge', S.date(b.trial_ends_at), 'nextRenewal');
+        } else if ((st === 'active' || st === 'past_due') && S.date(b.current_period_end)) {
+          fact(b.cancel_at_period_end ? 'Ends on' : 'Renews on', S.date(b.current_period_end), 'nextRenewal');
         } else if (st === 'active') {
           fact('Renews', b.cancel_at_period_end ? 'No, it ends at the end of this billing period' : 'Every month, automatically', 'nextRenewal');
         }

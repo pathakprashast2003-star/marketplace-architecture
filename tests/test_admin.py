@@ -564,6 +564,7 @@ def test_mfa_short_code_not_sent(browser):
 def test_mfa_already_enrolled_falls_back_to_code(browser):
     # enrol answers already_enrolled; the second status read then shows the verified factor
     s = open_page(browser, "/admin/mfa", mocks={"/api/me": "admin", "/api/auth/mfa/enroll": "already_enrolled"})
+    s.page.wait_for_load_state("networkidle")   # the first load's API calls must not reach the counting handler
     s.page.unroute("**/api/**")
     seen = {"n": 0}
 

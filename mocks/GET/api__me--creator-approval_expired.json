@@ -36,7 +36,8 @@
       "approval_expires_at": "2026-12-15T10:00:00.000Z",
       "stripe_status": null,
       "cancel_at_period_end": false,
-      "past_due_since": null
+      "past_due_since": null,
+      "current_period_end": null
     },
     "price": {
       "monthly_cents": 1999

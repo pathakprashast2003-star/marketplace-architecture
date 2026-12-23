@@ -23,6 +23,10 @@
  *   KinloApp.message(codeOrError)     -> a sentence for an error code.
  *   KinloApp.modal({title, body, actions}) / KinloApp.confirm({title, body, confirmText, danger})
  *   KinloApp.esc(text)                -> HTML-escaped text.
+ *   KinloApp.shrinkImage(file)        -> Promise<File>. A JPEG/PNG/WebP over 2000px on the long edge comes back
+ *                                        scaled down (same type and name, quality 0.85, EXIF rotation applied).
+ *                                        Resolves the original file if it is small enough, the result is not
+ *                                        smaller, or anything fails. Never rejects.
  */
 (function () {
   'use strict';
@@ -405,6 +409,28 @@
     }).result.then(function (v) { return v === true; });
   }
 
+  var SHRINK_EDGE = 2000;
+  function shrinkImage(file) {
+    var type = file && file.type;
+    if (!/^image\/(jpeg|png|webp)$/.test(type || '') || typeof createImageBitmap !== 'function') return Promise.resolve(file);
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+      var scale = SHRINK_EDGE / Math.max(bmp.width, bmp.height);
+      if (!(scale < 1)) { bmp.close(); return file; }
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bmp.width * scale));
+      canvas.height = Math.max(1, Math.round(bmp.height * scale));
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      bmp.close();
+      return new Promise(function (resolve) { canvas.toBlob(resolve, type, 0.85); }).then(function (blob) {
+        // toBlob falls back to PNG for a type the browser can't write (WebP on older Safari): keep the original then.
+        if (!blob || blob.type !== type || blob.size >= file.size) return file;
+        return new File([blob], file.name, { type: type, lastModified: file.lastModified });
+      });
+    }).catch(function () { return file; });
+  }
+
   window.KinloApp = {
     api: api,
     me: me,
@@ -420,6 +446,7 @@
     message: message,
     modal: modal,
     confirm: confirmBox,
-    esc: esc
+    esc: esc,
+    shrinkImage: shrinkImage
   };
 })();

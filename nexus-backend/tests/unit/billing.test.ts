@@ -1,8 +1,8 @@
 import './setup-env'
 import { randomUUID } from 'node:crypto'
 import Stripe from 'stripe'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { type BillingDb, type BillingDeps, handleStripeWebhook, pickCurrentSubscription, type SubLike, syncCustomer, trialEndFor } from '@/lib/billing'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { type BillingDb, type BillingDeps, handleStripeWebhook, periodEnd, pickCurrentSubscription, type SubLike, syncCustomer, trialEndFor } from '@/lib/billing'
 import { apply, type Db, freshDb, hasPg, makeAdmin, makeUser } from '../db/helpers'
 
 const SECRET = 'whsec_test'
@@ -61,7 +61,8 @@ function pgBillingDb(db: Db): BillingDb {
     },
     beginSync: async (creatorId) => Number((await db.svc.query('select public.begin_billing_sync($1) as g', [creatorId])).rows[0].g),
     registerFingerprint: async (creatorId, fp) => (await db.svc.query('select public.register_card_fingerprint($1, $2) as d', [creatorId, fp])).rows[0].d,
-    applyState: async (a) => (await db.svc.query('select public.apply_billing_state($1, $2, $3, $4, $5) as r', [a.creatorId, a.subscriptionId, a.status, a.cancelAtPeriodEnd, a.gen])).rows[0].r,
+    applyState: async (a) =>
+      (await db.svc.query('select public.apply_billing_state($1, $2, $3, $4, $5, $6) as r', [a.creatorId, a.subscriptionId, a.status, a.cancelAtPeriodEnd, a.gen, a.currentPeriodEnd])).rows[0].r,
   }
 }
 
@@ -76,6 +77,23 @@ describe('billing helpers', () => {
     expect(pickCurrentSubscription([{ id: 'a', status: 'canceled', created: 1 }, { id: 'b', status: 'canceled', created: 2 }])?.id).toBe('b')
     expect(pickCurrentSubscription([])).toBeNull()
     expect(pickCurrentSubscription([{ id: 'x', status: 'brand_new_status', created: 9 }, { id: 'y', status: 'past_due', created: 1 }])?.id).toBe('y')
+  })
+
+  it('reads the period end from the subscription items (new Stripe API) or the subscription (old API)', () => {
+    const t = 1_800_000_000
+    const iso = (n: number) => new Date(n * 1000).toISOString()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, items: { data: [{ current_period_end: t + 50 }, { current_period_end: t }] } })).toBe(iso(t))
+    expect(periodEnd({ id: 's', status: 'active', created: 1, current_period_end: t })).toBe(iso(t)) // pre-2025 API
+    expect(periodEnd({ id: 's', status: 'active', created: 1, current_period_end: t, items: { data: [{ current_period_end: t + 9 }] } })).toBe(iso(t + 9)) // items win
+    // missing or junk never throws: null
+    expect(periodEnd(null)).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1 })).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, items: null, current_period_end: null })).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, items: { data: [null, {}, { current_period_end: Number.NaN }] } })).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, items: { data: null } })).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, current_period_end: 'soon' as never })).toBeNull()
+    expect(periodEnd({ id: 's', status: 'active', created: 1, current_period_end: Date.now() })).toBeNull() // milliseconds by mistake
+    expect(periodEnd({ id: 's', status: 'active', created: 1, items: { data: [{ current_period_end: -5 }] }, current_period_end: t })).toBe(iso(t))
   })
 
   it('gives a trial end only when at least two days of the free period remain', () => {
@@ -183,7 +201,12 @@ describe.skipIf(!hasPg)('Stripe webhooks end to end (real signature check, real 
     const e = evt('customer.subscription.created', customer)
     const s = signed(e)
     fake.state.down = true
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect((await handleStripeWebhook(deps(fake), s.payload, s.header)).status).toBe(500)
+    expect(log.mock.calls.map((c) => JSON.parse(String(c[0])))).toContainEqual(
+      expect.objectContaining({ where: 'stripe.webhook.sync', event_type: 'customer.subscription.created', message: 'stripe timeout' }),
+    ) // reported (and so sent to Sentry), not only stored on the event row
+    log.mockRestore()
     expect(await statusOf(creatorId)).toBe('approved')
     const row = (await db.root.query('select processed_at, last_error from public.stripe_events where id = $1', [e.id])).rows[0]
     expect(row.processed_at).toBeNull()
@@ -319,5 +342,116 @@ describe.skipIf(!hasPg)('Stripe webhooks end to end (real signature check, real 
     }
     await syncCustomer(deps(fake), other.customer)
     expect(await statusOf(other.creatorId)).toBe('canceled')
+  })
+  describe('renewal date (creator_billing.current_period_end)', () => {
+    const T = 1_900_000_000
+    const at = (n: number) => new Date(n * 1000).toISOString()
+    const periodOf = async (id: string) => {
+      const v = (await db.root.query('select current_period_end from public.creator_billing where creator_id = $1', [id])).rows[0].current_period_end
+      return v ? (v as Date).toISOString() : null
+    }
+    const sub = (id: string, status: string, end?: number | null): SubLike => ({ id, status, created: 1, items: { data: [{ current_period_end: end }] } })
+
+    it('a webhook stores the period end; a renewal moves it forward; a repeat delivery changes nothing', async () => {
+      const fake = fakeStripe()
+      const { creatorId, customer } = await approvedCreator()
+      const id = sid()
+      fake.state.subs.set(customer, [sub(id, 'trialing', T)])
+      const first = signed(evt('checkout.session.completed', customer))
+      expect((await handleStripeWebhook(deps(fake), first.payload, first.header)).status).toBe(200)
+      expect(await periodOf(creatorId)).toBe(at(T))
+      fake.state.subs.set(customer, [sub(id, 'active', T + 30 * 86400)])
+      const renewed = signed(evt('invoice.paid', customer))
+      expect((await handleStripeWebhook(deps(fake), renewed.payload, renewed.header)).status).toBe(200)
+      expect(await periodOf(creatorId)).toBe(at(T + 30 * 86400))
+      // the first event again: already processed, no read, date unchanged
+      const before = fake.state.listCalls
+      expect((await handleStripeWebhook(deps(fake), first.payload, first.header)).body.duplicate).toBe(true)
+      expect(fake.state.listCalls).toBe(before)
+      expect(await periodOf(creatorId)).toBe(at(T + 30 * 86400))
+    })
+
+    it('an older read that finishes last cannot put the old date back', async () => {
+      const { creatorId } = await approvedCreator()
+      const d = pgBillingDb(db)
+      const oldGen = await d.beginSync(creatorId) // read 1 starts, sees the old period
+      const newGen = await d.beginSync(creatorId) // read 2 starts later, sees the renewed period
+      const base = { creatorId, subscriptionId: sid(), status: 'active', cancelAtPeriodEnd: false }
+      expect(await d.applyState({ ...base, currentPeriodEnd: at(T + 99), gen: newGen })).toMatchObject({ changed: true })
+      expect(await d.applyState({ ...base, currentPeriodEnd: at(T), gen: oldGen })).toMatchObject({ stale: true, covered: true })
+      expect(await periodOf(creatorId)).toBe(at(T + 99))
+      // the same read applied twice is refused the second time
+      expect(await d.applyState({ ...base, currentPeriodEnd: at(T + 1), gen: newGen })).toMatchObject({ stale: true })
+      expect(await periodOf(creatorId)).toBe(at(T + 99))
+    })
+
+    it('webhooks in the wrong order end on the date Stripe has now', async () => {
+      const fake = fakeStripe()
+      const { creatorId, customer } = await approvedCreator()
+      fake.state.subs.set(customer, [sub(sid(), 'active', T + 500)])
+      for (const type of ['invoice.paid', 'customer.subscription.created', 'customer.subscription.updated']) {
+        const s = signed(evt(type, customer))
+        expect((await handleStripeWebhook(deps(fake), s.payload, s.header)).status).toBe(200)
+      }
+      expect(await periodOf(creatorId)).toBe(at(T + 500))
+    })
+
+    it('cancel at period end keeps the date (the last paid day); canceled or gone clears it', async () => {
+      const fake = fakeStripe()
+      const { creatorId, customer } = await approvedCreator()
+      const id = sid()
+      fake.state.subs.set(customer, [{ ...sub(id, 'active', T), cancel_at_period_end: true }])
+      await syncCustomer(deps(fake), customer)
+      expect(await periodOf(creatorId)).toBe(at(T))
+      expect((await db.root.query('select cancel_at_period_end from public.creator_billing where creator_id = $1', [creatorId])).rows[0].cancel_at_period_end).toBe(true)
+      fake.state.subs.set(customer, [sub(id, 'canceled', T)]) // Stripe still reports a period end on a canceled one
+      await syncCustomer(deps(fake), customer)
+      expect(await statusOf(creatorId)).toBe('canceled')
+      expect(await periodOf(creatorId)).toBeNull()
+      // customer deleted at Stripe: no subscription at all
+      const other = await approvedCreator()
+      fake.state.subs.set(other.customer, [sub(sid(), 'active', T)])
+      await syncCustomer(deps(fake), other.customer)
+      expect(await periodOf(other.creatorId)).toBe(at(T))
+      fake.state.subs.delete(other.customer)
+      await syncCustomer(deps(fake), other.customer)
+      expect(await periodOf(other.creatorId)).toBeNull()
+    })
+
+    it('a subscription without the field (or with junk) syncs fine and stores null', async () => {
+      const fake = fakeStripe()
+      const { creatorId, customer } = await approvedCreator()
+      const id = sid()
+      fake.state.subs.set(customer, [sub(id, 'active', T)])
+      await syncCustomer(deps(fake), customer)
+      fake.state.subs.set(customer, [{ id, status: 'active', created: 1, items: { data: [{ current_period_end: 'x' as never }] } }])
+      expect(await syncCustomer(deps(fake), customer)).toMatchObject({ skipped: false })
+      expect(await statusOf(creatorId)).toBe('active')
+      expect(await periodOf(creatorId)).toBeNull()
+      // and the old 5-argument call (app code deployed before this change) still works
+      const g = await pgBillingDb(db).beginSync(creatorId)
+      await db.svc.query('select public.apply_billing_state($1, $2, $3, false, $4)', [creatorId, id, 'active', g])
+      expect(await periodOf(creatorId)).toBeNull()
+    })
+
+    it('the creator can read their own date; others and anonymous visitors cannot', async () => {
+      const fake = fakeStripe()
+      const { creatorId, customer } = await approvedCreator()
+      fake.state.subs.set(customer, [sub(sid(), 'active', T)])
+      await syncCustomer(deps(fake), customer)
+      const owner = (await db.root.query('select user_id from public.creators where id = $1', [creatorId])).rows[0].user_id
+      const read = (uid: string | null) =>
+        db.asUser(uid, async (c) => (await c.query('select current_period_end from public.creator_billing where creator_id = $1', [creatorId])).rows)
+      expect(((await read(owner))[0].current_period_end as Date).toISOString()).toBe(at(T))
+      expect(await read(await makeUser(db))).toEqual([])
+      await expect(read(null)).rejects.toThrow(/permission denied/)
+      const priv = await db.root.query(
+        `select has_function_privilege('authenticated', 'public.apply_billing_state(uuid, text, text, boolean, bigint, timestamptz)', 'execute') as a,
+                has_function_privilege('anon', 'public.apply_billing_state(uuid, text, text, boolean, bigint, timestamptz)', 'execute') as b,
+                has_function_privilege('service_role', 'public.apply_billing_state(uuid, text, text, boolean, bigint, timestamptz)', 'execute') as s,
+                to_regprocedure('public.apply_billing_state(uuid, text, text, boolean, bigint)') is null as old_gone`,
+      )
+      expect(priv.rows[0]).toEqual({ a: false, b: false, s: true, old_gone: true })
+    })
   })
 })

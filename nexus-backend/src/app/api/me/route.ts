@@ -20,7 +20,7 @@ export const GET = route(async () => {
   const billing = creator.data
     ? await supabase
         .from('creator_billing')
-        .select('trial_days, trial_ends_at, approval_expires_at, stripe_status, cancel_at_period_end, past_due_since')
+        .select('trial_days, trial_ends_at, approval_expires_at, stripe_status, cancel_at_period_end, current_period_end, past_due_since')
         .eq('creator_id', creator.data.id)
         .maybeSingle()
     : { data: null }

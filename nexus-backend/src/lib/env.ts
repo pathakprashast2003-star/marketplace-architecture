@@ -16,6 +16,9 @@ const schema = z.object({
   TURNSTILE_SECRET_KEY: z.string().min(10).optional(),
   CRON_SECRET: z.string().min(24),
   HASH_SECRET: z.string().min(24), // for hashing IPs and signing unsubscribe links
+  // Optional. observe.ts reads it straight from process.env (so a broken config can still be reported);
+  // a malformed DSN only means nothing is sent to Sentry.
+  SENTRY_DSN: z.string().optional(),
 })
 
 export type Env = z.infer<typeof schema>

@@ -146,6 +146,7 @@
       var img = document.createElement('img');
       img.alt = '';
       img.loading = 'lazy';
+      img.decoding = 'async';
       img.addEventListener('error', function () { img.remove(); }, { once: true });
       img.src = item.cover_src;
       cover.appendChild(img);

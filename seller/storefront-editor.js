@@ -250,17 +250,21 @@
     return '';
   }
 
-  // upload-url -> PUT the file to the signed link -> storage_path
-  function upload(file) {
-    var bad = checkFile(file);
+  // shrink (over 2000px) -> upload-url -> PUT the file to the signed link -> storage_path
+  function upload(original) {
+    var bad = IMAGE_TYPES[original && original.type] ? '' : checkFile(original);
     if (bad) return Promise.reject(Object.assign(new Error(bad), { code: 'bad_file' }));
-    return A.api('POST', '/api/creator/media/upload-url', { content_type: file.type, size: file.size }).then(function (up) {
-      var headers = up.headers || { 'content-type': file.type };
-      return fetch(up.signed_url, { method: up.method || 'PUT', headers: headers, body: file }).then(function (res) {
-        if (!res.ok) throw Object.assign(new Error('The upload didn\u2019t finish. Please try again.'), { code: 'upload_failed' });
-        return up.storage_path;
-      }, function () {
-        throw Object.assign(new Error('The upload didn\u2019t finish. Check your connection and try again.'), { code: 'network' });
+    return A.shrinkImage(original).then(function (file) {
+      bad = checkFile(file);
+      if (bad) throw Object.assign(new Error(bad), { code: 'bad_file' });
+      return A.api('POST', '/api/creator/media/upload-url', { content_type: file.type, size: file.size }).then(function (up) {
+        var headers = up.headers || { 'content-type': file.type };
+        return fetch(up.signed_url, { method: up.method || 'PUT', headers: headers, body: file }).then(function (res) {
+          if (!res.ok) throw Object.assign(new Error('The upload didn\u2019t finish. Please try again.'), { code: 'upload_failed' });
+          return up.storage_path;
+        }, function () {
+          throw Object.assign(new Error('The upload didn\u2019t finish. Check your connection and try again.'), { code: 'network' });
+        });
       });
     });
   }
@@ -343,6 +347,7 @@
         var img = document.createElement('img');
         img.alt = 'Gallery photo';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = m.signed_url;
         img.onerror = function () { thumb.textContent = 'Preview expired'; };
         thumb.appendChild(img);

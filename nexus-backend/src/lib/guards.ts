@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { rpc } from './db'
 import { env } from './env'
 import { clientIp, hashIp, HttpError } from './http'
+import { report } from './observe'
 
 /** Server-side rate limit backed by the database (atomic). Fails closed if the database is down. */
 export async function rateLimit(key: string, max: number, windowSeconds: number): Promise<void> {
@@ -32,7 +33,8 @@ export async function verifyTurnstile(token: string | undefined, req: NextReques
     })
     const data = (await res.json()) as { success?: boolean }
     ok = data.success === true
-  } catch {
+  } catch (e) {
+    report(e, 'turnstile.siteverify')
     throw new HttpError(503, 'bot_check_unavailable', { 'retry-after': '10' })
   }
   if (!ok) throw new HttpError(400, 'bot_check_failed')

@@ -1,5 +1,6 @@
 // Billing logic, written against small interfaces so it can be tested without Stripe or a database.
 // Rule: an event is only a hint that something changed. We always re-read the live state from Stripe.
+import { report } from './observe'
 
 export type SubLike = {
   id: string
@@ -7,6 +8,10 @@ export type SubLike = {
   created: number
   cancel_at_period_end?: boolean | null
   default_payment_method?: string | { id: string } | null
+  /** Stripe API before 2025-03-31: the period end lives on the subscription. */
+  current_period_end?: number | null
+  /** Stripe API since 2025-03-31 (this package: 2026-10-28): it lives on each subscription item. */
+  items?: { data?: Array<{ current_period_end?: number | null } | null> | null } | null
 }
 
 export interface StripeLike {
@@ -39,6 +44,8 @@ export interface BillingDb {
     subscriptionId: string | null
     status: string | null
     cancelAtPeriodEnd: boolean
+    /** ISO time the current period ends (next renewal, or the end date when cancelling). Cleared by the database when canceled. */
+    currentPeriodEnd: string | null
     gen: number
   }): Promise<{ changed: boolean; status: string; slug: string; stale?: boolean; covered?: boolean; orphan?: boolean }>
 }
@@ -64,6 +71,15 @@ export function pickCurrentSubscription(subs: SubLike[]): SubLike | null {
     return i === -1 ? ORDER.length : i
   }
   return [...subs].sort((a, b) => rank(a) - rank(b) || b.created - a.created)[0] ?? null
+}
+
+/** When the subscription's current period ends: the earliest item's end, else the old top-level field. */
+export function periodEnd(sub: SubLike | null): string | null {
+  if (!sub) return null
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 1e11
+  const ends = (sub.items?.data ?? []).map((i) => i?.current_period_end).filter(ok)
+  const end = ends.length ? Math.min(...ends) : ok(sub.current_period_end) ? sub.current_period_end : null
+  return end === null ? null : new Date(end * 1000).toISOString()
 }
 
 function isMissing(e: unknown): boolean {
@@ -115,6 +131,7 @@ export async function syncCustomer(deps: BillingDeps, customerId: string) {
     subscriptionId: current?.id ?? null,
     status: current?.status ?? null,
     cancelAtPeriodEnd: Boolean(current?.cancel_at_period_end),
+    currentPeriodEnd: periodEnd(current),
     gen,
   })
   // Someone whose application is not approved has a live subscription (should be impossible:
@@ -202,6 +219,7 @@ export async function handleStripeWebhook(
     await deps.db.finishEvent(event.id, null)
     return { status: 200, body: { received: true } }
   } catch (e) {
+    report(e, 'stripe.webhook.sync', { event_type: event.type }) // Stripe retries; this says why it has to
     const message = e instanceof Error ? e.message : String(e)
     await deps.db.finishEvent(event.id, message).catch(() => {})
     return { status: 500, body: { error: 'processing_failed' } }

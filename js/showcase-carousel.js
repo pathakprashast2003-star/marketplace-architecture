@@ -7,7 +7,7 @@
   const cardSize = src => CARD_COPIES.has(src) ? 'assets/card/' + src.slice(7) : src;
   /* ── 2. CURATED CREATOR DATA (sample profiles for the preview) ── */
   const P = 'assets/cinema_posters/';
-  const CREATORS = [
+  let CREATORS = [
     { creator: 'Marcus Vance', craft: 'Commercial DP', city: 'Austin, TX', rate: '$650/day', cat: 'film', src: P + 'pictura_cyan_director.webp', hqSrc: P + 'pictura_cyan_director.webp', reel: 'assets/reels/reel_0_director.mp4', bio: 'ARRI Alexa 35 owner-operator with 12 years commercial DP experience across automotive and narrative.', tags: ['ARRI Alexa 35', 'Cooke 2x', 'Commercial'] },
     { creator: 'Elena Rostova', craft: 'Lookdev & Direction', city: 'Milan, IT', rate: '$520/day', cat: 'art', src: P + 'pictura_emerald_bust.webp', hqSrc: P + 'poster_2_design.webp', bio: 'High-fashion lookdev, lighting architecture, and creative direction for editorial campaigns.', tags: ['Lookdev', 'High Fashion', 'Art Direction'] },
     { creator: 'David Kim', craft: 'Anamorphic Cinema', city: 'Seoul, KR', rate: '$600/day', cat: 'film', src: P + 'pictura_amber_silhouette.webp', hqSrc: 'assets/editorial_cinema_still.webp', bio: 'Anamorphic lens specialist and narrative DP focusing on high-contrast architectural cinema.', tags: ['Cooke 2x', 'Anamorphic', 'Narrative'] },
@@ -43,6 +43,24 @@
     { creator: 'Axel Berg', craft: 'Extreme Sports Cable Cam', city: 'Innsbruck, AT', rate: '$660/day', cat: 'action', src: P + 'roster_axel_cablecam.webp', hqSrc: P + 'roster_axel_cablecam.webp', bio: 'Automated 1000m high-speed winch cable-cam systems for alpine and freeride sports.', tags: ['Cable Cam', 'High-Speed Winch', 'Alpine Cinema'] },
     { creator: 'Valerie Laurent', craft: 'Luxury Editorial Director', city: 'Geneva, CH', rate: '$670/day', cat: 'art', src: P + 'roster_valerie_couture.webp', hqSrc: P + 'roster_valerie_couture.webp', bio: 'Luxury jewelry and haute-couture cinema still direction for international luxury houses.', tags: ['Haute Couture', 'Jewelry Macro', 'Luxury Film'] }
   ];
+  // Real creators from GET /api/creators (the unfiltered query js/explore.js starts with) replace the samples.
+  // The samples above show only when the API answers zero creators or fails: never mixed.
+  function fromApi(c) {
+    const P = window.KinloPublic;
+    const srcs = [c.cover_src, c.avatar_src].filter(Boolean);
+    return {
+      creator: c.display_name || 'Creator', craft: P.categoryLabel(c.category_slug),
+      city: [c.city, c.region].filter(Boolean).join(', '), rate: P.price(c),
+      cat: c.category_slug === 'photo' ? 'art' : c.category_slug, slug: c.slug,
+      src: srcs[0] || '', fallbackSrc: srcs[1] || '', bio: c.headline || '',
+      tags: Array.isArray(c.tags) ? c.tags : [], founding: c.founding_number, remote: !!c.works_remote, real: true
+    };
+  }
+  // cover -> avatar -> no picture (the dark stage)
+  function imgFallback(img, item) {
+    if (item.fallbackSrc && img.getAttribute('src') !== item.fallbackSrc) img.src = item.fallbackSrc;
+    else img.style.display = 'none';
+  }
   /* ── 3. CREATOR SPOTLIGHT MODAL & SHORTLIST ENGINE ── */
   const fxModal = document.getElementById('fxModal');
   const fxShortlistToggle = document.getElementById('fxShortlistToggle');
@@ -58,6 +76,10 @@
     save: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
   };
   function getStudioMeta(item) {
+    if (item.real) {
+      return [item.founding != null ? 'Founding #' + item.founding : 'Reviewed', item.city || item.craft,
+        item.remote ? 'Works remote' : 'On Kinlo'];
+    }
     return ['Sample', item.city || 'Example profile', 'Preview only'];
   }
   function createStudioCardEl(item, idx, opts) {
@@ -67,6 +89,7 @@
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     card.setAttribute('aria-label', item.creator + ' — ' + item.craft + ' (' + item.rate + ')');
+    const imgSrc = item.hqSrc || item.src;
     const hasReel = Boolean(item.reel);
     const rateParts = String(item.rate || '').match(/^(\$?[\d,]+)(.*)$/);
     const rateHtml = rateParts
@@ -77,15 +100,15 @@
     const isSaved = shortlistedCreators.has(item.creator);
     card.innerHTML =
       '<div class="ws-stage">' +
-        '<img src="' + esc(cardSize(item.hqSrc || item.src)) + '" alt="' + esc(item.creator) + ' work still" loading="' + (isCarousel ? 'eager' : 'lazy') + '" decoding="async" draggable="false">' +
+        (imgSrc ? '<img src="' + esc(cardSize(imgSrc)) + '" alt="' + esc(item.creator) + ' work still" loading="' + (isCarousel ? 'eager' : 'lazy') + '" decoding="async" draggable="false">' : '') +
         (hasReel ? '<video muted playsinline loop preload="none" src="' + esc(item.reel) + '"></video>' : '') +
         '<span class="ws-hud' + (hasReel ? '' : ' is-still') + '" aria-hidden="true"><span class="ws-hud-dot"></span><span>' + (hasReel ? 'Reel' : 'Photo') + '</span></span>' +
         '<span class="ws-price">' + rateHtml + '</span>' +
       '</div>' +
       '<div class="ws-body">' +
         '<div class="ws-kicker-row">' +
-          '<span class="ws-kicker">' + esc(item.craft) + ' · ' + esc(item.city) + '</span>' +
-          '<span class="ws-sample">Sample</span>' +
+          '<span class="ws-kicker">' + esc([item.craft, item.city].filter(Boolean).join(' · ')) + '</span>' +
+          (item.real ? '' : '<span class="ws-sample">Sample</span>') +
         '</div>' +
         '<h3 class="ws-name">' + esc(item.creator) + '</h3>' +
         '<p class="ws-blurb">' + esc(item.bio) + '</p>' +
@@ -105,13 +128,15 @@
           '</div>' +
         '</div>' +
       '</div>';
+    const cardImg = card.querySelector('.ws-stage img');
+    if (cardImg && item.real) cardImg.addEventListener('error', () => imgFallback(cardImg, item));
     const bookBtn = card.querySelector('.ws-book');
     if (bookBtn) {
       bookBtn.addEventListener('click', e => {
         e.stopPropagation();
         if (isCarousel && (window.__lzMovedPx || 0) > 8) return;
         // the full profile page: /c/<slug>
-        window.location.href = '/c/' + item.creator.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        window.location.href = '/c/' + (item.real ? encodeURIComponent(item.slug) : item.creator.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
       });
     }
     const saveBtn = card.querySelector('.ws-save');
@@ -181,7 +206,9 @@
     const img = document.getElementById('fxMImg');
     const vid = document.getElementById('fxMVideo');
     if (img) {
-      img.src = item.hqSrc || item.src;
+      img.onerror = item.real ? () => imgFallback(img, item) : null;
+      img.style.display = (item.hqSrc || item.src) ? '' : 'none';
+      if (item.hqSrc || item.src) img.src = item.hqSrc || item.src;
       img.alt = item.creator + ' — ' + item.craft;
     }
     if (vid) {
@@ -199,9 +226,9 @@
     const mmeta = document.getElementById('fxMMeta');
     const md = document.getElementById('fxMD');
     const tags = document.getElementById('fxMTags');
-    if (mk) mk.textContent = item.craft + ' · Sample profile';
+    if (mk) mk.textContent = item.real ? item.craft : item.craft + ' · Sample profile';
     if (mt) mt.textContent = item.creator;
-    if (mmeta) mmeta.textContent = item.city + ' · ' + item.rate;
+    if (mmeta) mmeta.textContent = [item.city, item.rate].filter(Boolean).join(' · ');
     if (md) md.textContent = item.bio;
     if (tags) tags.innerHTML = item.tags.map(t => '<span>' + esc(t) + '</span>').join('');
     updateShortlistUI();
@@ -306,7 +333,9 @@
     if (copyBtn) {
       copyBtn.addEventListener('click', async () => {
         if (!activeSpotlightItem) return;
-        const url = window.location.origin + window.location.pathname + '#creator=' + encodeURIComponent(activeSpotlightItem.creator);
+        const url = activeSpotlightItem.real
+          ? window.location.origin + '/c/' + encodeURIComponent(activeSpotlightItem.slug)
+          : window.location.origin + window.location.pathname + '#creator=' + encodeURIComponent(activeSpotlightItem.creator);
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(url);
@@ -785,7 +814,9 @@
       if (dirCountBadge) {
         dirCountBadge.textContent = filteredItems.length === 0
           ? 'No matching creators'
-          : filteredItems.length + ' sample profiles · real ones at launch';
+          : CREATORS[0] && CREATORS[0].real
+            ? filteredItems.length + (filteredItems.length === 1 ? ' creator' : ' creators')
+            : filteredItems.length + ' sample profiles · real ones at launch';
       }
       if (lzGridToggle && dirGridPanel) {
         const isOpen = !dirGridPanel.hidden;
@@ -870,6 +901,17 @@
       });
     }
     window.addEventListener('resize', () => { layoutLazarevCards(); }, { passive: true });
-    renderDirectory();
+    if (dirCountBadge) dirCountBadge.textContent = 'Loading creators…';
+    if (lzStatusPill) lzStatusPill.textContent = 'Loading…';
+    Promise.resolve().then(() => window.KinloApp.api('GET', '/api/creators')).then(d => {
+      const real = (d && Array.isArray(d.results) ? d.results : []).map(fromApi);
+      if (!real.length) return;
+      CREATORS = real;
+      filteredItems = real.slice();
+      activeSpotlightItem = real[0];
+      const sub = document.querySelector('#showcase .cr-sub');
+      if (sub) sub.textContent = 'Some of the creators on Kinlo right now.';
+      if (lzStage) lzStage.setAttribute('aria-label', 'Creator profiles');
+    }).catch(() => { /* samples stay */ }).then(renderDirectory);
   }
 })();

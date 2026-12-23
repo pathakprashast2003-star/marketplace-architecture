@@ -164,6 +164,7 @@ export async function processOutbox(limit = 25, send: Sender = resendSender): Pr
       sent++
     } catch (e) {
       failed++
+      report(e, 'outbox.send', { template: row.template }) // retried with backoff; reported so a lasting failure shows
       const message = e instanceof Error ? e.message : String(e)
       await rpc('outbox_failed', { p_id: row.id, p_error: message }).catch((err) => report(err, 'outbox_failed'))
     }

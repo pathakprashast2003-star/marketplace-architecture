@@ -471,6 +471,7 @@ def test_billing_cancel_at_period_end_note(browser):
     ctx, page = new_page(browser, "creator-active")
     me = me_body("creator-active")
     me["billing"]["cancel_at_period_end"] = True
+    me["billing"]["current_period_end"] = None     # no period end known: the old wording
     route_me(page, me)
     open_page(page, "/seller/billing")
     assert "You cancelled" in page.locator("#note").inner_text()

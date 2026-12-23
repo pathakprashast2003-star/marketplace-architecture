@@ -146,6 +146,9 @@
           'hidden:admin': 'Your profile is hidden right now.'
         }[st] || '';
         if (c.founding_number) el('sub').textContent += ' Founding creator #' + c.founding_number + '.';
+        if ((st === 'active' || st === 'past_due') && S.date(b.current_period_end)) {
+          el('sub').textContent += (b.cancel_at_period_end ? ' Ends on ' : ' Renews on ') + S.date(b.current_period_end) + '.';
+        }
 
         if (st === 'trialing' && b.trial_ends_at) {
           var left = S.daysUntil(b.trial_ends_at);

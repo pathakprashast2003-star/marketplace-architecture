@@ -2266,17 +2266,31 @@
       dropzone.addEventListener('drop', function (e) { e.preventDefault(); dropzone.classList.remove('is-drag'); if (!locked) addFiles(e.dataTransfer.files); });
       fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
 
+      // Big photos are scaled down first (KinloApp.shrinkImage), one at a time; the 8 MB limit applies to the result.
+      var preparing = 0;
+      var adding = Promise.resolve();
       function addFiles(files) {
+        var list = Array.prototype.slice.call(files || []);
+        if (!list.length) return;
         var skipped = [];
-        Array.prototype.slice.call(files || []).forEach(function (f) {
-          if (photos.length >= MAX_PHOTOS) return skipped.push(f.name + ' (6 photos at most)');
-          if (IMAGE_TYPES.indexOf(f.type) === -1) return skipped.push(f.name + ' (use JPG, PNG or WebP)');
-          if (!f.size || f.size > MAX_IMAGE_BYTES) return skipped.push(f.name + ' (8 MB at most)');
-          photos.push({ file: f, url: URL.createObjectURL(f) });
+        preparing++;
+        say($('obMsg2'), 'Preparing photos\u2026');
+        list.forEach(function (orig) {
+          adding = adding.then(function () {
+            if (photos.length >= MAX_PHOTOS) return skipped.push(orig.name + ' (6 photos at most)');
+            if (IMAGE_TYPES.indexOf(orig.type) === -1) return skipped.push(orig.name + ' (use JPG, PNG or WebP)');
+            return KinloApp.shrinkImage(orig).then(function (f) {
+              if (!f.size || f.size > MAX_IMAGE_BYTES) return skipped.push(f.name + ' (8 MB at most)');
+              photos.push({ file: f, url: URL.createObjectURL(f) });
+            });
+          });
         });
-        renderThumbs();
-        if (skipped.length) say($('obMsg2'), 'Not added: ' + skipped.join(', ') + '.', 'bad');
-        else say($('obMsg2'), '');
+        adding = adding.then(function () {
+          preparing--;
+          renderThumbs();
+          if (skipped.length) say($('obMsg2'), 'Not added: ' + skipped.join(', ') + '.', 'bad');
+          else say($('obMsg2'), '');
+        });
       }
       function renderThumbs() {
         var wrap = $('obThumbs');
@@ -2633,6 +2647,7 @@
       $('obSubmitBtn').addEventListener('click', function () {
         var msg = $('obMsg5');
         say(msg, '');
+        if (preparing) return say(msg, 'Your photos are still being prepared. Try again in a moment.', 'bad');
         if (!validateAll()) return;
         if (!$('obTermsCheck').checked) {
           return flagInvalid($('obTermsCheck').closest('.ob-switch-row') || $('obTermsCheck'), msg, 'Please accept the Terms and Privacy Policy.');

@@ -266,7 +266,7 @@
     }
     shortlistList.innerHTML = items.map((c) => `
       <div class="nx-shortlist-item">
-        ${c.src ? `<img src="${esc(c.src)}" alt="" class="nx-shortlist-thumb">` : '<span class="nx-shortlist-thumb" aria-hidden="true"></span>'}
+        ${c.src ? `<img src="${esc(c.src)}" alt="" class="nx-shortlist-thumb" loading="lazy" decoding="async">` : '<span class="nx-shortlist-thumb" aria-hidden="true"></span>'}
         <div class="nx-shortlist-info">
           <a class="nx-shortlist-name" href="/c/${esc(c.slug)}">${esc(c.name)}</a>
           <div class="nx-shortlist-craft">${esc(c.line || '')}${c.sample ? ' · Sample' : ''}</div>

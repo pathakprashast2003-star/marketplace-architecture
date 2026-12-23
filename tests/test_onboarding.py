@@ -96,6 +96,7 @@ def fill_everything(page, with_photo=True):
     if with_photo:
         page.locator("#obFileInput").set_input_files(
             [{"name": "wedding.jpg", "mimeType": "image/jpeg", "buffer": JPEG}])
+        page.locator("#obThumbs .ob-thumb").first.wait_for()   # photos are added after KinloApp.shrinkImage
         assert page.locator("#obThumbs .ob-thumb").count() == 1
     page.locator("#obAbout").fill("Ten years of wedding films in Texas.")
     page.locator("[data-panel='2'] [data-next='3']").click()
@@ -352,8 +353,8 @@ def test_photo_rules(browser):
     wait_ready(page)
     page.evaluate("document.querySelectorAll('.ob-panel').forEach(p => p.classList.toggle('is-on', p.dataset.panel === '2'))")
     page.locator("#obFileInput").set_input_files([{"name": "x.gif", "mimeType": "image/gif", "buffer": b"GIF89a"}])
+    page.locator("#obMsg2").get_by_text("x.gif", exact=False).wait_for()
     assert page.locator("#obThumbs .ob-thumb").count() == 0
-    assert "x.gif" in page.locator("#obMsg2").inner_text()
 
 
 # ── Submit ──────────────────────────────────────────────────────────────────

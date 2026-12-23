@@ -147,7 +147,7 @@ ME_KEYS = {"email_verified", "terms", "adult_confirmed", "adult_statement_versio
 CREATOR_KEYS = {"id", "slug", "status", "hidden_reason", "canceled_reason", "display_name", "founding_number",
                 "approved_at", "reject_reason", "needs_review", "referral_code", "created_at", "submitted_at"}
 BILLING_KEYS = {"trial_days", "trial_ends_at", "approval_expires_at", "stripe_status", "cancel_at_period_end",
-                "past_due_since"}
+                "past_due_since", "current_period_end"}
 
 
 ME_VARIANTS = ["client", "admin", "terms-outdated", "creator-onboarding", "creator-applied", "creator-rejected",

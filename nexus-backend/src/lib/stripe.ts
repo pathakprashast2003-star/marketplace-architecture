@@ -38,6 +38,7 @@ export const billingDb: BillingDb = {
       p_subscription_id: a.subscriptionId,
       p_stripe_status: a.status,
       p_cancel_at_period_end: a.cancelAtPeriodEnd,
+      p_current_period_end: a.currentPeriodEnd,
       p_gen: a.gen,
     }),
 }
