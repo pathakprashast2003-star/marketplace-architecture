@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { adminClient } from '@/lib/db'
 import { unsubscribeToken } from '@/lib/email'
 import { rateLimitIp } from '@/lib/guards'
-import { HttpError, route, safeEqual } from '@/lib/http'
+import { HttpError, json, route, safeEqual } from '@/lib/http'
 
 function emailFromToken(t: string | null): string {
   if (!t || t.length > 600) throw new HttpError(400, 'invalid_link')
@@ -36,6 +36,8 @@ export const POST = route(
     const email = emailFromToken(new URL(req.url).searchParams.get('t'))
     const { error } = await adminClient().from('email_suppressions').upsert({ email }, { onConflict: 'email' })
     if (error) throw new Error(`unsubscribe failed: ${error.message}`)
+    // unsubscribe.html posts with fetch and asks for JSON; mail apps and the confirm form get the page.
+    if ((req.headers.get('accept') ?? '').toLowerCase().includes('application/json')) return json({ ok: true })
     return page(`<h1 style="font-size:22px">Done.</h1><p>You will not get Kinlo update emails any more.</p>`)
   },
   { sameOrigin: false },

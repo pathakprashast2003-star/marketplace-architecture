@@ -1,6 +1,7 @@
 // Public directory data for the SEO pages (/hire/<category>/<city>) and /sitemap.xml.
 // Reads go through the same database function as GET /api/creators (search_creators): only live creators
 // with a complete-enough profile, in ranking order. A private folder: Next.js never serves files under `_lib`.
+import { unstable_cache } from 'next/cache'
 import { rpc } from '@/lib/db'
 import { imgSrc } from '@/lib/images'
 import { report } from '@/lib/observe'
@@ -172,6 +173,22 @@ export async function listCreators(filter: Filter, fetch: Fetcher = searchFetche
   return out.slice(0, max)
 }
 
+/** How long the shared directory reads behind the /hire pages are kept (seconds). */
+export const HIRE_DATA_SECONDS = 900
+
+/**
+ * listCreators through Next's data cache: one read per filter per 15 minutes, shared by every request and
+ * server instance. The filter is part of the cache key; /hire pages only ever pass one of the 12 categories,
+ * or a city name taken from that category's cached list (never a raw URL value), so the key space is bounded.
+ * A failed read is not cached (and while refreshing, the last good copy keeps being served).
+ */
+export const cachedListCreators = unstable_cache(async (filter: Filter) => listCreators(filter), ['kinlo-directory-v1'], {
+  revalidate: HIRE_DATA_SECONDS,
+  tags: ['directory'],
+})
+
+type Lister = (filter: Filter) => Promise<Listing[]>
+
 /** Server settings missing (e.g. a build or preview without Supabase): treated as "no data", not an error page. */
 export function isConfigError(e: unknown): boolean {
   return e instanceof Error && /missing or has invalid settings/.test(e.message)
@@ -216,12 +233,16 @@ export type HirePage = {
 
 /**
  * Everything one /hire/<category>/<city> page shows, or null when there is no such page (unknown category,
- * bad slug, or no live creator there). Two reads: the category everywhere, then everything in that city.
+ * bad slug, or no live creator there). Two reads, both from the shared cache (cachedListCreators): the category
+ * everywhere (grouped by city), and, only when the city slug is in that grouping, everything in that city.
+ * A made-up city slug therefore costs no database read beyond the cached category list. `fetch` (tests)
+ * reads directly, without the cache.
  */
-export async function loadHirePage(categoryPath: string, citySlugParam: string, fetch: Fetcher = searchFetcher): Promise<HirePage | null> {
+export async function loadHirePage(categoryPath: string, citySlugParam: string, fetch?: Fetcher): Promise<HirePage | null> {
   const category = categoryByPath(categoryPath)
   if (!category || !CITY_SLUG.test(citySlugParam)) return null
-  const inCategory = groupByCity(await listCreators({ category: category.slug }, fetch))
+  const list: Lister = fetch ? (f) => listCreators(f, fetch) : cachedListCreators
+  const inCategory = groupByCity(await list({ category: category.slug }))
   const city = inCategory.get(citySlugParam)
   if (!city || city.listings.length === 0) return null
 
@@ -232,7 +253,7 @@ export async function loadHirePage(categoryPath: string, citySlugParam: string, 
     .map((g) => ({ slug: g.slug, label: g.label, count: g.listings.length }))
 
   // search_creators matches the city name only, so creators in a same-named city in another state are filtered out here.
-  const inCity = (await listCreators({ city: city.city }, fetch)).filter((l) => citySlug(l.city, l.region) === city.slug)
+  const inCity = (await list({ city: city.city })).filter((l) => citySlug(l.city, l.region) === city.slug)
   const counts = new Map<string, number>()
   for (const l of inCity) counts.set(l.category_slug, (counts.get(l.category_slug) ?? 0) + 1)
   const nearbyCategories = CATEGORIES.filter((c) => c.slug !== category.slug && (counts.get(c.slug) ?? 0) > 0).map((c) => ({

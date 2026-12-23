@@ -19,6 +19,13 @@ export async function optionalUser(): Promise<User | null> {
   }
 }
 
+/** Is this person an admin in the protected user_roles table? (Role only: no MFA level check.) */
+export async function isAdminRole(userId: string): Promise<boolean> {
+  const { data, error } = await adminClient().from('user_roles').select('role').eq('user_id', userId).maybeSingle()
+  if (error) throw new Error(`role lookup failed: ${error.message}`)
+  return data?.role === 'admin'
+}
+
 /**
  * Admin = role in the protected user_roles table AND signed in with a second factor (MFA).
  * The database functions check the role again on their side.

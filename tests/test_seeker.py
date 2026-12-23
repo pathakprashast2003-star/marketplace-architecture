@@ -763,3 +763,15 @@ def test_phone_width_dob_modal_fits(make):
     box = p.page.locator('[data-consent="dob"]').bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390
     p.no_overflow()
+
+
+def test_thread_reply_rate_limited_per_thread(make):
+    """30 messages an hour per conversation: POST .../messages answers 429 rate_limited."""
+    p = make()
+    p.goto(f"/seeker/messages/{I1}")
+    ready(p.page)
+    p.variant("**/api/inquiries/*/messages", "rate_limited", method="POST")
+    p.page.fill("#replyBody", "Hello again")
+    p.page.click("#sendBtn")
+    expect(p.page.locator("#replyError")).to_contain_text("sent a lot of messages in this conversation")
+    expect(p.page.locator("#sendBtn")).to_be_enabled()

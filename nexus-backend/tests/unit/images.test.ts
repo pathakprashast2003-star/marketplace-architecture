@@ -51,6 +51,10 @@ describe('image paths', () => {
     expect(IMG_CDN_SECONDS + IMG_BROWSER_SECONDS).toBeLessThan(IMG_SIGNED_SECONDS)
     expect(IMG_BROWSER_SECONDS).toBeGreaterThan(0)
   })
+
+  it('links are short: 300 s signed, browsers 240 s, CDNs 30 s', () => {
+    expect([IMG_SIGNED_SECONDS, IMG_BROWSER_SECONDS, IMG_CDN_SECONDS]).toEqual([300, 240, 30])
+  })
 })
 
 describe('src fields on read answers', () => {

@@ -9,10 +9,10 @@ type Ctx = { params: Promise<{ path?: string[] }> }
 const notFound = () => json({ error: 'not_found' }, 404)
 
 // Public images: GET /api/img/<creator_id>/<file>.<jpg|png|webp> (what cards and profiles give as
-// avatar_src / cover_src / src). The bucket is private: this answers 302 to a short-lived signed link
-// only when the file is the avatar or cover, or an approved gallery image, of a live creator
-// (public_image_ok in 0007_public_images.sql). Anything else, including a file that does not exist,
-// gets the same 404. `?w=` (width) is accepted and ignored for now.
+// avatar_src / cover_src / src). The bucket is private: this answers 302 to a 5-minute signed link
+// only when the file is an approved gallery image of a live creator; an avatar or cover is always one of
+// those (public_image_ok, 0009_hardening.sql). Anything else, including a file that does not exist,
+// gets the same 404. Cache: browsers 240 s, CDNs 30 s (see lib/images.ts). `?w=` is accepted and ignored.
 export const GET = route<Ctx>(async (req: NextRequest, ctx) => {
   const parts = (await ctx.params).path ?? []
   const path = parts.join('/')

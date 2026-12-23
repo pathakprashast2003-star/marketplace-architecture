@@ -19,6 +19,14 @@ const TEMPLATES: Record<string, (p: Payload) => Rendered> = {
     lines: ['We reset the date of birth on your Kinlo account, as you asked.', 'Sign in and enter it once more. Please check the year before you save.'],
     cta: { label: 'Sign in', path: '/login' },
   }),
+  mfa_added: (p) => ({
+    subject: 'An authenticator app was added to your Kinlo account',
+    lines: [
+      `An authenticator app was added to your Kinlo account${day(p.at) ? ` on ${day(p.at)}` : ''}. It is now needed to open the admin pages.`,
+      "If this was you, there's nothing to do.",
+      "If it wasn't you, write to support@usekinlo.com straight away so we can lock the account.",
+    ],
+  }),
   waitlist_confirm: (p) => ({
     subject: "You're on the Kinlo list",
     lines: [

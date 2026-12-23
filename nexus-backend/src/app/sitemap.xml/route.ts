@@ -1,20 +1,28 @@
-import { listCreators, safely, sitemapEntries, sitemapXml } from '@/app/hire/_lib/directory'
+import { isConfigError, listCreators, sitemapEntries, sitemapXml, type Listing } from '@/app/hire/_lib/directory'
+import { report } from '@/lib/observe'
 
 // /sitemap.xml: static pages, every live creator profile and every /hire/<category>/<city> page with at least one
-// creator. Built on request and cached by the CDN for an hour. If the database cannot be read, the static pages are
-// still listed (status 200) and the answer is cached for five minutes only, so a short outage never serves an error.
-export const dynamic = 'force-dynamic'
+// creator. Static with ISR: built once, then rebuilt at most once an hour no matter how it is requested (the query
+// string is ignored), so crawlers and bots cannot make it read the database. If the database cannot be read while
+// rebuilding, the error is thrown so Next keeps serving the last good copy. With no database settings (a build or
+// preview without Supabase) or a failure during the build itself, the static pages alone are listed.
+export const dynamic = 'force-static'
+export const revalidate = 3600
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function GET(): Promise<Response> {
-  const listings = await safely('sitemap.creators', () => listCreators({}))
-  const body = sitemapXml(sitemapEntries(listings ?? []))
-  return new Response(body, {
+  let listings: Listing[] = []
+  try {
+    listings = await listCreators({})
+  } catch (e) {
+    if (!isConfigError(e)) {
+      report(e, 'sitemap.creators')
+      if (process.env.NEXT_PHASE !== 'phase-production-build') throw e
+    }
+  }
+  return new Response(sitemapXml(sitemapEntries(listings)), {
     status: 200,
-    headers: {
-      'content-type': 'application/xml; charset=utf-8',
-      'cache-control': listings ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=300',
-    },
+    headers: { 'content-type': 'application/xml; charset=utf-8' },
   })
 }

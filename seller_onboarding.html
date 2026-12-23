@@ -1694,6 +1694,7 @@
               </div>
               <div class="ob-media-thumbs" id="obThumbs"></div>
               <p class="ob-note" id="obExistingMedia" hidden></p>
+              <p class="ob-note" id="obPhotoNote">Your profile photo and cover are picked from your approved photos. New photos are checked by a person first; once one is approved you can use it as your photo or cover in the storefront editor.</p>
             </div>
 
             <div class="ob-field">
@@ -2707,7 +2708,10 @@
             resume(draft);
             return ready();
           }
-          if (state !== 'none' && state !== 'rejected') return location.replace(KinloApp.homeFor(m));
+          // Rejected, or approved but the approval ran out (canceled + approval_expired): may apply again.
+          var expired = KinloApp.approvalExpired(m);
+          var again = state === 'rejected' || expired;
+          if (state !== 'none' && !again) return location.replace(KinloApp.homeFor(m));
           try { localStorage.setItem('kinlo_intent', 'creator'); } catch (e) { /* private mode */ }
           var gate = m.profile && m.profile.age_gate;
           if (gate === 'blocked') { goStep('blocked', true); return ready(); }
@@ -2715,11 +2719,13 @@
             return location.replace('/signup?intent=creator&redirect=' + encodeURIComponent(HERE));
           }
           var fill;
-          if (state === 'rejected') {
+          if (again) {
             $('obReapplyNote').hidden = false;
-            $('obRejectReason').textContent = m.creator.reject_reason
-              ? 'Reviewer\u2019s note: ' + m.creator.reject_reason
-              : 'Update your details below and send them again.';
+            $('obRejectReason').textContent = expired
+              ? 'Your approval expired before your profile was turned on. Check your details below and send them again for review.'
+              : m.creator.reject_reason
+                ? 'Reviewer\u2019s note: ' + m.creator.reject_reason
+                : 'Update your details below and send them again.';
             if (m.creator.slug) {
               var note = $('obSlugNote');
               note.textContent = 'Your profile link: ';

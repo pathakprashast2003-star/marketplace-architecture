@@ -8,18 +8,24 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/seller.css">
+  <link rel="stylesheet" href="/css/seeker.css">
 </head>
 <!-- /seller/messages/<id>. GET /api/inquiries/<id>?limit=50 (older: &before=<next_before>),
-     reply POST /api/inquiries/<id>/messages {body}, block POST /api/inquiries/<id>/block. -->
+     reply POST /api/inquiries/<id>/messages {body}, block POST /api/inquiries/<id>/block.
+     The answer's `as` says which side this creator is on: 'creator' (someone contacted them: reply + Block) or
+     'client' (they contacted another creator: the client view from seeker/client-thread.js, with Report and
+     Review, no Block). -->
 <body class="app-body">
   <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
   <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
   <div class="app-layout">
     <nav class="app-sidebar" id="sellerNav"></nav>
     <main class="app-main" id="main">
-      <div><a class="app-btn app-btn-ghost app-btn-sm" href="/seller/messages">&larr; All messages</a></div>
+      <div><a class="app-btn app-btn-ghost app-btn-sm" id="backLink" href="/seller/messages">&larr; All messages</a></div>
 
       <div id="loadError" hidden></div>
+
+      <div id="clientThread" hidden aria-live="polite"></div>
 
       <div id="threadView" hidden>
         <div class="app-page-head">
@@ -66,7 +72,10 @@
   </div>
   <script src="/js/auth-guard.js"></script>
   <script src="/js/kinlo-app.js"></script>
+  <script src="/js/consent-gate.js"></script>
   <script src="/seller/seller.js"></script>
+  <script src="/seeker/seeker.js"></script>
+  <script src="/seeker/client-thread.js"></script>
   <script>
     (function () {
       'use strict';
@@ -80,6 +89,7 @@
       id = decodeURIComponent(id || '');
       var base = '/api/inquiries/' + encodeURIComponent(id);
       var state = null;
+      var me = null;
 
       function msgNode(m) {
         var d = document.createElement('div');
@@ -151,6 +161,16 @@
         el('threadView').hidden = false;
       }
 
+      // This creator sent the inquiry (to another creator): show what a client sees, without Block.
+      function renderAsClient(data) {
+        var view = el('threadView');
+        if (view) view.remove(); // its ids (#messages, #replyForm, ...) would clash with the client view
+        el('backLink').href = '/seller/messages?box=sent';
+        var host = el('clientThread');
+        host.hidden = false;
+        window.KinloClientThread.render(host, data, { id: id, me: me });
+      }
+
       function showLoadError(err) {
         var box = el('loadError');
         box.hidden = false;
@@ -185,7 +205,10 @@
 
       function load() {
         if (!id) { showLoadError({ code: 'not_found' }); return; }
-        A.api('GET', base + '?limit=50').then(render, showLoadError);
+        A.api('GET', base + '?limit=50').then(function (data) {
+          if (data && data.as === 'client') return renderAsClient(data);
+          render(data);
+        }, showLoadError);
       }
 
       function loadEarlier() {
@@ -238,6 +261,8 @@
             state.can_reply = false;
             setReplyState();
             el('replyError').textContent = 'This conversation can\u2019t take replies any more.';
+          } else if (err.code === 'rate_limited') {
+            el('replyError').textContent = 'You\u2019ve sent a lot of messages in this conversation. Please wait a while and try again (up to 30 messages an hour).';
           } else {
             el('replyError').textContent = A.message(err);
           }
@@ -267,8 +292,10 @@
         });
       }
 
-      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/messages' }).then(function (me) {
-        if (!me) return;
+      // Every creator state: a creator may have contacted another creator at any stage (data.as === 'client').
+      S.boot({ active: '/seller/messages' }).then(function (m) {
+        if (!m) return;
+        me = m;
         el('earlier').addEventListener('click', loadEarlier);
         el('body').addEventListener('input', updateCounter);
         el('replyForm').addEventListener('submit', send);

@@ -9,7 +9,11 @@
  *   KinloApp.guard({role, statuses, consent}) -> Promise<me|null>. Signed out -> /login?redirect=<here>;
  *                                        wrong role/status -> that person's home; resolves me when allowed.
  *                                        Pages may put data-guard="pending" on <html> to stay hidden until then.
- *   KinloApp.homeFor(me)              -> path of the right home for this person (plan decision 4).
+ *   KinloApp.homeFor(me)              -> path of the right home for this person (plan decision 4). An approval
+ *                                        that expired (canceled + canceled_reason approval_expired) goes to
+ *                                        /seller/onboarding to apply again; a client whose profile.signup_intent
+ *                                        is 'creator' and who has no creator row goes there too.
+ *   KinloApp.approvalExpired(me)      -> true for canceled + canceled_reason 'approval_expired'.
  *   KinloApp.inboxFor(me)             -> /seller/messages or /seeker/messages.
  *   KinloApp.creatorState(me)         -> 'none' | creator status ('hidden:payment' / 'hidden:admin' for hidden).
  *   KinloApp.signOut()                -> POST /api/auth/signout, then /login.
@@ -41,7 +45,8 @@
     terms_outdated: 'Our Terms were just updated. Please reload the page and accept them again.',
     age_restricted: 'You must be at least 18 to continue.',
     age_gate_required: 'Please enter your date of birth to continue.',
-    adult_confirmation_required: 'Please confirm you are 18 or older to contact creators.'
+    adult_confirmation_required: 'Please confirm you are 18 or older to contact creators.',
+    image_not_approved: 'Only your approved photos can be your profile photo or cover. Pick one from your gallery once a person has approved it.'
   };
 
   function message(codeOrError) {
@@ -95,9 +100,10 @@
   // ---------------------------------------------------------------- who is this
 
   var mePromise = null;
+  var cachedMe = null; // last /api/me answer, read by signOut()
   function me(opts) {
     if (!mePromise || (opts && opts.fresh)) {
-      mePromise = api('GET', '/api/me').catch(function (err) {
+      mePromise = api('GET', '/api/me').then(function (m) { cachedMe = m; return m; }, function (err) {
         if (err.status === 401) return null;
         mePromise = null; // let the next call try again
         throw err;
@@ -130,12 +136,30 @@
     'hidden:admin': '/seller/dashboard'
   };
 
+  // Approval ran out before the creator turned the profile on: they may apply again (submit_application allows it).
+  function approvalExpired(m) {
+    var c = m && m.creator;
+    return !!(c && c.status === 'canceled' && c.canceled_reason === 'approval_expired');
+  }
+
+  // What the person picked at sign-up: profile.signup_intent from the server ('creator' | 'client' | null).
+  // Only when the server has no answer does this device's kinlo_intent (or ?intent=creator) count.
+  function wantsToCreate(m) {
+    var intent = m && m.profile ? m.profile.signup_intent : null;
+    if (intent === 'creator') return true;
+    if (intent === 'client') return false;
+    return creatorIntent();
+  }
+
   function homeFor(m) {
     if (!m) return '/login';
     if (m.role === 'admin') return '/admin/queue';
+    if (approvalExpired(m)) return '/seller/onboarding';
     var state = creatorState(m);
     if (state !== 'none') return STATUS_HOME[state] || '/seller/dashboard';
-    if (m.role === 'creator' || creatorIntent()) return '/seller/onboarding';
+    // Real accounts stay role 'client' until /api/apply succeeds, so a creator-to-be is a client with
+    // signup_intent 'creator' and no creator row. (role 'creator' without a row is kept for safety.)
+    if (m.role === 'creator' || wantsToCreate(m)) return '/seller/onboarding';
     return '/seeker/dashboard';
   }
 
@@ -213,8 +237,14 @@
       }
     );
     function done() {
+      // Keep a creator's kinlo_intent (the fallback when the server has no signup_intent); forget it
+      // only when this person signed up as a client.
+      var wasClient = cachedMe && cachedMe.profile && cachedMe.profile.signup_intent === 'client';
       mePromise = null;
-      try { localStorage.removeItem('kinlo_intent'); } catch (e) { /* ignore */ }
+      cachedMe = null;
+      if (wasClient) {
+        try { localStorage.removeItem('kinlo_intent'); } catch (e) { /* ignore */ }
+      }
       location.assign('/login');
     }
   }
@@ -380,6 +410,7 @@
     me: me,
     guard: guard,
     homeFor: homeFor,
+    approvalExpired: approvalExpired,
     inboxFor: inboxFor,
     creatorState: creatorState,
     signOut: signOut,

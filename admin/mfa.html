@@ -48,7 +48,8 @@
       rate_limited: 'Too many tries. Wait a minute before trying again (the limit is 5 a minute and 20 an hour).',
       invalid_input: 'Enter the 6 digits from your authenticator app.',
       already_enrolled: 'An authenticator app is already set up on this account. Enter a code from it below.',
-      unauthenticated: 'Your session has expired. Please sign in again.'
+      unauthenticated: 'Your session has expired. Please sign in again.',
+      forbidden: 'Authenticator apps are only for Kinlo team accounts. Your account does not need one.'
     };
 
     // Only a path on this site; anything else (other sites, //host, javascript:) goes to the default.
@@ -89,13 +90,12 @@
       });
     }
 
+    // Only admins can add an authenticator app (POST /api/auth/mfa/enroll answers 403 forbidden for anyone else).
     function offerEnroll() {
-      var btn = h('button', { type: 'button', class: 'app-btn app-btn-primary', text: 'Set up an authenticator app' });
-      btn.addEventListener('click', function () { enroll(btn); });
       show([
-        h('h2', { text: 'Not set up' }),
-        h('p', { class: 'app-muted', style: 'margin-top:6px', text: 'You do not need an authenticator app for your account. Set one up only if Kinlo has asked you to.' }),
-        h('div', { class: 'app-actions', style: 'margin-top:16px' }, [btn, h('a', { class: 'app-btn app-btn-ghost', href: KinloApp.homeFor(me), text: 'Back to my home' })])
+        h('h2', { text: 'Not needed for your account' }),
+        h('p', { class: 'app-muted', style: 'margin-top:6px', id: 'mfa-not-needed', text: 'Authenticator apps are only for Kinlo team accounts. Your account signs in with a one-time email code or Google.' }),
+        h('div', { class: 'app-actions', style: 'margin-top:16px' }, [h('a', { class: 'app-btn app-btn-primary', href: KinloApp.homeFor(me), text: 'Back to my home' })])
       ]);
     }
 
@@ -115,6 +115,7 @@
           }, function (e2) { show(errorBox(e2, load)); });
         }
         if (btn) A.busy(btn, false);
+        if (err.code === 'forbidden') return offerEnroll();
         show(errorBox(err, load));
       });
     }
@@ -136,6 +137,8 @@
           h('li', { text: 'Scan this QR code, or type the setup key instead.' }),
           h('li', { text: 'Enter the 6-digit code the app shows.' })
         ]));
+        nodes.push(h('p', { class: 'app-muted', id: 'mfa-email-note', style: 'margin-top:10px',
+          text: 'Once it is confirmed we email you that a new authenticator app was added. If you get that email and did not do this, contact support@usekinlo.com straight away.' }));
         if (setup.qr_code && /^data:image\//.test(setup.qr_code)) {
           nodes.push(h('img', { class: 'adm-qr', id: 'mfa-qr', src: setup.qr_code, alt: 'QR code to add Kinlo to your authenticator app', style: 'margin-top:16px' }));
         }

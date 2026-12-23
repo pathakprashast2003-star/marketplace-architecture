@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/seller.css">
 </head>
-<!-- /seller/messages (?i=<id> opens that thread, ?status=, ?page=). GET /api/inquiries?as=creator&status=&page= -->
+<!-- /seller/messages (?i=<id> opens that thread, ?status=, ?page=, ?box=sent). Received: GET /api/inquiries?as=creator&status=&page=
+     Sent (inquiries this creator sent to other creators): GET /api/inquiries?as=client&page= -->
 <body class="app-body">
   <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
   <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
@@ -19,7 +20,7 @@
       <div class="app-page-head">
         <div>
           <h1>Messages</h1>
-          <p>Inquiries people sent you. A blue dot means the last message is theirs and is waiting for your reply.</p>
+          <p id="lead">Inquiries people sent you. A blue dot means the last message is theirs and is waiting for your reply.</p>
         </div>
       </div>
 
@@ -29,6 +30,7 @@
         <button type="button" role="tab" data-status="replied">Replied</button>
         <button type="button" role="tab" data-status="closed">Closed</button>
         <button type="button" role="tab" data-status="blocked">Blocked</button>
+        <button type="button" role="tab" data-status="sent" id="sentTab">Sent</button>
       </div>
 
       <section class="app-card seller-card" aria-live="polite" aria-busy="true" id="listCard">
@@ -53,6 +55,12 @@
       var open = params.get('i');
       var STATUSES = ['', 'new', 'replied', 'closed', 'blocked'];
       var status = STATUSES.indexOf(params.get('status') || '') !== -1 ? (params.get('status') || '') : '';
+      // 'sent' = the inquiries this creator sent to other creators (as a client).
+      if (params.get('box') === 'sent') status = 'sent';
+      var LEAD = {
+        received: 'Inquiries people sent you. A blue dot means the last message is theirs and is waiting for your reply.',
+        sent: 'Inquiries you sent to other creators. Replies from them show up here.'
+      };
       var page = Math.max(1, Math.min(500, parseInt(params.get('page'), 10) || 1));
       var el = function (id) { return document.getElementById(id); };
       var EMPTY = {
@@ -60,20 +68,28 @@
         new: ['No new inquiries', 'Everything new has an answer.'],
         replied: ['No replied conversations', 'Conversations you’ve answered show up here.'],
         closed: ['Nothing closed', 'Closed conversations show up here.'],
-        blocked: ['No one blocked', 'If you block a sender, their conversation moves here.']
+        blocked: ['No one blocked', 'If you block a sender, their conversation moves here.'],
+        sent: ['Nothing sent yet', 'When you contact another creator from their profile, the conversation shows up here.']
       };
 
       function syncUrl() {
         var q = new URLSearchParams();
-        if (status) q.set('status', status);
+        if (status === 'sent') q.set('box', 'sent');
+        else if (status) q.set('status', status);
         if (page > 1) q.set('page', String(page));
         var s = q.toString();
         history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
       }
 
       function setTabs() {
-        Array.prototype.forEach.call(document.querySelectorAll('#tabs [role="tab"]'), function (b) {
-          b.setAttribute('aria-selected', String(b.getAttribute('data-status') === status));
+        var tabs = el('tabs');
+        Array.prototype.forEach.call(tabs.querySelectorAll('[role="tab"]'), function (b) {
+          var on = b.getAttribute('data-status') === status;
+          b.setAttribute('aria-selected', String(on));
+          // on a phone the tab row scrolls sideways: keep the chosen tab (e.g. Sent, the last one) in view
+          if (on && tabs.scrollWidth > tabs.clientWidth) {
+            tabs.scrollLeft = Math.max(0, b.offsetLeft - tabs.offsetLeft - 16);
+          }
         });
       }
 
@@ -81,7 +97,10 @@
         var list = el('list');
         el('listCard').setAttribute('aria-busy', 'true');
         el('pager').hidden = true;
-        var q = '/api/inquiries?as=creator' + (status ? '&status=' + status : '') + '&page=' + page;
+        var sent = status === 'sent';
+        el('lead').textContent = sent ? LEAD.sent : LEAD.received;
+        var q = sent ? '/api/inquiries?as=client&page=' + page
+          : '/api/inquiries?as=creator' + (status ? '&status=' + status : '') + '&page=' + page;
         A.api('GET', q).then(function (data) {
           el('listCard').setAttribute('aria-busy', 'false');
           var items = (data && data.items) || [];
@@ -101,7 +120,7 @@
           }
           var ul = document.createElement('ul');
           ul.className = 'seller-inbox';
-          items.forEach(function (it) { ul.appendChild(S.inboxRow(it)); });
+          items.forEach(function (it) { ul.appendChild(S.inboxRow(it, sent ? { sent: true } : null)); });
           list.appendChild(ul);
           var pages = Math.max(1, Math.ceil(total / size));
           if (pages > 1) {
@@ -127,8 +146,11 @@
         });
       }
 
-      S.boot({ statuses: ['trialing', 'active', 'past_due', 'hidden', 'canceled'], active: '/seller/messages' }).then(function (me) {
+      // Creators who were never live can't receive inquiries, but they can contact other creators.
+      var RECEIVES = ['trialing', 'active', 'past_due', 'hidden:payment', 'hidden:admin', 'canceled'];
+      S.boot({ active: '/seller/messages' }).then(function (me) {
         if (!me) return;
+        if (RECEIVES.indexOf(S.state(me)) === -1 && !params.get('status')) status = 'sent';
         if (open) {
           location.replace('/seller/messages/' + encodeURIComponent(open));
           return;

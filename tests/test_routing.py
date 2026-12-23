@@ -1,4 +1,5 @@
 """routes.json, dev_server.py mocks, app.html routing and js/kinlo-app.js guard."""
+import datetime
 import json
 import os
 import sys
@@ -141,18 +142,26 @@ def test_me_mock_default_is_signed_out():
     assert "application/json" in headers.get("Content-Type", "")
 
 
-ME_KEYS = {"email_verified", "terms", "adult_confirmed", "profile", "role", "creator", "billing", "price"}
+ME_KEYS = {"email_verified", "terms", "adult_confirmed", "adult_statement_version", "profile", "role", "creator",
+           "billing", "price"}
 CREATOR_KEYS = {"id", "slug", "status", "hidden_reason", "canceled_reason", "display_name", "founding_number",
-                "approved_at", "reject_reason", "needs_review", "referral_code", "created_at"}
+                "approved_at", "reject_reason", "needs_review", "referral_code", "created_at", "submitted_at"}
 BILLING_KEYS = {"trial_days", "trial_ends_at", "approval_expires_at", "stripe_status", "cancel_at_period_end",
                 "past_due_since"}
 
 
+ME_VARIANTS = ["client", "admin", "terms-outdated", "creator-onboarding", "creator-applied", "creator-rejected",
+               "creator-approved", "creator-approval_expired", "creator-trialing", "creator-active", "creator-past_due",
+               "creator-hidden_payment", "creator-hidden_admin", "creator-canceled"]
+
+
 @pytest.mark.parametrize("variant,role,status", [
     ("client", "client", None), ("admin", "admin", None),
+    # Real accounts stay role 'client' until /api/apply succeeds: no creator row, signup_intent 'creator'.
+    ("creator-onboarding", "client", None),
     ("creator-applied", "creator", "applied"), ("creator-rejected", "creator", "rejected"),
     ("creator-approved", "creator", "approved"), ("creator-trialing", "creator", "trialing"),
-    ("creator-past_due", "creator", "past_due"),
+    ("creator-past_due", "creator", "past_due"), ("creator-approval_expired", "creator", "canceled"),
 ])
 def test_me_mock_variants_match_the_real_shape(variant, role, status):
     code, body, _ = fetch(f"/api/me?mock={variant}")
@@ -160,7 +169,7 @@ def test_me_mock_variants_match_the_real_shape(variant, role, status):
     me = json.loads(body)
     assert set(me) == ME_KEYS
     assert set(me["terms"]) == {"current_version", "accepted"}
-    assert set(me["profile"]) == {"display_name", "age_gate", "dob_required"}
+    assert set(me["profile"]) == {"display_name", "age_gate", "dob_required", "signup_intent"}
     assert me["role"] == role
     assert set(me["price"]) == {"monthly_cents"} and isinstance(me["price"]["monthly_cents"], int)
     if status:
@@ -168,6 +177,27 @@ def test_me_mock_variants_match_the_real_shape(variant, role, status):
         assert set(me["billing"]) == BILLING_KEYS
     else:
         assert me["creator"] is None and me["billing"] is None
+
+
+@pytest.mark.parametrize("variant", ME_VARIANTS)
+def test_every_me_mock_has_the_new_fields(variant):
+    code, body, _ = fetch(f"/api/me?mock={variant}")
+    me = json.loads(body)
+    assert code == 200 and me["adult_statement_version"] == "v1"
+    assert me["profile"]["signup_intent"] in ("creator", "client", None)
+    if variant.startswith("creator-"):
+        assert me["profile"]["signup_intent"] == "creator"
+    if me["creator"]:
+        assert me["creator"]["submitted_at"]
+    if variant == "creator-onboarding":
+        assert me["role"] == "client" and me["creator"] is None and me["profile"]["age_gate"] == "passed"
+    if variant == "creator-approval_expired":
+        assert me["creator"]["canceled_reason"] == "approval_expired"
+
+
+def test_founding_mocks_carry_total_from_the_limit():
+    assert json.loads(fetch("/api/founding")[1]) == {"open": 58, "total": 100}
+    assert json.loads(fetch("/api/founding?mock=limit_50")[1]) == {"open": 20, "total": 50}
 
 
 def test_mock_variant_by_header_and_cookie_and_query_wins():
@@ -201,9 +231,23 @@ def test_dynamic_auth_and_profile_answers():
     assert code == 400 and json.loads(body)["error"] == "invalid_code"
     code, body, _ = fetch("/api/auth/verify", "POST", body={"email": "a@b.co", "code": "123456", "intent": "creator"})
     assert code == 200 and json.loads(body)["next"] == "/signup?intent=creator"
-    code, body, _ = fetch("/api/profile", "POST", body={"display_name": "A", "date_of_birth": "2015-01-01"})
-    assert code == 403 and json.loads(body)["error"] == "age_restricted"
-    assert fetch("/api/profile", "POST", body={"display_name": "A", "date_of_birth": "1990-01-01"})[0] == 200
+    # Like the real complete_profile: under 13 blocked, 13-17 saved (the 18+ rule is checked where it applies).
+    for age, want in [(12, 403), (13, 200), (15, 200), (18, 200), (40, 200)]:
+        code, body, _ = fetch("/api/profile", "POST", body={"display_name": "A", "date_of_birth": birth_date(age)})
+        assert code == want, age
+        assert json.loads(body) == ({"error": "age_restricted"} if want == 403 else {"ok": True}), age
+    future = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
+    assert fetch("/api/profile", "POST", body={"display_name": "A", "date_of_birth": future})[0] == 400
+    assert fetch("/api/profile", "POST", body={"display_name": "A", "date_of_birth": "nope"})[0] == 400
+
+
+def birth_date(age):
+    """A birth date that makes someone `age` today (a few days past the birthday, so no edge)."""
+    t = datetime.date.today() - datetime.timedelta(days=3)
+    try:
+        return t.replace(year=t.year - age).isoformat()
+    except ValueError:  # 29 Feb
+        return t.replace(year=t.year - age, day=28).isoformat()
 
 
 def test_mock_file_matching(tmp_path, monkeypatch):
@@ -265,6 +309,7 @@ HOMES = [
     ("creator-hidden_payment", "/seller/activate"),
     ("creator-hidden_admin", "/seller/dashboard"),
     ("creator-canceled", "/seller/activate"),
+    ("creator-approval_expired", "/seller/onboarding"),
 ]
 
 
@@ -287,6 +332,8 @@ def test_dashboard_aliases_route_the_same_way(browser, entry):
 @pytest.mark.parametrize("variant,dest", [
     ("client", "/seeker/messages?i=t-7"),
     ("creator-trialing", "/seller/messages?i=t-7"),
+    # a creator who is not live yet may still have contacted another creator: same creator inbox
+    ("creator-applied", "/seller/messages?i=t-7"),
     (None, "/login?redirect=%2Finbox%3Fi%3Dt-7"),
 ])
 def test_inbox_goes_to_the_right_messages_page_and_keeps_i(browser, variant, dest):
@@ -416,4 +463,80 @@ def test_footer_is_kinlo_with_absolute_and_legal_links(browser):
     for want in ["/#how", "/explore", "/pricing", "/#join", "/signup?intent=creator", "/terms", "/privacy"]:
         assert want in hrefs, want
     assert all(h.startswith("/") for h in hrefs), hrefs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ homeFor: signup intent and expired approvals
+
+HOME_JS = """([me, local]) => {
+  if (local) localStorage.setItem('kinlo_intent', local); else localStorage.removeItem('kinlo_intent');
+  return KinloApp.homeFor(me);
+}"""
+
+
+def _client(intent):
+    return {"role": "client", "creator": None, "profile": {"display_name": "Sam", "age_gate": "passed",
+                                                           "dob_required": False, "signup_intent": intent}}
+
+
+@pytest.mark.parametrize("me,local,dest", [
+    (_client("creator"), None, "/seller/onboarding"),          # the server says creator: onboarding
+    (_client("client"), None, "/seeker/dashboard"),
+    (_client("client"), "creator", "/seeker/dashboard"),        # the server's answer beats this device's
+    (_client(None), "creator", "/seller/onboarding"),           # no server answer: this device's kinlo_intent
+    (_client(None), None, "/seeker/dashboard"),
+    ({"role": "creator", "creator": {"status": "canceled", "canceled_reason": "approval_expired"}, "profile": {}},
+     None, "/seller/onboarding"),
+    ({"role": "creator", "creator": {"status": "canceled", "canceled_reason": "subscription_ended"}, "profile": {}},
+     None, "/seller/activate"),
+])
+def test_home_for_signup_intent_and_expired_approval(browser, me, local, dest):
+    ctx, page = new_page(browser, "creator-trialing")
+    page.goto(BASE_URL + FIXTURE)
+    page.wait_for_function("window.__guardResult === 'allowed'")
+    assert page.evaluate(HOME_JS, [me, local]) == dest
+    expired = bool(me["creator"]) and me["creator"].get("canceled_reason") == "approval_expired"
+    assert page.evaluate("(m) => KinloApp.approvalExpired(m)", me) == expired
+    ctx.close()
+
+
+@pytest.mark.parametrize("variant,kept", [("creator-trialing", "creator"), ("client", None)])
+def test_sign_out_keeps_a_creators_intent_and_forgets_a_clients(browser, variant, kept):
+    ctx, page = new_page(browser, variant)
+    page.goto(f"{BASE_URL}/login")
+    page.evaluate("localStorage.setItem('kinlo_intent', 'creator')")
+    page.goto(BASE_URL + FIXTURE)
+    page.wait_for_function("window.__guardResult !== 'waiting'")
+    if variant == "client":
+        page.wait_for_url(f"{BASE_URL}/seeker/dashboard")
+    page.evaluate("KinloApp.me().then(() => KinloApp.signOut())")
+    page.wait_for_url(f"{BASE_URL}/login")
+    assert page.evaluate("localStorage.getItem('kinlo_intent')") == kept
+    ctx.close()
+
+
+def test_approval_expired_creator_reaches_onboarding_without_a_loop(browser):
+    ctx, page = new_page(browser, "creator-approval_expired")
+    seen = []
+    page.on("framenavigated", lambda f: seen.append(f.url) if f == page.main_frame else None)
+    page.goto(f"{BASE_URL}/app")
+    page.wait_for_url(f"{BASE_URL}/seller/onboarding")
+    page.locator("#obReapplyNote").wait_for(state="visible")
+    assert "approval expired" in page.locator("#obRejectReason").inner_text()
+    # prefilled from GET /api/creator, like a rejected creator
+    page.wait_for_function("document.getElementById('obName').value === 'Maya Lin'")
+    page.wait_for_timeout(500)
+    assert page.url == f"{BASE_URL}/seller/onboarding"
+    assert len(seen) <= 3, seen
+    # /seller/activate still shows "Apply again", and that link opens onboarding (no bounce back)
+    page.goto(f"{BASE_URL}/seller/activate")
+    page.locator("#expired").wait_for(state="visible")
+    page.locator("#expired a", has_text="Apply again").click()
+    page.wait_for_url(f"{BASE_URL}/seller/onboarding")
+    page.locator("#obReapplyNote").wait_for(state="visible")
+    page.wait_for_timeout(500)
+    assert page.url == f"{BASE_URL}/seller/onboarding"
+    # other creator pages send this person to onboarding, once
+    page.goto(f"{BASE_URL}/seller/dashboard")
+    page.wait_for_url(f"{BASE_URL}/seller/onboarding")
     ctx.close()

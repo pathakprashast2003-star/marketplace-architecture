@@ -12,7 +12,8 @@
 <!-- /seller/storefront-editor: every creator status except rejected.
      Reads GET /api/creator. Profile -> PATCH /api/creator (changed fields only).
      Images: POST /api/creator/media/upload-url -> PUT signed_url -> POST /api/creator/media {kind:'image', storage_path}
-     (avatar/cover: PATCH /api/creator {avatar_path|cover_path}). Video: POST /api/creator/media {kind:'video_link', url}.
+     (avatar/cover: PATCH /api/creator {avatar_path|cover_path} with the storage_path of one of the creator's own
+     APPROVED gallery images, or null to remove; anything else is 409 image_not_approved). Video: POST /api/creator/media {kind:'video_link', url}.
      DELETE /api/creator/media/<id>. Services: POST /api/creator/services, PUT|DELETE /api/creator/services/<id>.
      Claims: POST /api/creator/claims, DELETE /api/creator/claims/<id>. Rules mirror nexus-backend/src/lib/schemas.ts. -->
 <body class="app-body">
@@ -167,13 +168,13 @@
         <!-- ============================================================ avatar + cover -->
         <section class="app-card seller-card" aria-labelledby="photosTitle" style="margin-top:24px">
           <h2 id="photosTitle">Profile photo and cover</h2>
-          <p class="seller-fine">JPEG, PNG or WebP, up to 8 MB.</p>
+          <p class="seller-fine" id="photosNote">Your photo and cover are picked from your approved photos. New photos are
+            checked by a person first. Add photos in the Gallery below, then choose “Use as profile photo” or
+            “Use as cover” on an approved one.</p>
           <div class="seller-image-slot" data-slot="avatar">
             <div class="preview" id="avatarPreview">No photo</div>
             <div>
               <div class="seller-row">
-                <label class="app-btn app-btn-secondary app-btn-sm" for="avatarFile">Upload photo</label>
-                <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" class="sr-only">
                 <button type="button" class="app-btn app-btn-ghost app-btn-sm" id="avatarRemove" hidden>Remove</button>
               </div>
               <p class="app-error" id="avatarError" role="alert"></p>
@@ -183,8 +184,6 @@
             <div class="preview is-cover" id="coverPreview">No cover</div>
             <div>
               <div class="seller-row">
-                <label class="app-btn app-btn-secondary app-btn-sm" for="coverFile">Upload cover</label>
-                <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp" class="sr-only">
                 <button type="button" class="app-btn app-btn-ghost app-btn-sm" id="coverRemove" hidden>Remove</button>
               </div>
               <p class="app-error" id="coverError" role="alert"></p>
@@ -196,7 +195,7 @@
         <section class="app-card seller-card" aria-labelledby="galleryTitle" style="margin-top:24px">
           <div class="seller-section-head">
             <h2 id="galleryTitle">Gallery</h2>
-            <span class="seller-fine">New photos and videos show on your profile after a person approves them.</span>
+            <span class="seller-fine">New photos and videos show on your profile after a person approves them. JPEG, PNG or WebP, up to 8 MB.</span>
           </div>
           <div class="seller-media" id="media"></div>
           <div class="seller-row">

@@ -485,11 +485,11 @@
               </div>
               <div class="nx-found-cta-col">
                 <div class="nx-found-actions">
-                  <button class="nx-found-btn" type="button" onclick="window.location.href='/#join'">
+                  <button class="nx-found-btn" type="button" data-action="go" data-href="/#join">
                     <span>Claim a founding spot</span>
                     <span aria-hidden="true">→</span>
                   </button>
-                  <button class="nx-found-sec-btn" type="button" onclick="flipFoundingCard(true)">
+                  <button class="nx-found-sec-btn" type="button" data-action="flip-founding" data-flip="back">
                     What we look for
                   </button>
                 </div>
@@ -511,7 +511,7 @@
                   </p>
                 </div>
                 <div class="nx-flip-back-actions">
-                  <button class="nx-found-btn nx-flip-return-btn" type="button" onclick="flipFoundingCard(false)">
+                  <button class="nx-found-btn nx-flip-return-btn" type="button" data-action="flip-founding" data-flip="front">
                     <span aria-hidden="true">⤺</span>
                     <span>Back to Founding Roster</span>
                   </button>
@@ -767,6 +767,7 @@
   <script src="/js/kinlo-app.js?v=1" defer></script>
   <script src="/js/kinlo-public.js?v=1" defer></script>
   <script src="/js/pricing.js?v=4" defer></script>
+  <script src="/js/page-actions.js?v=1" defer></script>
 </body>
 
 </html>

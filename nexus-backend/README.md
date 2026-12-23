@@ -33,26 +33,26 @@ plan, tests first, adversarial review, fix, gate.
 | Route | Who | What |
 |---|---|---|
 | `POST/PATCH /api/waitlist` | anyone | Pre-launch request; optional date and budget |
-| `GET /api/founding` | anyone | Real number of Founding spots open |
+| `GET /api/founding` | anyone | Real number of Founding spots open, and the real total (`{open, total}`) |
 | `POST /api/auth/otp`, `/api/auth/verify` | anyone | Email sign-in code |
 | `GET /api/auth/google`, `/auth/callback` | anyone | Google sign-in |
 | `POST /api/profile` | signed in | Name + date of birth (age gate) |
 | `POST /api/consent` | signed in | Record acceptance of the current Terms (`kind: terms`) or "I'm 18+" (`kind: adult`) |
 | `GET /api/me` | signed in | Dashboard data |
 | `POST /api/apply` | verified adult | Creator application |
-| `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile |
+| `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile. Avatar/cover must be one of the creator's own **approved** gallery images (`409 image_not_approved` otherwise) |
 | `GET /api/creator` | creator | Own full profile for the edit page (services, media with 5-minute image links, claims, contact) |
 | `GET /api/creator/reviews` | creator | Own reviews (any status) with dispute state; dispute via `POST /api/reviews/[id]/dispute` |
 | `DELETE /api/creator/claims/[id]` | creator | Remove one of their own claims (others answer 404) |
 | `POST /api/creator/media/upload-url` | creator | One-time upload link for a JPEG/PNG/WebP (≤ 8 MB) in the creator's own folder |
 | `GET /api/creators`, `/api/creators/[slug]` | anyone | Search (`q`, `category`, `city`, `tag`, price) and public profile |
 | `GET /api/creators/[slug]/contact` | verified adult | Creator contact details |
-| `GET /api/img/<creator_id>/<file>` | anyone | Public image: 302 to a 30-minute signed link if it is the avatar/cover or an approved image of a live creator, else 404. Cards and profiles give it ready-made as `avatar_src`/`cover_src`/`src` |
+| `GET /api/img/<creator_id>/<file>` | anyone | Public image: 302 to a 5-minute signed link (browser cache 240 s, CDN 30 s) if it is an approved gallery image of a live creator (avatar/cover are always one), else 404. Cards and profiles give it ready-made as `avatar_src`/`cover_src`/`src` |
 | `POST /api/saves`, `/api/reports`, `/api/reviews` | signed in | Save, report, review |
 | `GET /api/saves` | signed in | My saved creators as search cards (24 a page); `?ids_only=1` = every saved id (≤ 1000) |
 | `POST /api/inquiries`, `/[id]/messages`, `/[id]/block` | verified adult | Inquiry pipeline |
 | `GET /api/inquiries`, `/api/inquiries/[id]` | signed in | Inbox (`as`, `status`, `page`) and one thread (`before`, `limit`); others' threads answer 404 |
-| `GET /api/auth/mfa`, `POST /api/auth/mfa/enroll`, `/verify` | signed in | Authenticator app: status, add (QR + secret), check a 6-digit code (session becomes aal2) |
+| `GET /api/auth/mfa`, `POST /api/auth/mfa/enroll`, `/verify` | signed in (adding an app: admins only) | Authenticator app: status, add (QR + secret), check a 6-digit code (session becomes aal2). Adding an app emails the account |
 | `POST /api/billing/checkout`, `/portal` | creator | Stripe Checkout and Customer Portal |
 | `POST /api/stripe/webhook` | Stripe | Signature-checked, idempotent |
 | `GET /api/cron/[outbox|grace|reconcile|nightly|weekly]` | scheduler | Needs `CRON_SECRET` |
@@ -60,11 +60,11 @@ plan, tests first, adversarial review, fix, gate.
 | `GET /api/admin/applications/[id]`, `/api/admin/creators`, `/api/admin/analytics` | admin + MFA | Applicant detail, all-creators table (`q`, `status`, `page`), dashboard numbers |
 | `POST /api/admin/users` | admin + MFA | Reset a mistaken birth date (blocked or under 18), with a logged reason |
 | `DELETE /api/account` | signed in | Delete everything |
-| `GET/POST /api/unsubscribe` | link in email | Stop update emails |
+| `GET/POST /api/unsubscribe` | link in email | Stop update emails (POST answers `{ok:true}` to `Accept: application/json`, a page otherwise) |
 
 ## Setup (once the accounts exist)
 
-1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0008`
+1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0009`
    (SQL editor or `supabase db push`). Turn on point-in-time recovery / daily backups.
 2. **Supabase Auth**:
    - Enable Email (set the email template to show the 6-digit `{{ .Token }}`) and Google.
@@ -79,10 +79,25 @@ plan, tests first, adversarial review, fix, gate.
    Enable the Customer Portal (update card, cancel). Turn on Stripe's trial-ending and failed-payment emails.
 4. **Resend**: verify two sending subdomains (one for account/billing email, one for inquiry
    email) with SPF, DKIM and DMARC.
-5. **Cloudflare Turnstile**: create a widget; the secret goes in `TURNSTILE_SECRET_KEY`.
+5. **Cloudflare Turnstile**: create a widget; the secret goes in `TURNSTILE_SECRET_KEY` and the site key in
+   `TURNSTILE_SITE_KEY` (the build writes it into every page; a production build fails without it or with a test key).
 6. **Vercel**: import the repo, set every variable from `.env.example`. `vercel.json` schedules
    the jobs (the 5-minute and hourly ones need a paid Vercel plan; on the free plan point any
    scheduler at the same URLs with the `Authorization: Bearer <CRON_SECRET>` header).
+
+## Browser security (phase 5)
+
+- **Session cookies** are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production
+  (`src/lib/supabase-server.ts`); page scripts never see them.
+- **Content-Security-Policy** on every page (`src/middleware.ts`, `src/lib/csp.ts`): scripts only from this site,
+  Cloudflare Turnstile, the sha256 of each inline `<script>` in the synced pages (computed by
+  `scripts/sync-frontend.mjs` into `.csp-hashes.json`) and a per-request nonce for Next-rendered pages (`/hire/*`,
+  404). Inline event handlers (`onclick="…"`) and `javascript:` links are blocked: the sync lists any it finds, and
+  while any remain the policy is sent as `Content-Security-Policy-Report-Only` instead of enforced.
+- **One host**: on production, any host other than `APP_URL`'s (and those in `ALLOWED_ORIGINS`) is redirected
+  (308) to `APP_URL` with the same path and query; Stripe webhooks and cron calls are not. Vercel preview
+  deployments are not redirected: add their address to `ALLOWED_ORIGINS` or their POSTs are refused.
+- **Images**: an avatar or cover is always an approved gallery image; public image links live 5 minutes.
 
 ## Tests
 
@@ -116,5 +131,4 @@ change and everyone is asked to accept again), `adult_statement_version` (`v1`).
 
 - Pages (sign-up, login, apply, dashboard, inbox, admin). Only the API exists.
 - Sentry: `src/lib/observe.ts` logs scrubbed errors; run the Sentry wizard to forward them.
-- City + category SEO pages, sitemap, structured data.
 - Learner plan ($11.99) is waitlist only, as agreed.

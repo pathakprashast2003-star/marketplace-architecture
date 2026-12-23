@@ -32,6 +32,10 @@
   var SL_CARDS_KEY = 'nexus_shortlist_cards_v1';
 
   function App() { return window.KinloApp; }
+  // A creator who contacts another creator reads the conversation in the creator inbox (seller/messages).
+  function inboxPath(who) {
+    return who && App() && App().inboxFor ? App().inboxFor(who) : '/seeker/messages';
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
@@ -333,7 +337,10 @@
     var errEl = el('p', { className: 'nx-form-error kp-error', id: 'inquiryError', role: 'alert', hidden: '' });
     form.appendChild(errEl);
     m.body.appendChild(form);
-    if (!matchMedia('(max-width: 820px)').matches) setTimeout(function () { (nameIn.value ? msgIn : nameIn).focus(); }, 60);
+    if (!matchMedia('(max-width: 820px)').matches) setTimeout(function () {
+      // don't pull focus away if the person already started typing in the form
+      if (!form.contains(document.activeElement)) (nameIn.value ? msgIn : nameIn).focus();
+    }, 60);
 
     function snapshot() {
       return {
@@ -396,7 +403,7 @@
         var done = el('div', { className: 'kp-sent', 'data-kp-sent': '' });
         done.appendChild(el('p', { className: 'kp-sent-title' }, 'Sent \u2014 replies appear in your inbox'));
         done.appendChild(el('p', { className: 'kp-p' }, (creator.display_name || 'The creator') + ' gets an email now. You will get one when they reply.'));
-        done.appendChild(el('a', { className: 'nx-modal-submit-btn kp-btn-link', href: '/seeker/messages?i=' + encodeURIComponent((res && res.id) || '') }, 'Open your inbox'));
+        done.appendChild(el('a', { className: 'nx-modal-submit-btn kp-btn-link', href: inboxPath(who) + '?i=' + encodeURIComponent((res && res.id) || '') }, 'Open your inbox'));
         form.replaceWith(done);
       }).catch(function (err) {
         var code = err && err.code;

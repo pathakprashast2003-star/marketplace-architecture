@@ -9,11 +9,11 @@ export const GET = route(async () => {
   const user = await requireUser()
   const supabase = await serverClient()
   const [profile, role, creator] = await Promise.all([
-    supabase.from('profiles').select('display_name, age_gate, dob_required').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('display_name, age_gate, dob_required, signup_intent').eq('id', user.id).maybeSingle(),
     supabase.from('user_roles').select('role').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('creators')
-      .select('id, slug, status, hidden_reason, canceled_reason, display_name, founding_number, approved_at, reject_reason, needs_review, referral_code, created_at')
+      .select('id, slug, status, hidden_reason, canceled_reason, display_name, founding_number, approved_at, reject_reason, needs_review, referral_code, created_at, submitted_at')
       .eq('user_id', user.id)
       .maybeSingle(),
   ])

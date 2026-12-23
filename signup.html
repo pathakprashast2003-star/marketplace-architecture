@@ -641,9 +641,14 @@
       margin-bottom: 4px;
     }
 
+    .jn-count[hidden],
+    .jn-track[hidden] {
+      display: none;
+    }
+
     .jn-track>i {
       display: block;
-      width: 84%;
+      width: 0;
       height: 100%;
       background: linear-gradient(90deg, #3B54EE 0%, #10B981 100%);
       border-radius: 999px;
@@ -1270,8 +1275,8 @@
               <span class="jn-sub-short">Build your profile while a person reviews it. 90 days free from
                 approval.</span>
             </p>
-            <p class="jn-count">Limited to <b id="creatorFoundingSpots">100</b> founding spots (90d free)</p>
-            <div class="jn-track" aria-hidden="true"><i></i></div>
+            <p class="jn-count" id="creatorFoundingCount" hidden><b id="creatorFoundingSpots"></b> of <span id="creatorFoundingTotal"></span> founding spots open (90 days free)</p>
+            <div class="jn-track" id="creatorFoundingTrack" aria-hidden="true" hidden><i></i></div>
 
             <a class="jn-btn is-google" id="creatorGoogleBtn" href="/api/auth/google?intent=creator">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1924,8 +1929,8 @@
         if (!y) { say(msg, 'Please choose your birth year.', 'err'); return bad($('dobYear')); }
         if (!isRealDate(y, m, d)) { say(msg, 'Please choose a real calendar date.', 'err'); return bad($('dobDay')); }
 
-        // The age rule is the server's: its age_restricted answer shows the under-age screen. The
-        // client-side age is only a hint shown under the date (see syncDobHint).
+        // The server blocks under-13s (age_restricted) and saves 13 and over; creators must be 18, so after a
+        // successful save an under-18 date shows the under-age screen too (as js/consent-gate.js does for clients).
         busy(btn, true);
         KinloAuth.post('/api/profile', {
           display_name: nameInput.value.trim(),
@@ -1939,6 +1944,12 @@
             if (!r.ok) {
               busy(btn, false);
               return say(msg, KinloAuth.message(r, 'Something went wrong saving your details. Please try again.'), 'err');
+            }
+            // Saved. The server only blocks under-13s here (13-17 may still use Kinlo as clients later, and
+            // /api/apply refuses under-18s), so a creator under 18 stops now instead of filling in onboarding.
+            if (calcAge(y, m, d) < 18) {
+              busy(btn, false);
+              return showCreatorStep('creatorStepUnderage');
             }
             setIntent('creator');
             KinloApp.me({ fresh: true }).catch(function () { return null; }).then(function (me) {
@@ -1982,14 +1993,21 @@
           routeSignedIn(me, swEl.dataset.side);
         });
 
-      // Fetch live founding spots count
-      fetch('/api/founding')
-        .then(function (r) { return r.json(); })
+      // Live founding spots: "<open> of <total>" from GET /api/founding. Stays hidden if that fails.
+      fetch('/api/founding', { headers: { Accept: 'application/json' } })
+        .then(function (r) {
+          // always read the body (an unread body keeps the request open)
+          return r.json().catch(function () { return null; }).then(function (d) { return r.ok ? d : null; });
+        })
         .then(function (d) {
-          if (d && typeof d.open === 'number') {
-            var el = $('creatorFoundingSpots');
-            if (el) el.textContent = d.open;
-          }
+          if (!d || typeof d.open !== 'number' || typeof d.total !== 'number' || d.total <= 0) return;
+          var open = Math.max(0, Math.min(d.open, d.total));
+          $('creatorFoundingSpots').textContent = String(open);
+          $('creatorFoundingTotal').textContent = String(d.total);
+          $('creatorFoundingCount').hidden = false;
+          // the bar shows the share already taken, from the same numbers
+          $('creatorFoundingTrack').querySelector('i').style.width = Math.round((d.total - open) / d.total * 100) + '%';
+          $('creatorFoundingTrack').hidden = false;
         })
         .catch(function () { });
 

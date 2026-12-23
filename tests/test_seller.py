@@ -151,11 +151,9 @@ def test_wrong_role_goes_home(browser, variant, dest, path):
     ("creator-trialing", "/seller/reapply", "/seller/dashboard"),
     ("creator-applied", "/seller/dashboard", "/seller/pending-review"),
     ("creator-applied", "/seller/billing", "/seller/pending-review"),
-    ("creator-applied", "/seller/messages", "/seller/pending-review"),
     ("creator-rejected", "/seller/storefront-editor", "/seller/reapply"),
     ("creator-rejected", "/seller/billing", "/seller/reapply"),
     ("creator-approved", "/seller/dashboard", "/seller/activate"),
-    ("creator-approved", "/seller/messages", "/seller/activate"),
     ("creator-approved", "/seller/reviews", "/seller/activate"),
     ("creator-applied", "/seller/reviews", "/seller/pending-review"),
     ("creator-rejected", "/seller/reviews", "/seller/reapply"),
@@ -183,6 +181,9 @@ ALLOWED = [
     ("creator-hidden_payment", "/seller/billing", "Billing"),
     ("creator-canceled", "/seller/activate", "Turn your profile on again"),
     ("creator-canceled", "/seller/messages", "Messages"),
+    # any creator may have contacted another creator, so Messages (the Sent tab) opens for every status
+    ("creator-applied", "/seller/messages", "Nothing sent yet"),
+    ("creator-approved", "/seller/messages", "Nothing sent yet"),
     ("creator-trialing", "/seller/dashboard", "Hi, Maya Lin"),
     ("creator-trialing", "/seller/billing", "Billing"),
     ("creator-active", "/seller/dashboard", "Your profile is live."),
@@ -219,9 +220,9 @@ def test_billing_short_url_serves_billing_page(browser):
 
 
 @pytest.mark.parametrize("variant,shown,hidden", [
-    ("creator-applied", ["Application", "Storefront", "Account", "Sign out"], ["Dashboard", "Messages", "Reviews", "Billing", "View my profile"]),
-    ("creator-rejected", ["Reapply", "Account"], ["Storefront", "Billing", "Messages", "Reviews", "Dashboard"]),
-    ("creator-approved", ["Activate", "Storefront", "Billing"], ["Dashboard", "Messages", "Reviews", "View my profile"]),
+    ("creator-applied", ["Application", "Messages", "Storefront", "Account", "Sign out"], ["Dashboard", "Reviews", "Billing", "View my profile"]),
+    ("creator-rejected", ["Reapply", "Messages", "Account"], ["Storefront", "Billing", "Reviews", "Dashboard"]),
+    ("creator-approved", ["Activate", "Messages", "Storefront", "Billing"], ["Dashboard", "Reviews", "View my profile"]),
     ("creator-trialing", ["Dashboard", "Messages", "Reviews", "Storefront", "Billing", "View my profile", "Sign out"], ["Activate"]),
     ("creator-hidden_admin", ["Dashboard", "Messages", "Reviews", "Billing"], ["View my profile", "Activate"]),
 ])
@@ -258,11 +259,23 @@ def test_pending_review_shows_submitted_date_and_edit_link(browser):
     page.on("request", lambda r: creator_calls.append(r.url) if re.search(r"/api/creator$", r.url) else None)
     open_page(page, "/seller/pending-review")
     page.wait_for_function("document.getElementById('submitted').textContent.indexOf('2026') !== -1")
-    assert page.locator("#submitted").inner_text() == "Dec 18, 2026"
+    # creator.submitted_at (the latest application), not created_at (Dec 18)
+    assert page.locator("#submitted").inner_text() == "Dec 22, 2026"
     assert "A person reviews every application" in page.locator("main").inner_text()
     assert page.get_by_role("link", name="Edit my profile").get_attribute("href") == "/seller/storefront-editor"
     assert page.locator("#needsReview").is_hidden()
-    assert creator_calls == []  # the date comes from /api/me (creator.created_at)
+    assert creator_calls == []  # the date comes from /api/me (creator.submitted_at)
+    ctx.close()
+
+
+def test_pending_review_falls_back_to_created_at(browser):
+    ctx, page = new_page(browser, "creator-applied")
+    me = me_body("creator-applied")
+    del me["creator"]["submitted_at"]
+    route_me(page, me)
+    open_page(page, "/seller/pending-review")
+    page.wait_for_function("document.getElementById('submitted').textContent.indexOf('2026') !== -1")
+    assert page.locator("#submitted").inner_text() == "Dec 18, 2026"
     ctx.close()
 
 
@@ -271,6 +284,7 @@ def test_pending_review_needs_review_notice_and_load_error(browser):
     me = me_body("creator-applied")
     me["creator"]["needs_review"] = True
     del me["creator"]["created_at"]  # an older /api/me: falls back to GET /api/creator
+    del me["creator"]["submitted_at"]
     route_me(page, me)
     route_json(page, re.compile(r".*/api/creator$"), {"error": "server_error"}, 500)
     open_page(page, "/seller/pending-review")
@@ -807,13 +821,42 @@ def test_editor_gallery_upload_flow(browser):
     ctx.close()
 
 
-def test_editor_avatar_upload_patches_avatar_path(browser):
+APPROVED_IMG = "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/b7e1.webp"
+
+
+def test_editor_avatar_and_cover_come_from_approved_photos(browser):
     ctx, page = editor(browser)
     log = upload_routes(page)
-    page.set_input_files("#avatarFile", files=[{"name": "me.webp", "mimeType": "image/webp", "buffer": WEBP}])
+    assert page.locator("#avatarFile").count() == 0 and page.locator("#coverFile").count() == 0
+    assert "picked from your approved photos" in page.locator("#photosNote").inner_text()
+    approved = page.locator('[data-media-id="8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"]')
+    pending = page.locator('[data-media-id="9b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e"]')
+    assert pending.locator("[data-use]").count() == 0          # only approved photos can be picked
+    assert approved.locator('[data-used-as="avatar"]').inner_text() == "Profile photo"   # already the avatar
+    assert approved.locator('[data-use="avatar"]').count() == 0
+    approved.locator('[data-use="cover"]').click()
     page.wait_for_function("document.querySelectorAll('.app-toast.is-success').length > 0")
-    assert log["patch"] == [{"avatar_path": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11/7f7e.webp"}]
-    assert log["media"] == []
+    assert log["patch"] == [{"cover_path": APPROVED_IMG}]
+    assert log["media"] == [] and log["upload_url"] == []
+    ctx.close()
+
+
+def test_editor_image_not_approved_is_explained(browser):
+    ctx, page = editor(browser)
+    route_json(page, re.compile(r".*/api/creator$"), {"error": "image_not_approved"}, 409, method="PATCH")
+    page.locator('[data-media-id="8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"] [data-use="cover"]').click()
+    page.locator("#galleryError").get_by_text("Only your approved photos", exact=False).wait_for()
+    ctx.close()
+
+
+def test_editor_deleting_the_profile_photo_warns(browser):
+    ctx, page = editor(browser)
+    page.locator('[data-media-id="8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"] button', has_text="Delete").click()
+    page.locator(".app-modal").get_by_text("also removes it from your profile", exact=False).wait_for()
+    assert "profile photo" in page.locator(".app-modal").inner_text()
+    page.locator(".app-modal .app-btn-secondary").click()
+    page.locator('[data-media-id="9b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e"] button', has_text="Delete").click()
+    assert "also removes it" not in page.locator(".app-modal").inner_text()
     ctx.close()
 
 
@@ -832,8 +875,8 @@ def test_editor_upload_rejects_wrong_type_and_size_before_asking(browser):
     log = upload_routes(page)
     page.set_input_files("#galleryFile", files=[{"name": "a.gif", "mimeType": "image/gif", "buffer": b"GIF89a"}])
     page.locator("#galleryError").get_by_text("JPEG, PNG or WebP").wait_for()
-    page.set_input_files("#avatarFile", files=[{"name": "big.png", "mimeType": "image/png", "buffer": b"\x00" * (8 * 1024 * 1024 + 1)}])
-    page.locator("#avatarError").get_by_text("8 MB or smaller").wait_for()
+    page.set_input_files("#galleryFile", files=[{"name": "big.png", "mimeType": "image/png", "buffer": b"\x00" * (8 * 1024 * 1024 + 1)}])
+    page.locator("#galleryError").get_by_text("8 MB or smaller").wait_for()
     assert log["upload_url"] == []
     ctx.close()
 
@@ -1186,7 +1229,7 @@ def test_thread_reply_error_is_shown(browser):
     capture(page, "**/api/inquiries/*/messages", "POST", {"error": "rate_limited"}, 429)
     page.fill("#body", "Hello")
     page.locator("#send").click()
-    page.locator("#replyError").get_by_text("Too many attempts").wait_for()
+    page.locator("#replyError").get_by_text("sent a lot of messages in this conversation", exact=False).wait_for()
     ctx.close()
 
 
@@ -1264,4 +1307,152 @@ def test_account_sign_out_and_billing_link(browser):
     ctx, page = new_page(browser, "creator-applied")
     open_page(page, "/seller/account")
     assert page.locator("#billingLink").is_hidden()
+    ctx.close()
+
+
+# ------------------------------------------------------------------ creators contacting other creators
+
+def client_inbox(page):
+    """GET /api/inquiries?as=client answers with the client-shaped mock; ?as=creator with the creator one."""
+    sent = load_mock("GET", "api__inquiries--client")["body"]
+    received = load_mock("GET", "api__inquiries")["body"]
+    seen = []
+
+    def handler(route):
+        url = route.request.url
+        seen.append(url)
+        fulfill_json(route, sent if "as=client" in url else received)
+    page.route(re.compile(r".*/api/inquiries\?.*$"), handler)
+    return seen
+
+
+def client_thread(page, **over):
+    body = dict(load_mock("GET", "api__inquiries__[id]--client")["body"], **over)
+    route_json(page, re.compile(r".*/api/inquiries/[^/?]+(\?.*)?$"), body, method="GET")
+    return body
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_messages_sent_tab_lists_inquiries_this_creator_sent(browser, width):
+    ctx, page = new_page(browser, "creator-trialing", width=width)
+    seen = client_inbox(page)
+    open_page(page, "/seller/messages")
+    page.locator("#list .seller-inbox > li").first.wait_for()
+    assert "as=creator" in seen[-1]
+    page.get_by_role("tab", name="Sent").click()
+    page.wait_for_function("location.search === '?box=sent'")
+    page.locator("#list .seller-inbox > li[data-sent]").first.wait_for()
+    assert "as=client&page=1" in seen[-1]
+    rows = page.locator("#list .seller-inbox > li")
+    assert rows.count() == 3
+    assert rows.nth(0).locator(".name").inner_text() == "To Maya Films"
+    assert rows.nth(0).locator("a").get_attribute("href") == "/seller/messages/5b0c0000-0000-4000-8000-000000000001"
+    assert "Inquiries you sent" in page.locator("#lead").inner_text()
+    assert page.get_by_role("tab", name="Sent").get_attribute("aria-selected") == "true"
+    assert no_overflow(page)
+    assert page.errors == [], page.errors
+    # the box is kept in the URL
+    page.reload()
+    page.locator("#list .seller-inbox > li[data-sent]").first.wait_for()
+    ctx.close()
+
+
+def test_messages_not_yet_live_creator_starts_on_sent(browser):
+    ctx, page = new_page(browser, "creator-applied")
+    seen = client_inbox(page)
+    open_page(page, "/seller/messages")
+    page.locator("#list .seller-inbox > li[data-sent]").first.wait_for()
+    assert all("as=client" in u for u in seen), seen
+    ctx.close()
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_thread_as_client_shows_client_controls_not_block(browser, width):
+    ctx, page = new_page(browser, "creator-trialing", width=width)
+    client_thread(page)
+    open_page(page, "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#clientThread h1").wait_for()
+    assert page.locator("#clientThread h1").inner_text() == "Maya Films"
+    assert page.locator("#threadView").count() == 0       # the creator view (with Block) is gone
+    assert page.get_by_role("button", name="Block this sender").count() == 0
+    assert page.locator("#reportBtn").is_visible() and page.locator("#reportCreatorBtn").is_visible()
+    assert page.locator("#replyForm").is_visible()
+    assert page.locator("#backLink").get_attribute("href") == "/seller/messages?box=sent"
+    assert page.locator("#sellerNav [aria-current=page]").inner_text() == "Messages"
+    page.wait_for_timeout(150)
+    assert no_overflow(page), f"overflow at {width}"
+    assert page.errors == [], page.errors
+    ctx.close()
+
+
+def test_thread_as_client_reply_and_report(browser):
+    ctx, page = new_page(browser, "creator-trialing")
+    client_thread(page)
+    sent = capture(page, "**/api/inquiries/*/messages", "POST", {"ok": True, "id": "m-new"}, 201)
+    reports = capture(page, "**/api/reports", "POST", {"ok": True}, 201)
+    open_page(page, "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#replyBody").fill("Following up on the date")
+    page.locator("#sendBtn").click()
+    page.get_by_text("Message sent.").wait_for()
+    assert json.loads(sent[0].post_data) == {"body": "Following up on the date"}
+    page.locator("#reportBtn").click()
+    page.locator("#reportReason").fill("Spam links in replies")
+    page.locator(".app-modal .app-btn-danger").click()
+    page.get_by_text("Our team will look at your report").wait_for()
+    assert json.loads(reports[0].post_data)["target_type"] == "inquiry"
+    ctx.close()
+
+
+def test_thread_as_client_review_card(browser):
+    ctx, page = new_page(browser, "creator-active")
+    client_thread(page, review={"already_reviewed": False, "status": None, "eligible_from": "2026-11-27T14:03:11Z",
+                                "can_review_now": True, "reason": None})
+    got = capture(page, "**/api/reviews", "POST", {"ok": True, "id": "r1"}, 201)
+    open_page(page, "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#reviewForm").wait_for()
+    page.locator("#reviewForm input[name=rating][value='5']").check()
+    page.locator("#reviewBtn").click()
+    page.locator("#reviewDone").wait_for()
+    assert json.loads(got[0].post_data)["rating"] == 5
+    ctx.close()
+
+
+def test_thread_as_creator_still_has_block(browser):
+    ctx, page = thread_page(browser)
+    assert page.get_by_role("button", name="Block this sender").is_visible()
+    assert page.locator("#clientThread").is_hidden()
+    ctx.close()
+
+
+@pytest.mark.parametrize("variant", ["creator-applied", "creator-approved", "creator-rejected"])
+def test_thread_as_client_opens_for_creators_not_live_yet(browser, variant):
+    ctx, page = new_page(browser, variant)
+    client_thread(page)
+    open_page(page, "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#clientThread h1").wait_for()
+    assert page.url.endswith("/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    ctx.close()
+
+
+def test_inbox_link_lands_creator_on_their_sent_thread(browser):
+    ctx, page = new_page(browser, "creator-applied")
+    client_thread(page)
+    page.goto(BASE_URL + "/inbox?i=5b0c0000-0000-4000-8000-000000000001")
+    page.wait_for_url(BASE_URL + "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#clientThread h1").wait_for()
+    ctx.close()
+
+
+def test_checkout_mock_for_hidden_admin_is_invalid_state():
+    assert load_mock("POST", "api__billing__checkout--creator-hidden_admin") == {"status": 409, "body": {"error": "invalid_state"}}
+
+
+def test_thread_as_client_rate_limited_reply(browser):
+    ctx, page = new_page(browser, "creator-trialing")
+    client_thread(page)
+    capture(page, "**/api/inquiries/*/messages", "POST", {"error": "rate_limited"}, 429)
+    open_page(page, "/seller/messages/5b0c0000-0000-4000-8000-000000000001")
+    page.locator("#replyBody").fill("One more thing")
+    page.locator("#sendBtn").click()
+    page.locator("#replyError").get_by_text("up to 30 messages an hour", exact=False).wait_for()
     ctx.close()

@@ -1,8 +1,21 @@
 import './setup-env'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ rpc: vi.fn() }))
+const state = vi.hoisted(() => ({ rpc: vi.fn(), cache: new Map<string, unknown>(), cacheOpts: [] as unknown[] }))
 vi.mock('@/lib/db', () => ({ rpc: (...a: unknown[]) => state.rpc(...a) }))
+// Next's data cache, faked: results kept by key parts + arguments; failures are not kept.
+vi.mock('next/cache', () => ({
+  unstable_cache: (fn: (...a: unknown[]) => Promise<unknown>, parts: string[], opts: unknown) => {
+    state.cacheOpts.push({ parts, opts })
+    return async (...args: unknown[]) => {
+      const key = JSON.stringify([parts, args])
+      if (state.cache.has(key)) return state.cache.get(key)
+      const v = await fn(...args)
+      state.cache.set(key, v)
+      return v
+    }
+  },
+}))
 
 import {
   CATEGORIES,
@@ -139,6 +152,25 @@ describe('loadHirePage', () => {
     expect(await loadHirePage('drone', 'austin-tx', f)).toBeNull()
   })
 
+  it('default (cached) reads: a made-up city costs only the cached category list; data is shared between visits', async () => {
+    state.cache.clear()
+    state.rpc.mockReset().mockImplementation(async (_fn: string, a: Record<string, unknown>) =>
+      fakeSearch(table)({ category: (a.p_category as string) ?? undefined, city: (a.p_city as string) ?? undefined }, a.p_offset as number, a.p_limit as number))
+    expect(state.cacheOpts).toContainEqual({ parts: ['kinlo-directory-v1'], opts: { revalidate: 900, tags: ['directory'] } })
+    expect(await loadHirePage('videography', 'atlantis-zz')).toBeNull()
+    expect(state.rpc).toHaveBeenCalledTimes(1) // the category list only; never a scan for the made-up city
+    expect(state.rpc.mock.calls[0]![1]).toMatchObject({ p_category: 'film', p_city: null })
+    for (let i = 0; i < 20; i++) expect(await loadHirePage('videography', `nowhere-${i}`)).toBeNull()
+    expect(state.rpc).toHaveBeenCalledTimes(1) // made-up slugs never reach the database again
+    const p = await loadHirePage('videography', 'austin-tx')
+    expect(p!.city.listings.map((l) => l.slug)).toEqual(['austin-film-1', 'austin-film-2'])
+    expect(state.rpc).toHaveBeenCalledTimes(2) // + the city, now that the slug is known to exist
+    await loadHirePage('videography', 'austin-tx')
+    await loadHirePage('videography', 'denver-co')
+    expect(state.rpc).toHaveBeenCalledTimes(3) // austin cached; denver's city list is the one new read
+    state.rpc.mockReset()
+  })
+
   it('throws when the database fails (the page turns that into a 404)', async () => {
     await expect(loadHirePage('videography', 'austin-tx', async () => { throw new Error('db down') })).rejects.toThrow('db down')
   })
@@ -161,28 +193,38 @@ describe('sitemap', () => {
     expect(sitemapXml([{ loc: 'https://usekinlo.com/a?b=1&c=<2>' }])).toContain('<loc>https://usekinlo.com/a?b=1&amp;c=&lt;2&gt;</loc>')
   })
 
-  it('GET /sitemap.xml reads search_creators and caches for an hour', async () => {
+  it('GET /sitemap.xml reads search_creators; static with a one-hour ISR (the query string cannot reach it)', async () => {
+    const mod = await import('@/app/sitemap.xml/route')
+    expect([mod.dynamic, mod.revalidate]).toEqual(['force-static', 3600])
+    expect(sitemapGET.length).toBe(0) // never reads the request
     state.rpc.mockResolvedValueOnce([{ ...row('maya-films', 'film', 'Austin', 'TX'), total: 1 }])
     const res = await sitemapGET()
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toContain('application/xml')
-    expect(res.headers.get('cache-control')).toContain('s-maxage=3600')
     const body = await res.text()
     expect(body).toContain('https://usekinlo.com/c/maya-films')
     expect(body).toContain('https://usekinlo.com/hire/videography/austin-tx')
     expect(state.rpc).toHaveBeenCalledWith('search_creators', expect.objectContaining({ p_limit: 50, p_offset: 0, p_category: null, p_city: null }))
   })
 
-  it('GET /sitemap.xml still answers 200 with the static pages when the database fails', async () => {
+  it('a database failure at run time throws (Next keeps the last good copy) and is reported', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     state.rpc.mockRejectedValueOnce(new Error('db down'))
+    await expect(sitemapGET()).rejects.toThrow('db down')
+    expect(err).toHaveBeenCalled()
+    err.mockRestore()
+  })
+
+  it('a database failure during the build lists the static pages (the build never fails over it)', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    state.rpc.mockRejectedValueOnce(new Error('db down'))
     const res = await sitemapGET()
+    vi.unstubAllEnvs()
     expect(res.status).toBe(200)
-    expect(res.headers.get('cache-control')).toBe('public, s-maxage=300')
     const body = await res.text()
     expect(body).toContain('<loc>https://usekinlo.com/pricing</loc>')
     expect(body).not.toContain('/c/')
-    expect(err).toHaveBeenCalled()
     err.mockRestore()
   })
 

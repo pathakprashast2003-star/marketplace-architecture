@@ -5,7 +5,7 @@ Contract for the page agents. Every route is same-origin, uses the session cooki
 
 Common error codes: `401 unauthenticated` (send to `/login?redirect=`), `403 forbidden`, `403 mfa_required`
 (admin without the second factor: send to `/admin/mfa`), `403 not_a_creator`, `404 not_found`,
-`400 invalid_input`, `409 invalid_state` / `limit_reached` / `already_enrolled`, `429 rate_limited` (has `retry-after`).
+`400 invalid_input`, `409 invalid_state` / `limit_reached` / `already_enrolled` / `image_not_approved`, `429 rate_limited` (has `retry-after`).
 
 Server side: `supabase/migrations/0006_reads.sql` (server-only read functions), `0007_public_images.sql`
 (the public image check), `0008_page_gaps.sql` (phase 4B: moderation names, hide notes, thread review state,
@@ -13,14 +13,14 @@ creator reviews, claim delete, saved ids), `nexus-backend/src/app/api/**`.
 
 | Method + path | Who | Query / body | Answer (one line) |
 |---|---|---|---|
-| `GET /api/img/<creator_id>/<file>.<jpg\|png\|webp>` | anyone (no cookie needed) | `w` (accepted, ignored for now) | `302` to a signed storage link (30 min), `cache-control: public, max-age=1440, s-maxage=60`; anything not public, malformed or missing → `404 {"error":"not_found"}`; `429` past 1200 a 5 min per address |
+| `GET /api/img/<creator_id>/<file>.<jpg\|png\|webp>` | anyone (no cookie needed) | `w` (accepted, ignored for now) | `302` to a signed storage link (5 min), `cache-control: public, max-age=240, s-maxage=30`; only approved gallery images of live creators (avatar/cover are always one); anything not public, malformed or missing → `404 {"error":"not_found"}`; `429` past 1200 a 5 min per address |
 | `GET /api/inquiries` | signed in | `as=creator\|client` (default: creator if you have a creator profile), `status=new\|replied\|closed\|blocked`, `page` (1–500) | `{as, total, page, page_size: 20, items: [{id, status, created_at, last_message_at, other, brief, last_message}]}` |
 | `GET /api/inquiries/[id]` | the client who sent it or the creator it was sent to; anyone else gets 404 | `before=<message id>` (older page), `limit` (1–50, default 50) | `{as, inquiry: {id, status, created_at, first_reply_at, brief}, other, can_reply, messages: [{id, sender: 'me'\|'them', body, created_at}], has_more, next_before, review}`; client view: `other.id` (creator id, for reporting) and `review: {already_reviewed, status, eligible_from, can_review_now, reason}`; creator view: `review: null` |
 | `GET /api/saves` | signed in | `page` | `{total, page, page_size: 24, items: [card + {available, saved_at}]}` |
 | `GET /api/saves?ids_only=1` | signed in | – | `{total, ids: [creator id, newest first, ≤ 1000], truncated}` (for the hearts on public pages) |
 | `GET /api/creator/reviews` | creator (any status) | `page` | `{total, page, page_size: 20, published: {count, average}, items: [{id, inquiry_id, rating, body, status, created_at, client_name, disputed, disputed_at, dispute_reason, dispute_open, can_dispute}]}` |
 | `DELETE /api/creator/claims/[id]` | creator (not rejected) | – | `{ok: true}`; someone else's or unknown id → `404 not_found` |
-| `GET /api/me` (additions) | signed in | – | `creator.created_at` (submission date) and `price: {monthly_cents}` (`app_settings.monthly_price_cents`, else 1999). There is no `current_period_end`: `creator_billing` does not store it. |
+| `GET /api/me` (additions) | signed in | – | `creator.submitted_at` (when the latest application was sent; set again on every re-application; use it as the submission date), `creator.created_at`, `profile.signup_intent` (`'creator'`, `'client'` or null: the sign-up path last chosen at `/api/auth/verify` or Google) and `price: {monthly_cents}` (`app_settings.monthly_price_cents`, else 1999). There is no `current_period_end`: `creator_billing` does not store it. |
 | `GET /api/admin/moderation` | admin + MFA | – | `{media, reviews, reports, claims, signed_url_expires_in: 300}`; every item has `creator: {id, display_name, slug, status}` (a report: the creator it is about, or null); media images have `signed_url` (5 min) |
 | `GET /api/creator` | creator (any status) | – | `{creator: {...own columns, avatar_url, cover_url, contact_email, contact_phone}, services, media: [{..., signed_url}], claims, signed_url_expires_in: 300}` |
 | `POST /api/creator/media/upload-url` | creator (not rejected) | `{content_type: 'image/jpeg'\|'image/png'\|'image/webp', size: bytes ≤ 8388608}` | `{signed_url, token, storage_path, method: 'PUT', headers, max_bytes, expires_in: 7200}` |
@@ -28,8 +28,8 @@ creator reviews, claim delete, saved ids), `nexus-backend/src/app/api/**`.
 | `GET /api/admin/creators` | admin + MFA | `q` (name, slug or email, ≤ 254), `status` (any creator status), `page` | `{total, page, page_size: 50, items: [{id, slug, display_name, email, status, hidden_reason, hidden_note, hidden_at, ...}]}` (`hidden_note`: the reason typed on the latest admin hide, only while hidden by an admin) |
 | `GET /api/admin/analytics` | admin + MFA | – | `{creators_by_status, hidden_by_reason, founding, trials_ending_7d, approved_not_activated, past_due, mrr, inquiries, applications_7d, renewals_14d, generated_at}` |
 | `GET /api/auth/mfa` | signed in | – | `{enrolled, factors: [{id, friendly_name, status, created_at}], current_level, next_level}` |
-| `POST /api/auth/mfa/enroll` | signed in (no verified app yet) | no body | `{factor_id, qr_code (data URI), secret, uri}` |
-| `POST /api/auth/mfa/verify` | signed in | `{factor_id, code: '123456'}` | `{ok: true, level: 'aal2'}` and new session cookies; wrong code → `400 invalid_code` |
+| `POST /api/auth/mfa/enroll` | admin role (no verified app yet); anyone else `403 forbidden` | no body | `{factor_id, qr_code (data URI), secret, uri}` |
+| `POST /api/auth/mfa/verify` | signed in (finishing a NEW app: admin role only, else `403 forbidden`) | `{factor_id, code: '123456'}` | `{ok: true, level: 'aal2'}` and new session cookies; wrong code or unknown factor → `400 invalid_code`. Finishing a new app emails the account "An authenticator app was added" |
 
 Notes that matter for pages:
 
@@ -135,8 +135,14 @@ Request `{"content_type": "image/webp", "size": 734003}` →
 ```
 Then `PUT signed_url` with the file as the body and that `content-type`, then
 `POST /api/creator/media {"kind": "image", "storage_path": "<storage_path>"}`. The image waits for approval
-(`status: "pending"`). Over 60 files → `409 limit_reached`. To use the file as avatar/cover, PATCH
-`avatar_path`/`cover_path` with the same path.
+(`status: "pending"`). Over 60 files → `409 limit_reached`; a rejected application → `409 invalid_state`.
+
+**Avatar / cover (since 0009):** `PATCH /api/creator {avatar_path | cover_path}` accepts only the
+`storage_path` of one of the creator's own gallery images with `status: "approved"` (or `null` to remove).
+Anything else (pending, removed, someone else's, never registered) → `409 image_not_approved`. So the flow is:
+upload as a gallery image (above) → a person approves it → offer "Use as profile photo / cover" on approved
+images. The current avatar/cover keeps showing until the creator picks another approved one. Deleting the
+gallery image that is the avatar/cover (or an admin removing it) also takes it off the profile.
 
 ### GET /api/admin/applications/c1…
 ```json
@@ -223,3 +229,17 @@ Dispute with the existing `POST /api/reviews/[id]/dispute {"reason": "5 to 1000 
 again, or someone else's → `404 not_found`).
 
 `GET /api/saves?ids_only=1` → `{"total": 2, "ids": ["c2…", "c1…"], "truncated": false}`.
+
+### Phase 5 hardening (0009)
+
+- `GET /api/founding` → `{"open": 84, "total": 100}`: `total` is the real programme size
+  (`least(founding_limit, 100)`), read with `open` in one query.
+- `POST /api/unsubscribe?t=…` with `Accept: application/json` → `{"ok": true}` (the HTML page otherwise; a bad
+  link is `400 {"error": "invalid_link"}` either way).
+- `GET /api/auth/google?intent=creator|client` failures redirect to `/login?error=rate_limited` or
+  `/login?error=sign_in_unavailable` (never JSON). A valid `intent` is remembered as `profile.signup_intent`.
+- `POST /api/inquiries/[id]/messages`: also `429 rate_limited` past 30 messages an hour from one person in one
+  thread. The other side gets at most one "new message" email per thread every 15 minutes (messages still arrive).
+- Session cookies are `HttpOnly`: page scripts cannot read them (use `GET /api/me`).
+- Every page has a Content-Security-Policy: no inline event handlers (`onclick="…"`), no `javascript:` links, no
+  inline scripts other than the `<script>` blocks in the page files themselves (their hashes are taken at build).

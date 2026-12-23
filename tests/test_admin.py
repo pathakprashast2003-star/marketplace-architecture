@@ -606,10 +606,24 @@ def test_mfa_non_admin_sees_explanation(browser):
     expect(page.locator("#not-admin")).to_be_visible()
     expect(page.locator("#not-admin")).to_contain_text("Only Kinlo admins need this")
     expect(page.locator("#adm-nav")).to_have_count(0)
-    expect(page.get_by_role("button", name="Set up an authenticator app")).to_be_visible()
+    # enrol is admin-only on the server (403 forbidden), so nobody else is offered it
+    expect(page.locator("#mfa-not-needed")).to_contain_text("only for Kinlo team accounts")
+    expect(page.get_by_role("button", name="Set up an authenticator app")).to_have_count(0)
+    expect(page.get_by_role("link", name="Back to my home")).to_have_attribute("href", "/seeker/dashboard")
     assert not s.posts("/api/auth/mfa/enroll")
-    page.get_by_role("button", name="Set up an authenticator app").click()
-    expect(page.locator("#mfa-qr")).to_be_visible()
+    close(s)
+
+
+def test_mfa_enrol_forbidden_shows_not_needed(browser):
+    s = open_page(browser, "/admin/mfa", mocks={"/api/me": "admin", "/api/auth/mfa/enroll": "forbidden"})
+    expect(s.page.locator("#mfa-not-needed")).to_be_visible()
+    expect(s.page.locator("#mfa-qr")).to_have_count(0)
+    close(s)
+
+
+def test_mfa_setup_mentions_the_confirmation_email(browser):
+    s = open_page(browser, "/admin/mfa")
+    expect(s.page.locator("#mfa-email-note")).to_contain_text("we email you")
     close(s)
 
 

@@ -19,8 +19,7 @@
 (function () {
   'use strict';
 
-  // /api/me does not return app_settings.adult_statement_version yet; the backend's default is 'v1'
-  // (migration 0005). If /api/me ever returns it (adult_statement_version), that value wins.
+  // /api/me returns adult_statement_version (app_settings); 'v1' (migration 0005's default) is only used if it is missing.
   var ADULT_VERSION_DEFAULT = 'v1';
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
     'October', 'November', 'December'];

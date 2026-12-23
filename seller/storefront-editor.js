@@ -270,33 +270,34 @@
     if (err.code === 'limit_reached') return 'You\u2019ve reached the limit for photos. Delete some to add more.';
     if (err.code === 'invalid_input') return 'That image wasn\u2019t accepted. Use a JPEG, PNG or WebP up to 8 MB.';
     if (err.code === 'invalid_state') return 'Uploads aren\u2019t available for your account right now.';
+    if (err.code === 'image_not_approved') return 'Only your approved photos can be your profile photo or cover. Pick an approved photo from your gallery.';
     return err.message || A.message(err);
   }
 
-  function setImage(slot, path) {
+  // path: the storage_path of one of this creator's APPROVED gallery images, or null to remove.
+  // errEl: where a failure is shown (the slot's error line, or the gallery's when picked from there).
+  function setImage(slot, path, errEl) {
     var key = slot + '_path';
-    var errEl = el(slot + 'Error');
+    errEl = errEl || el(slot + 'Error');
+    errEl.textContent = '';
     var body = {};
     body[key] = path;
     return A.api('PATCH', '/api/creator', body).then(function () {
       if (data.creator.approved_at) { data.creator.needs_review = true; el('needsReview').hidden = false; }
-      A.toast(path ? (slot === 'avatar' ? 'Photo updated' : 'Cover updated') : (slot === 'avatar' ? 'Photo removed' : 'Cover removed'), { type: 'success' });
+      A.toast(path ? (slot === 'avatar' ? 'Profile photo updated' : 'Cover updated') : (slot === 'avatar' ? 'Photo removed' : 'Cover removed'), { type: 'success' });
       return refresh();
-    }, function (err) { errEl.textContent = uploadMessage(err); });
+    }, function (err) {
+      errEl.textContent = uploadMessage(err);
+      if (err.code === 'image_not_approved') return refresh(); // the photo changed state meanwhile: show the real list
+    });
   }
 
-  function onSlotFile(slot) {
-    var fileEl = el(slot + 'File');
-    var file = fileEl.files && fileEl.files[0];
-    fileEl.value = '';
-    if (!file) return;
-    var errEl = el(slot + 'Error');
-    errEl.textContent = '';
-    var prev = el(slot + 'Preview');
-    prev.setAttribute('aria-busy', 'true');
-    upload(file).then(function (path) { return setImage(slot, path); }, function (err) {
-      errEl.textContent = uploadMessage(err);
-    }).then(function () { prev.removeAttribute('aria-busy'); });
+  function usedAs(m) {
+    var c = data.creator || {};
+    var out = [];
+    if (m.storage_path && m.storage_path === c.avatar_path) out.push('avatar');
+    if (m.storage_path && m.storage_path === c.cover_path) out.push('cover');
+    return out;
   }
 
   function renderImages() {
@@ -370,12 +371,46 @@
       foot.appendChild(del);
       card.appendChild(thumb);
       card.appendChild(foot);
+      // Approved photos can become the profile photo or cover (the server only accepts approved ones).
+      if (m.kind === 'image' && m.status === 'approved' && m.storage_path) {
+        var used = usedAs(m);
+        var use = document.createElement('div');
+        use.className = 'use';
+        [['avatar', 'Use as profile photo', 'Profile photo'], ['cover', 'Use as cover', 'Cover']].forEach(function (u) {
+          if (used.indexOf(u[0]) !== -1) {
+            var tag = document.createElement('span');
+            tag.className = 'app-pill is-info';
+            tag.textContent = u[2];
+            tag.setAttribute('data-used-as', u[0]);
+            use.appendChild(tag);
+            return;
+          }
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'app-btn app-btn-secondary app-btn-sm';
+          b.textContent = u[1];
+          b.setAttribute('data-use', u[0]);
+          b.addEventListener('click', function () {
+            S.busy(b, true);
+            setImage(u[0], m.storage_path, el('galleryError')).then(function () { S.busy(b, false); });
+          });
+          use.appendChild(b);
+        });
+        card.appendChild(use);
+      }
       host.appendChild(card);
     });
   }
 
   function deleteMedia(m, btn) {
-    A.confirm({ title: 'Delete this ' + (m.kind === 'image' ? 'photo' : 'video') + '?', body: 'It is removed from your profile for good.', confirmText: 'Delete', danger: true }).then(function (yes) {
+    var used = usedAs(m);
+    var body = 'It is removed from your profile for good.';
+    if (used.length) {
+      body = 'This photo is your ' + (used.length === 2 ? 'profile photo and cover' : used[0] === 'avatar' ? 'profile photo' : 'cover') +
+        '. Deleting it also removes it from your profile, so your profile will have no ' +
+        (used.length === 2 ? 'photo or cover' : used[0] === 'avatar' ? 'photo' : 'cover') + ' until you pick another approved photo.';
+    }
+    A.confirm({ title: 'Delete this ' + (m.kind === 'image' ? 'photo' : 'video') + '?', body: body, confirmText: 'Delete', danger: true }).then(function (yes) {
       if (!yes) return;
       S.busy(btn, true);
       el('galleryError').textContent = '';
@@ -383,6 +418,8 @@
         data.media = data.media.filter(function (x) { return x.id !== m.id; });
         renderMedia();
         A.toast('Deleted', { type: 'success' });
+        // the server also clears avatar_path / cover_path when they pointed at this photo
+        if (used.length) return refresh();
       }, function (err) {
         S.busy(btn, false);
         el('galleryError').textContent = A.message(err);
@@ -791,8 +828,6 @@
       if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); }
     });
     el('addTag').addEventListener('click', addTag);
-    el('avatarFile').addEventListener('change', function () { onSlotFile('avatar'); });
-    el('coverFile').addEventListener('change', function () { onSlotFile('cover'); });
     el('avatarRemove').addEventListener('click', function () {
       A.confirm({ title: 'Remove your profile photo?', confirmText: 'Remove', danger: true }).then(function (y) { if (y) setImage('avatar', null); });
     });

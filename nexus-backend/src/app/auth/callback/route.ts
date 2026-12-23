@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { acceptTermsOnSignIn } from '@/lib/consent'
+import { acceptTermsOnSignIn, rememberSignupIntent } from '@/lib/consent'
 import { env } from '@/lib/env'
 import { clientIp, hashIp } from '@/lib/http'
 import { safeNext } from '@/lib/redirects'
@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
   const supabase = await serverClient()
   const { data, error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) return Response.redirect(`${base}/login?error=sign_in_failed`, 302)
-  if (data.user) await acceptTermsOnSignIn(data.user.id, hashIp(clientIp(req)), 'google')
+  if (data.user) {
+    await acceptTermsOnSignIn(data.user.id, hashIp(clientIp(req)), 'google')
+    // Only 'creator' / 'client' are stored (set by /api/auth/google from the visitor's choice).
+    await rememberSignupIntent(data.user.id, url.searchParams.get('intent'))
+  }
   return Response.redirect(`${base}${next}`, 302)
 }

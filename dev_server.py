@@ -11,7 +11,7 @@ API: /api/* answers come from mocks/ (see mocks/README.md):
                                                    or a kinlo_mock cookie (in that order)
   A segment written [name] matches any one segment: mocks/GET/api__inquiries__[id].json
   File body: {"status": 200, "body": {...}, "headers": {...}, "delay_ms": 0}
-A few routes whose answer depends on what was sent (sign-in codes, birth dates) are handled in
+A few routes whose answer depends on what was sent (sign-in codes, birth dates: under 13 -> 403) are handled in
 DYNAMIC below unless a variant file is asked for. Unknown /api/* -> 404 {"error": "not_mocked"}.
 """
 import datetime
@@ -117,12 +117,18 @@ def auth_verify(data):
 
 
 def profile(data):
-    # Under-18 birth dates are refused.
+    # Mirrors complete_profile (migration 0002): a birth date in the future or more than 120 years ago is
+    # invalid; under 13 is blocked (403 age_restricted, no retry); 13 and over is saved (age_gate 'passed').
+    # Being 18+ is checked later by the routes that need it (/api/apply, contacting creators), so 13-17 get 200
+    # here and the page shows its own under-18 screen.
     try:
         dob = datetime.date.fromisoformat(str(data.get('date_of_birth')))
     except ValueError:
         return 400, {'error': 'invalid_input'}
-    if _age(dob) < 18:
+    today = datetime.date.today()
+    if dob > today or _age(dob) > 120:
+        return 400, {'error': 'invalid_input'}
+    if _age(dob) < 13:
         return 403, {'error': 'age_restricted'}
     return 200, {'ok': True}
 

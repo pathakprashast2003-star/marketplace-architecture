@@ -2,18 +2,19 @@
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { report } from '@/lib/observe'
-import { isConfigError, loadHirePage, people, SITE, type Fetcher, type HirePage, searchFetcher } from './directory'
+import { isConfigError, loadHirePage, people, SITE, type Fetcher, type HirePage } from './directory'
 
 export const SHOWN = 48
 export const OG_IMAGE = `${SITE}/assets/og/kinlo-og.jpg`
 
 /**
  * The page's data. No such page (unknown category, bad slug, no creators) or no database settings (a preview
- * without Supabase) -> notFound() (404). A database failure is thrown as a plain error on purpose: while
- * revalidating, Next keeps serving the last good copy (a 404 would replace it); on a first visit Next answers
- * its plain 500 page (no details), which search engines retry instead of dropping the page.
+ * without Supabase) -> notFound() (404). The reads come from the shared data cache (directory.ts
+ * cachedListCreators): a failed refresh keeps the last good copy. A database failure with nothing cached is
+ * thrown as a plain error on purpose: Next answers its plain 500 page (no details), which search engines retry
+ * instead of dropping the page (a 404 would drop it).
  */
-export async function hirePageOr404(category: string, city: string, fetch: Fetcher = searchFetcher): Promise<HirePage> {
+export async function hirePageOr404(category: string, city: string, fetch?: Fetcher): Promise<HirePage> {
   let page: HirePage | null
   try {
     page = await loadHirePage(category, city, fetch)

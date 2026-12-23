@@ -17,8 +17,14 @@ describe.skipIf(!hasPg)('public images (0007): public_image_ok', () => {
     (await db.root.query(`insert into public.media (creator_id, kind, storage_path, status) values ($1, 'image', $2, $3) returning id`,
       [creatorId, path, status])).rows[0].id as string
   // Set directly (the app's update_creator also checks the file exists in storage, which the stub has not).
-  const setImages = (creatorId: string, avatar: string | null, cover: string | null) =>
-    db.root.query('update public.creators set avatar_path = $2, cover_path = $3 where id = $1', [creatorId, avatar, cover])
+  // Since 0009 an avatar/cover is always one of the creator's approved gallery images, so each path is also
+  // registered as an approved image of this creator (unless the path is already registered elsewhere).
+  const setImages = async (creatorId: string, avatar: string | null, cover: string | null) => {
+    for (const p of [avatar, cover]) {
+      if (p) await db.root.query(`insert into public.media (creator_id, kind, storage_path, status) values ($1, 'image', $2, 'approved') on conflict do nothing`, [creatorId, p])
+    }
+    await db.root.query('update public.creators set avatar_path = $2, cover_path = $3 where id = $1', [creatorId, avatar, cover])
+  }
 
   beforeAll(async () => {
     db = await freshDb()

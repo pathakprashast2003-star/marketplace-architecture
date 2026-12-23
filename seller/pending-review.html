@@ -77,13 +77,16 @@
         document.getElementById('statusPill').appendChild(S.pill(S.state(me)));
         document.getElementById('profileName').textContent = c.display_name || '';
         document.getElementById('needsReview').hidden = !c.needs_review;
-        // /api/me carries the submission date (creator.created_at); older servers did not, so fall back to /api/creator
-        if (c.created_at) {
-          document.getElementById('submitted').textContent = S.date(c.created_at) || 'Not known';
+        // /api/me carries creator.submitted_at (when this application went in; a re-application changes it).
+        // Without it, created_at (the first application); older servers had neither, so ask /api/creator.
+        var when = c.submitted_at || c.created_at;
+        if (when) {
+          document.getElementById('submitted').textContent = S.date(when) || 'Not known';
           return;
         }
         KinloApp.api('GET', '/api/creator').then(function (data) {
-          var created = data && data.creator && data.creator.created_at;
+          var dc = data && data.creator;
+          var created = dc && (dc.submitted_at || dc.created_at);
           document.getElementById('submitted').textContent = created ? S.date(created) : 'Not known';
         }, function (err) {
           document.getElementById('submitted').textContent = '\u2014';

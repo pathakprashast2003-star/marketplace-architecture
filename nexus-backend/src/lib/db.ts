@@ -35,6 +35,7 @@ const STATUS: Record<string, number> = {
   too_early: 409,
   not_eligible: 409,
   rate_limited: 429,
+  image_not_approved: 409, // avatar/cover must be one of the creator's approved gallery images
 }
 
 type PgError = { code?: string; message?: string }

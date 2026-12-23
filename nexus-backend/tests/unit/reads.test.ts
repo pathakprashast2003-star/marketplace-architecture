@@ -34,6 +34,7 @@ vi.mock('@/lib/auth', () => ({
     if (!state.admin) throw new HttpError(403, 'forbidden')
     return state.user
   },
+  isAdminRole: async () => state.admin,
 }))
 vi.mock('@/lib/db', () => ({
   rpc: (...a: unknown[]) => state.rpc(...a),
@@ -317,6 +318,7 @@ describe('admin MFA routes', () => {
 
   it('verify: limits are taken before the code is checked; a wrong code is a plain 400', async () => {
     const { POST } = await import('@/app/api/auth/mfa/verify/route')
+    state.mfa.listFactors.mockResolvedValue({ data: { all: [verified] }, error: null })
     state.mfa.challengeAndVerify.mockResolvedValueOnce({ data: null, error: { message: 'Invalid TOTP code entered' } })
     const bad = await POST(post('/api/auth/mfa/verify', { factor_id: ID, code: '000000' }), {})
     expect(bad.status).toBe(400)

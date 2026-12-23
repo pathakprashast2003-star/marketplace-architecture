@@ -33,8 +33,8 @@ Audit that produced it: the 5-agent front-end audit, Dec 23 (summary in the chat
    `routes.json` (repo root) is the single list. `dev_server.py` and `nexus-backend/next.config.mjs` both read it.
 4. **Creator status → home page** (used by `app.html` and every seller page guard):
    applied → `/seller/pending-review`; rejected → `/seller/reapply`; approved, hidden(payment), canceled →
-   `/seller/activate`; trialing, active, past_due, hidden(admin) → `/seller/dashboard`; no creator row and
-   role creator-intent → `/seller/onboarding`. Clients → `/seeker/dashboard`. Admin → `/admin/queue`.
+   `/seller/activate` (canceled with reason approval_expired → `/seller/onboarding`); trialing, active, past_due, hidden(admin) → `/seller/dashboard`; no creator row and
+   `profile.signup_intent` creator → `/seller/onboarding`. Clients → `/seeker/dashboard`. Admin → `/admin/queue`.
 5. **Shared front-end code** lives in `js/kinlo-app.js` (phase 1 owns it; later phases only call it):
    `KinloApp.api(method, path, body)` (JSON, same-origin, throws `{code,status,message}` using
    `KinloAuth.message`), `KinloApp.me()` (cached), `KinloApp.guard({role, statuses})` (401 → `/login?redirect=`,

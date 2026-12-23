@@ -3,13 +3,10 @@ import { jsonLd, people, priceText } from '../../_lib/directory'
 import { loadPage, metadataFor, SHOWN, structuredData, words } from '../../_lib/page-data'
 
 // /hire/<category>/<city-slug>, e.g. /hire/videography/austin-tx: live creators of one category in one city.
-// Rendered on the server on first request and kept for 15 minutes (ISR). 404 when there is no such page;
-// see _lib/page-data.ts for how failures are handled.
-export const revalidate = 900
-export const dynamicParams = true
-export async function generateStaticParams(): Promise<Array<{ category: string; city: string }>> {
-  return []
-}
+// Rendered per request, so Next can put the Content-Security-Policy nonce (src/middleware.ts) on its inline
+// scripts; the data comes from a shared 15-minute cache (directory.ts cachedListCreators), so a visit costs no
+// database read. 404 when there is no such page; see _lib/page-data.ts for how failures are handled.
+export const dynamic = 'force-dynamic'
 
 type Params = { category: string; city: string }
 type Props = { params: Promise<Params> }

@@ -45,7 +45,7 @@ describe.skipIf(!hasPg)('security: clients can only read what is theirs', () => 
   })
 
   it('clients cannot call any function that changes data', async () => {
-    const allowed = ['search_creators', 'creator_public', 'founding_spots_open', 'owns_creator', 'is_creator_visible', 'is_inquiry_participant', 'storage_creator_id', 'is_public_file', 'media_file_count', 'is_file_in_use', 'is_path_referenced']
+    const allowed = ['search_creators', 'creator_public', 'founding_spots_open', 'owns_creator', 'is_creator_visible', 'is_inquiry_participant', 'storage_creator_id', 'is_public_file', 'media_file_count', 'is_file_in_use', 'is_path_referenced', 'creator_can_upload']
     const { rows } = await db.root.query(
       `select p.proname, has_function_privilege('anon', p.oid, 'execute') as anon,
               has_function_privilege('authenticated', p.oid, 'execute') as auth
@@ -174,7 +174,12 @@ describe.skipIf(!hasPg)('security: clients can only read what is theirs', () => 
     const path = (await db.svc.query(`select public.moderate_media($1, $2, 'removed') as p`, [admin, m])).rows[0].p
     expect(path).toBe(`${live.creatorId}/f1.png`)
     expect((await pub()).rows).toEqual([])
-    // a new avatar on a live profile is visible but sends the profile back to the review queue
+    // an avatar must be an approved gallery image; setting one on a live profile sends it back to the review queue
+    await fails(db.svc.query('select public.update_creator_profile($1, $2)', [live.userId, JSON.stringify({ avatar_path: `${live.creatorId}/f2.png` })]), 'image_not_approved')
+    const m2 = (await db.svc.query(`select public.add_media($1, 'image', $2, null) as id`, [live.userId, `${live.creatorId}/f2.png`])).rows[0].id
+    await fails(db.svc.query('select public.update_creator_profile($1, $2)', [live.userId, JSON.stringify({ avatar_path: `${live.creatorId}/f2.png` })]), 'image_not_approved')
+    expect((await pub()).rows).toEqual([])
+    await db.svc.query(`select public.moderate_media($1, $2, 'approved')`, [admin, m2])
     await db.svc.query('select public.update_creator_profile($1, $2)', [live.userId, JSON.stringify({ avatar_path: `${live.creatorId}/f2.png` })])
     expect((await db.root.query('select needs_review from public.creators where id = $1', [live.creatorId])).rows[0].needs_review).toBe(true)
     expect((await pub()).rows).toEqual([{ name: `${live.creatorId}/f2.png` }])
@@ -188,12 +193,12 @@ describe.skipIf(!hasPg)('security: clients can only read what is theirs', () => 
     await fails(db.asUser(live.userId, (c) => c.query(`update storage.objects set name = name where name = $1 returning 1`, [`${live.creatorId}/f3.png`])).then((r) => { if (r.rowCount === 0) throw new Error('row-level security: no rows') }), /row-level security/)
     // the same file cannot be registered twice (a second row could be deleted to free the path for a swap)
     await fails(db.svc.query(`select public.add_media($1, 'image', $2, null)`, [live.userId, `${live.creatorId}/f3.png`]), 'invalid:storage_path')
-    // deleting a gallery row that is also the avatar keeps the file; the server is told to delete nothing
-    const m2 = (await db.svc.query(`select public.add_media($1, 'image', $2, null) as id`, [live.userId, `${live.creatorId}/f2.png`])).rows[0].id
-    expect((await db.svc.query('select public.delete_media($1, $2) as p', [live.userId, m2])).rows[0].p).toBeNull()
+    // deleting the gallery image that is the avatar takes it off the profile; the server deletes the file
+    expect((await db.svc.query('select public.delete_media($1, $2) as p', [live.userId, m2])).rows[0].p).toBe(`${live.creatorId}/f2.png`)
+    expect((await db.root.query('select avatar_path from public.creators where id = $1', [live.creatorId])).rows[0].avatar_path).toBeNull()
     // a path must hold a file before it can be registered or used as avatar/cover...
     await fails(db.svc.query(`select public.add_media($1, 'image', $2, null)`, [live.userId, `${live.creatorId}/later.png`]), 'invalid:storage_path')
-    await fails(db.svc.query('select public.update_creator_profile($1, $2)', [live.userId, JSON.stringify({ cover_path: `${live.creatorId}/later.png` })]), 'invalid:cover_path')
+    await fails(db.svc.query('select public.update_creator_profile($1, $2)', [live.userId, JSON.stringify({ cover_path: `${live.creatorId}/later.png` })]), 'image_not_approved')
     // ...and once registered (even while pending), the file cannot be deleted and re-uploaded with other bytes
     const pend = (await db.svc.query(`select public.add_media($1, 'image', $2, null) as id`, [live.userId, `${live.creatorId}/f4.png`])).rows[0].id
     await db.asUser(live.userId, (c) => c.query(`delete from storage.objects where bucket_id = 'media' and name = $1`, [`${live.creatorId}/f4.png`]))
@@ -203,6 +208,10 @@ describe.skipIf(!hasPg)('security: clients can only read what is theirs', () => 
     const applicant = await makeUser(db)
     const appId = await apply(db, applicant)
     await db.root.query(`insert into storage.objects (bucket_id, name) values ('media', $1), ('media', $2)`, [`${appId}/ok.png`, `${appId}/bad.png`])
+    for (const f of ['ok', 'bad']) {   // avatar candidates must be approved gallery images (0009)
+      const id = (await db.svc.query(`select public.add_media($1, 'image', $2, null) as id`, [applicant, `${appId}/${f}.png`])).rows[0].id
+      await db.svc.query(`select public.moderate_media($1, $2, 'approved')`, [admin, id])
+    }
     await db.svc.query('select public.update_creator_profile($1, $2)', [applicant, JSON.stringify({ avatar_path: `${appId}/ok.png` })])
     const seen = (await db.root.query('select updated_at from public.creators where id = $1', [appId])).rows[0].updated_at
     await db.svc.query('select public.update_creator_profile($1, $2)', [applicant, JSON.stringify({ avatar_path: `${appId}/bad.png` })])

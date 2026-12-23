@@ -44,7 +44,10 @@
     not_a_creator: 'This is only for creator accounts.',
     server_error: 'Something went wrong on our side. Please try again in a moment.',
     sign_in_failed: "Sign-in didn't work. Please try again, or use your email.",
-    too_large: 'That is too large. Please shorten it and try again.'
+    too_large: 'That is too large. Please shorten it and try again.',
+    image_not_approved: 'Only your approved photos can be your profile photo or cover. Pick one from your gallery once a person has approved it.',
+    sign_in_unavailable: "Google sign-in isn't available right now. Please use your email, or try again in a few minutes.",
+    forbidden: "You don't have access to that."
   };
 
   // ── Where to go after sign-in ────────────────────────────────────────────
@@ -105,7 +108,9 @@
   }
 
   function message(result, fallback) {
-    return MESSAGES[result.error] || fallback || 'Something went wrong. Please try again.';
+    var code = result && result.error;
+    var known = typeof code === 'string' && Object.prototype.hasOwnProperty.call(MESSAGES, code) ? MESSAGES[code] : null;
+    return known || fallback || 'Something went wrong. Please try again.';
   }
 
   // One invisible widget per container; executed on demand, reset after each use

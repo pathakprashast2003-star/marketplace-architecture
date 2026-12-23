@@ -714,20 +714,27 @@
     // round trip), else a path a public page stored, else the person's home from /api/me.
     KinloAuth.rememberRedirect(qs.get('redirect'));
 
+    // Only what the link or this device actually says; nothing otherwise, so signing IN never records a
+    // signup intent the person did not choose (the server and KinloApp.homeFor decide where they go).
     function storedIntent() {
       var i = qs.get('intent');
       if (i === 'creator' || i === 'client') return i;
       try { if (localStorage.getItem('kinlo_intent') === 'creator') return 'creator'; } catch (e) { /* private mode */ }
-      return 'client';
+      return null;
+    }
+
+    function googleHref() {
+      var i = storedIntent();
+      return '/api/auth/google' + (i ? '?intent=' + i : '');
     }
 
     // Google comes back to /signup?intent=…, which restores the stored redirect.
     var googleBtn = $('googleLoginBtn');
-    googleBtn.href = '/api/auth/google?intent=' + storedIntent();
+    googleBtn.href = googleHref();
     googleBtn.addEventListener('click', function () {
       var r = KinloAuth.pendingRedirect();
       if (r) KinloAuth.rememberRedirect(r);
-      googleBtn.href = '/api/auth/google?intent=' + storedIntent();
+      googleBtn.href = googleHref();
     });
 
     function destination() {
@@ -938,13 +945,19 @@
         });
     });
 
-    // Google sends people back here with ?error=... when sign-in fails.
+    // Google sign-in sends people back here with ?error=... when it fails (the callback, or /api/auth/google
+    // itself: rate_limited when too many sign-ins came from this network, sign_in_unavailable when Google
+    // could not be reached).
     (function () {
       var err = qs.get('error');
       if (!err) return;
-      say(msgStart, err === 'sign_in_failed'
-        ? "Google sign-in didn't work. Please try again, or use your email below."
-        : KinloAuth.message({ error: err }, 'Something went wrong signing you in. Please try again.'), 'bad');
+      var GOOGLE_ERRORS = {
+        sign_in_failed: "Google sign-in didn't work. Please try again, or use your email below.",
+        rate_limited: 'Too many sign-in attempts from your network. Please wait a few minutes and try again, or use your email below.',
+        sign_in_unavailable: "Google sign-in isn't available right now. Please use your email below, or try Google again in a few minutes."
+      };
+      say(msgStart, (Object.prototype.hasOwnProperty.call(GOOGLE_ERRORS, err) && GOOGLE_ERRORS[err]) ||
+        KinloAuth.message({ error: err }, 'Something went wrong signing you in. Please try again.'), 'bad');
       var keep = new URLSearchParams(location.search);
       keep.delete('error');
       history.replaceState(null, '', location.pathname + (keep.toString() ? '?' + keep.toString() : ''));

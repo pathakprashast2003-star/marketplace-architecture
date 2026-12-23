@@ -16,3 +16,5 @@ next-env.d.ts
 /public/seeker/
 /public/admin/
 /public/.synced-files.json
+/.synced-files.json
+/.csp-hashes.json

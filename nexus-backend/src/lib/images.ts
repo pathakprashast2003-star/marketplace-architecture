@@ -5,15 +5,16 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 /** Exactly what the upload route makes: <creator_id>/<random uuid>.<jpg|png|webp>, lower case. */
 const IMAGE_PATH = new RegExp(`^${UUID}/${UUID}\\.(jpg|png|webp)$`)
 
-/** How long the signed storage link lives (seconds). */
-export const IMG_SIGNED_SECONDS = 1800
+/** How long the signed storage link lives (seconds): 5 minutes, so a removed image stops loading soon. */
+export const IMG_SIGNED_SECONDS = 300
 /** Shared caches (CDN) keep the redirect at most this long... */
-export const IMG_CDN_SECONDS = 60
+export const IMG_CDN_SECONDS = 30
 /**
- * ...and browsers this long. Even a redirect a CDN held for its full time and a browser then kept
- * for its full time ends 5 minutes (clock slack) before the signed link it points to expires.
+ * ...and browsers this long (max-age). A browser that got the redirect fresh from us follows it well inside
+ * the link's 300 s. One that got it from a CDN copy up to 30 s old may keep it for up to 240 s more, i.e. up
+ * to 270 s after signing: still 30 s before the link expires.
  */
-export const IMG_BROWSER_SECONDS = IMG_SIGNED_SECONDS - IMG_CDN_SECONDS - 300
+export const IMG_BROWSER_SECONDS = 240
 
 export function isImagePath(path: unknown): path is string {
   return typeof path === 'string' && path.length <= 100 && IMAGE_PATH.test(path)

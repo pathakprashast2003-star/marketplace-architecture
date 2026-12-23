@@ -1,15 +1,17 @@
 import { randomBytes } from 'node:crypto'
-import { requireUser } from '@/lib/auth'
+import { isAdminRole, requireUser } from '@/lib/auth'
 import { rateLimit } from '@/lib/guards'
 import { HttpError, json, route } from '@/lib/http'
 import { serverClient } from '@/lib/supabase-server'
 
 // Starts adding an authenticator app: returns a QR code (data URI) and the secret for manual entry.
-// The factor only counts once POST /api/auth/mfa/verify accepts a code from it. Refused when a
-// verified app already exists (replacing one is a support task). Any signed-in person may enrol;
-// admin access is still decided by requireAdmin (role + aal2). The answer is never cached.
+// Admins only (403 forbidden for everyone else): the app is what admin routes need (requireAdmin: role + aal2).
+// The factor only counts once POST /api/auth/mfa/verify accepts a code from it; that step emails the account
+// ("an authenticator app was added"). Refused when a verified app already exists (replacing one is a
+// support task). The answer is never cached.
 export const POST = route(async () => {
   const user = await requireUser()
+  if (!(await isAdminRole(user.id))) throw new HttpError(403, 'forbidden')
   await rateLimit(`mfa_enroll:user:${user.id}`, 10, 3600)
   const supabase = await serverClient()
   const listed = await supabase.auth.mfa.listFactors()

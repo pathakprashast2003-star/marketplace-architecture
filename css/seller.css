@@ -102,6 +102,8 @@
 .seller-media-item .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .seller-media-item .thumb .link { padding: 10px; overflow-wrap: anywhere; }
 .seller-media-item .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; }
+.seller-media-item .use { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; }
+.seller-media-item .use .app-btn { flex: 1 1 auto; }
 .seller-image-slot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .seller-image-slot .preview {
   width: 96px; height: 96px; border-radius: 50%; background: var(--k-gray-tint); overflow: hidden;

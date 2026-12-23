@@ -69,7 +69,7 @@
   <!-- Hero image first; fonts load without holding up the first paint -->
   <link rel="preload" as="image" href="assets/creator_desk_designer.webp" fetchpriority="high">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..800&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Archivo+Black&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..800&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Archivo+Black&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..800&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Archivo+Black&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" media="print" data-media-swap>
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..800&family=Playfair+Display:ital,wght@0,500..900;1,500..900&family=Archivo+Black&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap"></noscript>
   <link rel="stylesheet" href="assets/react-footer/marketplace-architecture.css?v=18">
     <!-- Core Modular Design System CSS -->
@@ -102,7 +102,7 @@
       <a href="#how">How it works</a>
       <span data-nav-user data-nav-class="nx-snav-login"><a class="nx-snav-login" href="/login">Log in</a></span>
     </div>
-    <button type="button" class="nx-snav-cta" onclick="openFoundingModal()">
+    <button type="button" class="nx-snav-cta" data-action="founding">
       <span>Claim a spot</span>
       <span aria-hidden="true">→</span>
     </button>
@@ -249,11 +249,11 @@
           </p>
           <div class="action-row">
             <a href="#showcase" class="btn-discover"
-              onclick="document.getElementById('showcase').scrollIntoView({behavior:'smooth'});return false;">
+              data-action="scroll" data-target="showcase">
               <span>Find a creator</span>
               <span>&rarr;</span>
             </a>
-            <a href="#founding" class="btn-join" onclick="openFoundingModal();return false;">
+            <a href="#founding" class="btn-join" data-action="founding">
               <span>Join as a creator</span>
             </a>
           </div>
@@ -721,7 +721,7 @@
                 </div>
                 <div class="ct-card-foot">
                   <button class="ct-btn is-hero-cta" type="button"
-                    onclick="openFoundingModal()">
+                    data-action="founding">
                     <span>Claim a founding spot</span>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                       stroke-linecap="round" stroke-linejoin="round">
@@ -820,7 +820,7 @@
           </div>
           <p class="ct-learn nx-reveal">
             Here to learn? A learner membership for all classes is coming at $11.99 a month.
-            <a href="#join" onclick="openInquiryModal();var c=document.querySelector('input[name=jnCraft][value=\'A class\']');if(c)c.checked=true;return false;">Join the waitlist →</a>
+            <a href="#join" data-action="inquiry-class">Join the waitlist →</a>
           </p>
         </div>
       </section>
@@ -914,7 +914,7 @@
                   <h3 class="nx-bento-title">Browse the roster</h3>
                   <p class="nx-bento-desc">Filter by craft, city or online, and rate.</p>
                   <div style="margin-top: 14px;">
-                    <a href="#showcase" class="nx-bento-link" onclick="openRosterFilterModal('all'); return false;">Browse creators →</a>
+                    <a href="#showcase" class="nx-bento-link" data-action="roster">Browse creators →</a>
                   </div>
                 </div>
               </article>
@@ -932,7 +932,7 @@
                       <h3 class="nx-bento-title" style="font-size:22px; margin-top:2px;">Send an inquiry</h3>
                       <p class="nx-bento-desc" style="font-size:13.5px; margin-top:6px;">Tell a creator your dates, budget, and scope. They reply to you directly.</p>
                     </div>
-                    <a href="#join" class="nx-bento-link" onclick="openInquiryModal(); return false;">Send an inquiry →</a>
+                    <a href="#join" class="nx-bento-link" data-action="inquiry">Send an inquiry →</a>
                   </div>
                   <div class="nx-dialog-stage" id="nxChatSim">
                     <div class="nx-chat-bubble is-client is-visible" id="nxChatClient">
@@ -1040,11 +1040,11 @@
                 </div>
                 <div class="nx-found-cta-col">
                   <div class="nx-found-actions">
-                    <button class="nx-found-btn" type="button" onclick="document.querySelector('.jn-tab[data-side=be]')?.click();document.getElementById('join').scrollIntoView({behavior:'smooth'})">
+                    <button class="nx-found-btn" type="button" data-action="join-creator">
                       <span>Claim a founding spot</span>
                       <span aria-hidden="true">→</span>
                     </button>
-                    <button class="nx-found-sec-btn" type="button" onclick="flipFoundingCard(true)">
+                    <button class="nx-found-sec-btn" type="button" data-action="flip-founding" data-flip="back">
                       What we look for
                     </button>
                   </div>
@@ -1066,7 +1066,7 @@
                     </p>
                   </div>
                   <div class="nx-flip-back-actions">
-                    <button class="nx-found-btn nx-flip-return-btn" type="button" onclick="flipFoundingCard(false)">
+                    <button class="nx-found-btn nx-flip-return-btn" type="button" data-action="flip-founding" data-flip="front">
                       <span aria-hidden="true">⤺</span>
                       <span>Back to Founding Roster</span>
                     </button>
@@ -1122,6 +1122,7 @@
     <!-- Core Modular Application Engines -->
   <script src="js/theme-engine.js?v=scroll1" defer></script>
   <script src="js/bookmarks.js?v=join3" defer></script>
+  <script src="js/page-actions.js?v=1" defer></script>
   <script src="js/scroll-choreography.js?v=live27" defer></script>
   <script src="js/fees-calculator.js?v=copy1" defer></script>
   <script src="assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>

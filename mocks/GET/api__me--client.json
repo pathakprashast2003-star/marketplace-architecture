@@ -7,10 +7,12 @@
       "accepted": true
     },
     "adult_confirmed": true,
+    "adult_statement_version": "v1",
     "profile": {
       "display_name": "Priya Shah",
       "age_gate": "passed",
-      "dob_required": false
+      "dob_required": false,
+      "signup_intent": "client"
     },
     "role": "client",
     "creator": null,

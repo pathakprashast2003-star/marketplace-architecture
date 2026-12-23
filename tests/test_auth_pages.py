@@ -86,7 +86,8 @@ def test_login_page_renders_and_functions(browser):
     google_btn = page.locator(".btn-google")
     assert google_btn.is_visible()
     assert "Continue with Google" in google_btn.inner_text()
-    assert google_btn.get_attribute("href") == "/api/auth/google?intent=client"
+    # no intent unless the link or this device says so
+    assert google_btn.get_attribute("href") == "/api/auth/google"
 
     email_input = page.locator("#loginEmail")
     send_btn = page.locator("#loginSendCodeBtn")
@@ -208,8 +209,8 @@ def test_creator_under_18_comes_from_the_server(browser):
     assert "18" in page.locator("#creatorStepUnderage").inner_text()
 
 
-def test_creator_under_18_client_check_is_only_a_hint(browser):
-    """The browser's own age sum shows a hint but still asks the server, and follows its answer."""
+def test_creator_16_saved_by_server_still_sees_under_age_screen(browser):
+    """The server saves 13-17 (age_gate passed); creators must be 18, so the page stops after the save."""
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     stub_destinations(page)
     page.route("**/seller/onboarding", lambda r: r.fulfill(status=200, content_type="text/html", body="<p>onboarding</p>"))
@@ -224,22 +225,52 @@ def test_creator_under_18_client_check_is_only_a_hint(browser):
     assert page.locator("#creatorDobHint").is_visible()
     with page.expect_request("**/api/profile"):
         page.locator("#creatorSaveAboutBtn").click()
-    page.locator("#creatorStepDone").wait_for(state="visible")
-    assert page.locator("#creatorStepUnderage").is_hidden()
+    page.locator("#creatorStepUnderage").wait_for(state="visible")
+    assert page.locator("#creatorStepDone").is_hidden()
+    page.wait_for_timeout(1200)  # the done step would move on after 900 ms
+    assert "/signup" in page.url
 
 
-def test_creator_under_18_with_real_dev_server_answer(browser):
+def _birth(page, age):
+    """Month, day, year strings for someone `age` today (birthday a few days ago)."""
+    return page.evaluate("""(age) => {
+      const d = new Date(); d.setDate(d.getDate() - 3); d.setFullYear(d.getFullYear() - age);
+      if (d.getDate() > 28) d.setDate(28);
+      const p = (n) => String(n).padStart(2, '0');
+      return [p(d.getMonth() + 1), p(d.getDate()), String(d.getFullYear())];
+    }""", age)
+
+
+@pytest.mark.parametrize("age,step", [(12, "#creatorStepUnderage"), (15, "#creatorStepUnderage"), (18, "#creatorStepDone")])
+def test_creator_age_with_real_dev_server_answer(browser, age, step):
+    """dev_server.py answers like complete_profile: under 13 -> 403, 13 and over -> 200. Creators need 18."""
     page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.route("**/seller/onboarding", lambda r: r.fulfill(status=200, content_type="text/html", body="<p>onboarding</p>"))
     page.route("**/api/me", json_route(ME_PENDING))
+    answers = []
+    page.on("response", lambda r: answers.append(r.status) if r.url.endswith("/api/profile") else None)
     page.goto(f"{BASE_URL}/signup?intent=creator")
     page.locator("#creatorStep3").wait_for(state="visible")
-    year = str(page.evaluate("new Date().getFullYear()") - 15)
-    page.locator("#creatorName").fill("Young Person")
-    page.locator("#dobMonth").select_option("01")
-    page.locator("#dobDay").select_option("01")
-    page.locator("#dobYear").select_option(year)
+    m, d, y = _birth(page, max(age, 14))
+    if age < 14:
+        # The year list starts at 14 years ago, so send the younger date to the real dev server answer.
+        real = "-".join(_birth(page, age)[i] for i in (2, 0, 1))
+
+        def younger(route):
+            body = json.loads(route.request.post_data)
+            route.continue_(post_data=json.dumps(dict(body, date_of_birth=real)))
+        page.route("**/api/profile", younger)
+    page.locator("#creatorName").fill("Some Person")
+    page.locator("#dobYear").select_option(y)
+    page.locator("#dobMonth").select_option(m)
+    page.locator("#dobDay").select_option(d)
     page.locator("#creatorSaveAboutBtn").click()
-    page.locator("#creatorStepUnderage").wait_for(state="visible")
+    page.locator(step).wait_for(state="visible")
+    assert answers == [403 if age < 13 else 200]
+    if age >= 18:
+        page.wait_for_url(f"{BASE_URL}/seller/onboarding")
+    else:
+        assert page.locator("#creatorStepDone").is_hidden()
 
 
 def test_signup_direct_intent_urls(browser):
@@ -308,12 +339,14 @@ def test_back_from_google_restores_stored_redirect(browser):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     stub_destinations(page)
     signed_in = {"v": False}
+    seen = []
     page.route("**/api/me", lambda r: r.fulfill(
         status=200 if signed_in["v"] else 401, content_type="application/json",
         body=json.dumps(me_mock("client") if signed_in["v"] else {"error": "unauthenticated"})))
 
     def google(route):
-        assert "intent=client" in route.request.url
+        # signing in records no intent; the server then returns to /signup?intent=client (nextForIntent(null))
+        seen.append(route.request.url)
         signed_in["v"] = True
         route.fulfill(status=302, headers={"Location": f"{BASE_URL}/signup?intent=client"})
 
@@ -323,6 +356,7 @@ def test_back_from_google_restores_stored_redirect(browser):
     page.locator("#googleLoginBtn").click()
     page.wait_for_url("**/c/maya-films")
     assert page.evaluate("sessionStorage.getItem('kinlo_redirect')") is None
+    assert seen and "intent=" not in seen[0]
 
 
 def test_back_from_google_creator_with_status_goes_to_status_home(browser):
@@ -349,6 +383,19 @@ def test_login_shows_google_error(browser):
     assert "Google sign-in didn't work" in page.locator("#msgLoginStart").inner_text()
     assert "error=" not in page.url
     assert "redirect=%2Fsaved" in page.url
+
+
+@pytest.mark.parametrize("code,text", [
+    ("rate_limited", "Too many sign-in attempts from your network"),
+    ("sign_in_unavailable", "Google sign-in isn't available right now"),
+    ("constructor", "Something went wrong signing you in"),
+])
+def test_login_shows_google_route_errors(browser, code, text):
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.goto(f"{BASE_URL}/login?error={code}")
+    assert text in page.locator("#msgLoginStart").inner_text()
+    assert "error=" not in page.url
+    page.close()
 
 
 def test_dob_only_offers_real_days(browser):
@@ -443,6 +490,8 @@ def test_login_google_button_keeps_creator_intent(browser):
     page.evaluate("localStorage.setItem('kinlo_intent', 'creator')")
     page.goto(f"{BASE_URL}/login")
     assert page.locator("#googleLoginBtn").get_attribute("href") == "/api/auth/google?intent=creator"
+    page.goto(f"{BASE_URL}/login?intent=client")
+    assert page.locator("#googleLoginBtn").get_attribute("href") == "/api/auth/google?intent=client"
 
 
 @pytest.mark.parametrize("variant,text", [

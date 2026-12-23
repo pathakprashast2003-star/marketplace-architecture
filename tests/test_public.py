@@ -380,6 +380,20 @@ def test_inquiry_signed_in_consented_sends_no_consent_fields(make):
     assert body["event_date"] is None and body["people"] is None and body["date_flexible"] is False
 
 
+def test_inquiry_from_a_creator_works_and_opens_the_creator_inbox(make):
+    """Creators may contact other creators; the conversation lives in /seller/messages (Sent)."""
+    p = make(cookie="creator-trialing")
+    page = p.goto("/c/maya-films")
+    page.locator(".cpx-card [data-request]").click()
+    page.fill("#inqMessage", "Hi, I shoot stills and would like to team up on a June wedding.")
+    with page.expect_request(lambda r: r.url.endswith("/api/inquiries") and r.method == "POST"):
+        page.locator("#inquirySubmitBtn").click()
+    sent = page.locator("[data-kp-sent]")
+    expect(sent).to_contain_text("Sent")
+    assert sent.locator("a").get_attribute("href") == "/seller/messages?i=77777777-7777-4777-8777-777777777777"
+    assert p.errors == []
+
+
 @pytest.mark.parametrize("code,expected,link", [
     ("adult_confirmation_required", "18 or older", None),
     ("age_gate_required", "date of birth", "/seeker/dashboard"),
@@ -687,3 +701,46 @@ def test_inquiry_modal_fits_on_phone_and_desktop(make, width):
     page.locator("#inquirySubmitBtn").scroll_into_view_if_needed()
     expect(page.locator("#inquirySubmitBtn")).to_be_in_viewport()
     assert p.errors == []
+
+
+# ------------------------------------------------------------------ founding counters use the API's total
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_founding_counters_show_the_api_total_not_100(make, width):
+    p = make(width=width)
+    p.variant("**/api/founding", "limit_50")
+    page = p.goto("/")
+    expect(page.locator("#jnCount")).to_have_text("20 of 50 founding spots open")
+    expect(page.locator("#founding [data-founding-left]")).to_have_text("20 of 50 open")
+    page = p.goto("/pricing")
+    expect(page.locator("[data-founding-left]").first).to_have_text("20 of 50 open")
+    page = p.goto("/signup?intent=creator")
+    expect(page.locator("#creatorFoundingCount")).to_have_text("20 of 50 founding spots open (90 days free)")
+    assert page.locator("#creatorFoundingTrack i").evaluate("i => i.style.width") == "60%"
+    assert p.errors == [], p.errors
+
+
+def test_signup_founding_counter_stays_hidden_on_error(make):
+    p = make()
+    p.variant("**/api/founding", "error")
+    page = p.goto("/signup?intent=creator")
+    expect(page.locator("#creatorFoundingCount")).to_be_hidden()
+    expect(page.locator("#creatorFoundingTrack")).to_be_hidden()
+    assert "100" not in page.locator("#creatorFoundingCount").inner_text()
+
+
+def test_public_page_actions_work_without_inline_handlers(make):
+    p = make()
+    page = p.goto("/")
+    page.locator('#founding [data-action="flip-founding"][data-flip="back"]').click()
+    expect(page.locator("#foundingBanner")).to_have_class(re.compile(r"is-flipped"))
+    page.locator('#founding [data-action="flip-founding"][data-flip="front"]').click()
+    expect(page.locator("#foundingBanner")).not_to_have_class(re.compile(r"is-flipped"))
+    page.locator('[data-action="join-creator"]').click()
+    expect(page.locator('.jn-tab[data-side=be]')).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("document.querySelector('link[data-media-swap]').media") == "all"
+    page = p.goto("/pricing")
+    with page.expect_request(lambda r: r.url in (BASE_URL + "/", BASE_URL + "/#join") and r.resource_type == "document"):
+        page.locator('#founding [data-action="go"]').click()
+    page.wait_for_url(re.compile(re.escape(BASE_URL) + r"/(#join)?$"))
+    assert p.errors == [], p.errors

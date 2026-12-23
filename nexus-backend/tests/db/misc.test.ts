@@ -88,7 +88,7 @@ describe.skipIf(!hasPg)('waitlist, applications, profile edits, outbox, ranking,
     await patch({ about: 'I now sell something completely different. '.repeat(3) })
     expect((await db.root.query('select needs_review from public.creators where id = $1', [live.creatorId])).rows[0].needs_review).toBe(true)
     await db.svc.query('select public.clear_needs_review($1, $2)', [admin, live.creatorId])
-    await fails(patch({ avatar_path: `${other.creatorId}/face.png` }), 'invalid:avatar_path')
+    await fails(patch({ avatar_path: `${other.creatorId}/face.png` }), 'image_not_approved')
     await fails(patch({ website_url: 'javascript:alert(1)' }), /check constraint/)
     await fails(patch({ instagram_url: 'https://instagram.com.evil.io/x' }), /check constraint/)
     await fails(patch({ display_name: 'x'.repeat(200) }), /check constraint/)

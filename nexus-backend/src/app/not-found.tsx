@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Every unknown URL gets the front end's not-found.html (copied into public/ by scripts/sync-frontend.mjs),
-// rendered here so the answer keeps its 404 status. Read once, at build time (this page is static).
-export const dynamic = 'force-static'
+// rendered here so the answer keeps its 404 status. The file is read once per server instance; the page is
+// rendered per request so Next can put the Content-Security-Policy nonce (src/middleware.ts) on its scripts.
+// next.config.mjs (outputFileTracingIncludes) ships public/not-found.html with the server code.
+export const dynamic = 'force-dynamic'
 
 type Parts = { title: string; styles: string[]; links: string[]; body: string }
 

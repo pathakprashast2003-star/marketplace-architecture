@@ -48,7 +48,8 @@
     if (s === 'rejected') items.push(['Reapply', '/seller/reapply']);
     if (has(['approved', 'hidden:payment', 'canceled'])) items.push(['Activate', '/seller/activate']);
     if (has(['trialing', 'active', 'past_due', 'hidden:admin'])) items.push(['Dashboard', '/seller/dashboard']);
-    if (has(['trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Messages', '/seller/messages']);
+    // Every creator may have contacted other creators (the Sent tab), so Messages is always there.
+    items.push(['Messages', '/seller/messages']);
     if (has(['trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Reviews', '/seller/reviews']);
     if (s !== 'rejected') items.push(['Storefront', '/seller/storefront-editor']);
     if (has(['approved', 'trialing', 'active', 'past_due', 'hidden:admin', 'hidden:payment', 'canceled'])) items.push(['Billing', '/seller/billing']);
@@ -243,16 +244,19 @@
     return parts.join(' \u00b7 ');
   }
 
-  function inboxRow(it) {
+  // opts.sent: a row from GET /api/inquiries?as=client (this creator contacted another creator).
+  function inboxRow(it, opts) {
+    var sent = !!(opts && opts.sent);
     var li = document.createElement('li');
     li.setAttribute('data-id', it.id);
+    if (sent) li.setAttribute('data-sent', '');
     var a = document.createElement('a');
     a.href = '/seller/messages/' + encodeURIComponent(it.id);
     var who = document.createElement('span');
     who.className = 'who';
     var name = document.createElement('span');
     name.className = 'name';
-    name.textContent = (it.other && it.other.name) || 'Someone';
+    name.textContent = (sent ? 'To ' : '') + ((it.other && it.other.name) || (sent ? 'a creator' : 'Someone'));
     who.appendChild(name);
     who.appendChild(inquiryPill(it.status));
     if (waiting(it)) {

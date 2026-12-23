@@ -3,7 +3,8 @@
   /unsubscribe?t=<token>. Emails link to /api/unsubscribe?t=... (src/lib/email.ts), which shows its own confirm page.
   This page is the same flow in the site's look, for anyone who lands on /unsubscribe: it reads ?t=, asks for a click
   (so mail scanners that pre-open links do not unsubscribe people), then POSTs to /api/unsubscribe?t=<token> exactly
-  as the backend expects (token in the query string, no body) and shows the server's real answer.
+  as the backend expects (token in the query string, no body, Accept: application/json, so the answer is JSON
+  {ok:true} rather than the HTML page mail apps get) and shows the server's real answer.
 -->
 <html lang="en">
 
