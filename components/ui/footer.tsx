@@ -58,7 +58,7 @@ export const Footer = React.forwardRef<HTMLDivElement, FooterProps>(
             {/* Brand Identity + Channel Icon Strip */}
             <div className="flex w-full flex-col gap-5 lg:max-w-sm">
               <a
-                href="#"
+                href="/"
                 className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#09090B] no-underline w-fit"
               >
                 {brand.logo}

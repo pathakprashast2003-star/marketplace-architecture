@@ -1,7 +1,8 @@
+import os
 import pytest
 from playwright.sync_api import sync_playwright
 
-BASE_URL = "http://localhost:3000"
+BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
 
 def test_login_page_renders_and_functions():
@@ -18,7 +19,7 @@ def test_login_page_renders_and_functions():
         # Brand header
         brand = page.locator(".nx-auth-brand")
         assert brand.is_visible()
-        assert "nexus." in brand.inner_text().lower()
+        assert "kinlo." in brand.inner_text().lower()
 
         # Sign up link
         signup_link = page.locator(".nx-auth-nav a:has-text('Sign up')")
@@ -92,7 +93,9 @@ def test_signup_landing_page_structure_and_two_choices():
         # Link to login page
         assert page.locator("#topNavLoginLink").is_visible()
 
-        critical_errors = [e for e in console_errors if "favicon" not in e.lower() and "turnstile" not in e.lower()]
+        # The page asks /api/me whether someone is signed in; signed out, the server answers 401 (expected).
+        critical_errors = [e for e in console_errors if "favicon" not in e.lower() and "turnstile" not in e.lower()
+                           and "status of 401" not in e]
         assert len(critical_errors) == 0, f"Unexpected console errors: {critical_errors}"
 
         browser.close()
@@ -196,7 +199,7 @@ def test_signup_creator_flow_to_page10():
         # Step 4: Completion -> Page 10
         step_done = page.locator("#creatorStepDone")
         step_done.wait_for(state="visible")
-        assert "You're in! Welcome to Nexus" in step_done.inner_text()
+        assert "You're in! Welcome to Kinlo" in step_done.inner_text()
 
         onboarding_link = page.locator("#creatorOnboardingLink")
         assert onboarding_link.is_visible()

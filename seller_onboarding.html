@@ -1447,7 +1447,7 @@
 
   <header class="ob-nav">
     <a class="ob-brand" href="/" aria-label="Kinlo Homepage">
-      <span class="ob-brand-dot" aria-hidden="true"></span><span>nexus.</span>
+      <span class="ob-brand-dot" aria-hidden="true"></span><span>kinlo.</span>
     </a>
     <div class="ob-nav-right">
       <span class="ob-save-pill" id="obSavePill" aria-live="polite">Draft saved</span>
@@ -1506,7 +1506,7 @@
         </nav>
 
         <div class="ob-rail-help">
-          Having troubles? <a href="mailto:support@nexus.com">Contact us</a>
+          Having troubles? <a href="mailto:support@usekinlo.com">Contact us</a>
         </div>
       </aside>
 
@@ -1825,7 +1825,7 @@
       </div>
       <div class="ob-pv-body">
         <h3 class="ob-pv-name" id="pvName">Marcus Vance</h3>
-        <div class="ob-pv-slug" id="pvSlug">nexus.com/c/marcus-vance</div>
+        <div class="ob-pv-slug" id="pvSlug">usekinlo.com/c/marcus-vance</div>
         <p class="ob-pv-headline" id="pvHeadline">Your headline appears here.</p>
         <div class="ob-pv-meta">
           <span class="ob-pv-pill" id="pvCity">Your City</span>
@@ -2198,7 +2198,7 @@
         var slug = slugify($('obSlug').value || name) || 'your-name';
         $('pvCategory').textContent = CATEGORY_LABELS[$('obCategory').value] || 'Creative';
         $('pvName').textContent = name;
-        $('pvSlug').textContent = 'nexus.com/c/' + slug;
+        $('pvSlug').textContent = 'usekinlo.com/c/' + slug;
         $('pvHeadline').textContent = $('obHeadline').value.trim() || 'Your headline appears here.';
         $('pvCity').textContent = $('obCity').value.trim() || 'Your City';
         var prices = packages.filter(function (p) { return parseFloat(p.price) > 0; }).map(function (p) { return parseFloat(p.price); });
@@ -2374,7 +2374,7 @@
   </script>
 
   <div id="nexus-footer-root"></div>
-  <script src="/assets/react-footer/nexus-footer-section.js?v=copy1" defer></script>
+  <script src="/assets/react-footer/nexus-footer-section.js?v=kinlo1" defer></script>
 </body>
 
 </html>

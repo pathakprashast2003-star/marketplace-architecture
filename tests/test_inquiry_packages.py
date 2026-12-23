@@ -1,10 +1,13 @@
+import os
 from playwright.sync_api import sync_playwright
+
+BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
 def test_packages_and_inquiry_flow():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto("http://localhost:3000/c/marcus-vance")
+        page.goto(f"{BASE_URL}/c/marcus-vance")
         
         # Verify services rate matrix rows
         services = page.locator(".cpx-svc-row")

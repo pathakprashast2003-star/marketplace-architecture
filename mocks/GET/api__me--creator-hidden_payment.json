@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "body": {
+    "email_verified": true,
+    "terms": {
+      "current_version": "2026-12-23",
+      "accepted": true
+    },
+    "adult_confirmed": true,
+    "profile": {
+      "display_name": "Maya Lin",
+      "age_gate": "passed",
+      "dob_required": false
+    },
+    "role": "creator",
+    "creator": {
+      "id": "7f3c2a10-5b1e-4c7d-9a8e-2d4f6b8c0e11",
+      "slug": "maya-lin",
+      "status": "hidden",
+      "hidden_reason": "payment",
+      "canceled_reason": null,
+      "display_name": "Maya Lin",
+      "founding_number": 12,
+      "approved_at": "2026-12-20T10:00:00.000Z",
+      "reject_reason": null,
+      "needs_review": false,
+      "referral_code": "MAYA7K2Q"
+    },
+    "billing": {
+      "trial_days": 90,
+      "trial_ends_at": null,
+      "approval_expires_at": null,
+      "stripe_status": "unpaid",
+      "cancel_at_period_end": false,
+      "past_due_since": "2026-12-01T08:00:00.000Z"
+    }
+  }
+}

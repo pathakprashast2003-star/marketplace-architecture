@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "body": {
+    "email_verified": true,
+    "terms": {
+      "current_version": "2026-12-23",
+      "accepted": false
+    },
+    "adult_confirmed": true,
+    "profile": {
+      "display_name": "Priya Shah",
+      "age_gate": "passed",
+      "dob_required": false
+    },
+    "role": "client",
+    "creator": null,
+    "billing": null
+  }
+}

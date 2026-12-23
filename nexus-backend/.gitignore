@@ -4,3 +4,15 @@ node_modules
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
+
+# Front-end copy made by scripts/sync-frontend.mjs (prebuild/predev). The source of truth is the repo root.
+/public/*.html
+/public/robots.txt
+/public/favicon.*
+/public/js/
+/public/css/
+/public/assets/
+/public/seller/
+/public/seeker/
+/public/admin/
+/public/.synced-files.json

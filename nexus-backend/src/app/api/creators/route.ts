@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { rpc } from '@/lib/db'
 import { json, route } from '@/lib/http'
+import { withCardSrc } from '@/lib/images'
 import { searchQuery } from '@/lib/schemas'
 
 const PAGE = 24
@@ -21,7 +22,7 @@ export const GET = route(async (req: NextRequest) => {
   })
   const total = Number(rows?.[0]?.total ?? 0)
   return json(
-    { results: (rows ?? []).map(({ total: _t, ...r }) => r), total, page: q.page, page_size: PAGE },
+    { results: (rows ?? []).map(({ total: _t, ...r }) => withCardSrc(r)), total, page: q.page, page_size: PAGE },
     200,
     { 'cache-control': 'public, s-maxage=60, stale-while-revalidate=300' },
   )

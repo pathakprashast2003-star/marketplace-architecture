@@ -1,4 +1,7 @@
+import os
 from playwright.sync_api import sync_playwright
+
+BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
 def test_explore_to_creator_navigation_and_404():
     with sync_playwright() as p:
@@ -6,7 +9,7 @@ def test_explore_to_creator_navigation_and_404():
         
         # 1. Desktop Explore -> Profile Navigation
         page = browser.new_page(viewport={"width": 1280, "height": 800})
-        page.goto("http://localhost:3000/explore")
+        page.goto(f"{BASE_URL}/explore")
         first_card = page.locator(".dir-card").first
         first_name = first_card.locator(".ws-name").inner_text().strip()
         first_card.locator(".ws-stage").click()
@@ -14,7 +17,7 @@ def test_explore_to_creator_navigation_and_404():
         assert page.locator(".cpx-title").inner_text().strip() == first_name
         
         # 2. Check 404 view on unknown slug
-        page.goto("http://localhost:3000/c/unknown-creator-xyz")
+        page.goto(f"{BASE_URL}/c/unknown-creator-xyz")
         assert "couldn't find that creator" in page.locator(".cpx-title").inner_text().lower()
         browse_all_btn = page.locator(".cpx-missing a")
         assert browse_all_btn.is_visible()
@@ -23,13 +26,13 @@ def test_explore_to_creator_navigation_and_404():
         
         # 3. Mobile Viewport Layout Verification
         mobile_page = browser.new_page(viewport={"width": 375, "height": 812})
-        mobile_page.goto("http://localhost:3000/c/marcus-vance")
+        mobile_page.goto(f"{BASE_URL}/c/marcus-vance")
         assert mobile_page.locator(".cpx-title").is_visible()
         assert mobile_page.locator(".cpx-dock").is_visible()
         
         # 4. Multi-creator profile checks (Lookdev, VP, Drone)
         for slug in ["elena-rostova", "kai-tanaka", "maya-lin"]:
-            page.goto(f"http://localhost:3000/c/{slug}")
+            page.goto(f"{BASE_URL}/c/{slug}")
             assert page.locator(".cpx-title").is_visible()
             assert page.locator(".cpx-facts-grid").is_visible()
             assert page.locator(".cpx-thumb").count() >= 4

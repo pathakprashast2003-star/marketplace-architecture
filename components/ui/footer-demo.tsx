@@ -9,90 +9,46 @@ import {
   type SocialLink,
 } from "@/components/ui/footer";
 
-declare global {
-  interface Window {
-    openInquiryModal?: (creatorName: string, craft: string) => void;
-    openFoundingModal?: () => void;
-    openCriteriaModal?: () => void;
-  }
-}
-
 export interface KinloFooterProps {
   className?: string;
 }
 
 export function KinloFooter({ className }: KinloFooterProps) {
-  const triggerInquiry = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.openInquiryModal === "function"
-    ) {
-      e.preventDefault();
-      window.openInquiryModal("", "");
-    }
-  };
-
-  const triggerFounding = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.openFoundingModal === "function"
-    ) {
-      e.preventDefault();
-      window.openFoundingModal();
-    }
-  };
-
-  const triggerCriteria = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.openCriteriaModal === "function"
-    ) {
-      e.preventDefault();
-      window.openCriteriaModal();
-    }
-  };
-
-  const openLogin = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const tab = document.querySelector<HTMLButtonElement>(".jn-tab[data-side=login]");
-    if (tab) {
-      e.preventDefault();
-      tab.click();
-      document.getElementById("join")?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
   // No social accounts yet; add them here when they exist.
   const socialLinks: SocialLink[] = [];
 
+  // Absolute links: the footer is shown on every page, not only the home page.
   const columns: FooterColumn[] = [
     {
       title: "Clients",
       links: [
-        { name: "Browse creators", href: "#showcase" },
-        { name: "How it works", href: "#how" },
-        { name: "Fee comparison", href: "#fees" },
-        { name: "Post a request", href: "#join", onClick: triggerInquiry },
+        { name: "Browse creators", href: "/explore" },
+        { name: "How it works", href: "/#how" },
+        { name: "Pricing", href: "/pricing" },
+        { name: "Post a request", href: "/#join" },
       ],
     },
     {
       title: "Creators",
       links: [
-        { name: "Claim a founding spot", href: "#founding", onClick: triggerFounding },
-        { name: "What we look for", href: "#founding" },
-        { name: "Pricing", href: "#fees" },
-        { name: "Log in", href: "#join", onClick: openLogin },
+        { name: "Claim a founding spot", href: "/signup?intent=creator" },
+        { name: "What we look for", href: "/#founding" },
+        { name: "Pricing", href: "/pricing" },
+        { name: "Log in", href: "/login" },
       ],
     },
   ];
 
-  // Add Terms and Privacy here once those pages exist.
-  const legalLinks: FooterLegalLink[] = [];
+  const legalLinks: FooterLegalLink[] = [
+    { name: "Terms", href: "/terms" },
+    { name: "Privacy", href: "/privacy" },
+  ];
 
   return (
     <Footer
       className={className}
       brand={{
-        name: "nexus.",
+        name: "kinlo.",
         logo: (
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#09090B] text-[#FFFFFF]">
             <Aperture className="h-[18px] w-[18px] stroke-[2] stroke-[#FFFFFF]" />

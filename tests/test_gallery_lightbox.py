@@ -1,10 +1,13 @@
+import os
 from playwright.sync_api import sync_playwright
+
+BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
 def test_gear_rack_and_lightbox():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto("http://localhost:3000/c/marcus-vance")
+        page.goto(f"{BASE_URL}/c/marcus-vance")
         
         # Verify gear hardware manifest
         gear_cells = page.locator(".cpx-kit-cell")

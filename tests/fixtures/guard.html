@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Test fixture for js/kinlo-app.js (served by dev_server.py only; never synced to production). -->
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <title>Guard fixture · Kinlo</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="app-body">
+  <div class="app-loading" role="status">Loading…</div>
+  <header class="app-topbar"><a class="app-brand" href="/">kinlo.</a><div id="navUser"></div></header>
+  <main class="app-main"><h1 id="secret">Creator-only content</h1></main>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script>
+    window.__guardResult = 'waiting';
+    KinloApp.guard({ role: 'creator', statuses: ['trialing', 'active', 'past_due', 'hidden'] }).then(function (me) {
+      window.__guardResult = me ? 'allowed' : 'blocked';
+      if (me) KinloApp.navUser('#navUser');
+    });
+  </script>
+</body>
+</html>

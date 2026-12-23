@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-guard="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Kinlo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%233B54EE'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<!--
+  Router for /app, /dashboard, /application-status and /inbox (routes.json).
+  Reads /api/me and sends the person to the right home (plan decision 4). Shows only "Loading…".
+    /inbox?i=<id>  (or /app?to=inbox&i=<id>) -> /seller/messages?i=<id> or /seeker/messages?i=<id>
+    signed out     -> /login?redirect=<this address>
+-->
+<body class="app-body">
+  <div class="app-loading" role="status" aria-live="polite"><span class="app-spinner" aria-hidden="true"></span>Loading…</div>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/kinlo-app.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var params = new URLSearchParams(location.search);
+      var path = location.pathname.replace(/\/+$/, '');
+      var to = params.get('to') || (path === '/inbox' ? 'inbox' : '');
+
+      KinloApp.me().then(function (me) {
+        if (!me) {
+          location.replace('/login?redirect=' + encodeURIComponent(location.pathname + location.search));
+          return;
+        }
+        var dest = to === 'inbox' ? KinloApp.inboxFor(me) : KinloApp.homeFor(me);
+        var thread = params.get('i');
+        if (to === 'inbox' && thread && dest.indexOf('/messages') !== -1) dest += '?i=' + encodeURIComponent(thread);
+        location.replace(dest);
+      }).catch(function (err) {
+        document.documentElement.setAttribute('data-guard', 'error');
+        var box = document.createElement('div');
+        box.className = 'app-fatal';
+        box.setAttribute('role', 'alert');
+        box.innerHTML = '<p class="app-fatal-title">We couldn\u2019t open your account.</p><p class="app-fatal-msg"></p>' +
+          '<button type="button" class="app-btn app-btn-primary">Try again</button>';
+        box.querySelector('.app-fatal-msg').textContent = KinloApp.message(err);
+        box.querySelector('button').addEventListener('click', function () { location.reload(); });
+        document.body.appendChild(box);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "_comment": "Single list of clean URLs -> pages. Read by dev_server.py and nexus-backend/next.config.mjs. Rules are tried in order; the first rule whose destination file exists wins. ':name' matches one path segment. Query strings are always kept (a destination query is merged in). Anything that is not a file and matches no rule gets notFound with HTTP 404.",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+
+    { "source": "/app", "destination": "/app.html" },
+    { "source": "/dashboard", "destination": "/app.html" },
+    { "source": "/application-status", "destination": "/app.html" },
+    { "source": "/inbox", "destination": "/app.html?to=inbox" },
+
+    { "source": "/apply", "destination": "/seller_onboarding.html" },
+    { "source": "/onboarding", "destination": "/seller_onboarding.html" },
+    { "source": "/seller/onboarding", "destination": "/seller_onboarding.html" },
+
+    { "source": "/billing", "destination": "/seller/billing.html" },
+    { "source": "/saved", "destination": "/seeker/saved.html" },
+    { "source": "/admin", "destination": "/admin/queue.html" },
+
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/explore", "destination": "/explore.html" },
+    { "source": "/pricing", "destination": "/pricing.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/signup", "destination": "/signup.html" },
+    { "source": "/unsubscribe", "destination": "/unsubscribe.html" },
+
+    { "source": "/c", "destination": "/explore.html" },
+    { "source": "/c/:slug", "destination": "/creator.html" },
+
+    { "source": "/seller/messages/:id", "destination": "/seller/thread.html" },
+    { "source": "/seeker/messages/:id", "destination": "/seeker/thread.html" },
+
+    { "source": "/seller/:page", "destination": "/seller/:page.html" },
+    { "source": "/seeker/:page", "destination": "/seeker/:page.html" },
+    { "source": "/admin/:page", "destination": "/admin/:page.html" }
+  ],
+  "notFound": "/not-found.html"
+}

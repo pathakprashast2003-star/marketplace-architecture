@@ -176,3 +176,38 @@ export const searchQuery = z.object({
   tag: text(40, 2).optional(),
   page: z.coerce.number().int().min(1).max(200).default(1),
 })
+
+// ── Reads (query strings) ─────────────────────────────────────────────────────
+// An empty query value (?status=) means "not given".
+const blank = (v: unknown) => (v === '' ? undefined : v)
+const page = z.preprocess(blank, z.coerce.number().int().min(1).max(500).default(1))
+const CREATOR_STATUSES = ['applied', 'approved', 'trialing', 'active', 'past_due', 'hidden', 'canceled', 'rejected'] as const
+
+export const inquiryListQuery = z.object({
+  as: z.preprocess(blank, z.enum(['creator', 'client']).optional()),
+  status: z.preprocess(blank, z.enum(['new', 'replied', 'closed', 'blocked']).optional()),
+  page,
+})
+export const threadQuery = z.object({
+  before: z.preprocess(blank, z.uuid().optional()),
+  limit: z.preprocess(blank, z.coerce.number().int().min(1).max(50).default(50)),
+})
+export const pageQuery = z.object({ page })
+export const adminCreatorsQuery = z.object({
+  q: z.preprocess(blank, z.string().trim().max(254).optional()),
+  status: z.preprocess(blank, z.enum(CREATOR_STATUSES).optional()),
+  page,
+})
+
+// ── Image upload (same limits as the storage bucket in 0004_storage.sql) ─────
+export const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const
+export const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+export const uploadUrlRequest = z
+  .object({
+    content_type: z.enum(Object.keys(IMAGE_TYPES) as [keyof typeof IMAGE_TYPES, ...(keyof typeof IMAGE_TYPES)[]]),
+    size: z.number().int().min(1).max(MAX_IMAGE_BYTES),
+  })
+  .strict()
+
+// ── Admin second factor (authenticator app) ───────────────────────────────────
+export const mfaVerify = z.object({ factor_id: z.uuid(), code: z.string().regex(/^\d{6}$/) }).strict()

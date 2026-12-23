@@ -41,21 +41,28 @@ plan, tests first, adversarial review, fix, gate.
 | `GET /api/me` | signed in | Dashboard data |
 | `POST /api/apply` | verified adult | Creator application |
 | `PATCH /api/creator`, `/api/creator/services`, `/media`, `/claims` | creator | Edit own profile |
+| `GET /api/creator` | creator | Own full profile for the edit page (services, media with 5-minute image links, claims, contact) |
+| `POST /api/creator/media/upload-url` | creator | One-time upload link for a JPEG/PNG/WebP (≤ 8 MB) in the creator's own folder |
 | `GET /api/creators`, `/api/creators/[slug]` | anyone | Search (`q`, `category`, `city`, `tag`, price) and public profile |
 | `GET /api/creators/[slug]/contact` | verified adult | Creator contact details |
+| `GET /api/img/<creator_id>/<file>` | anyone | Public image: 302 to a 30-minute signed link if it is the avatar/cover or an approved image of a live creator, else 404. Cards and profiles give it ready-made as `avatar_src`/`cover_src`/`src` |
 | `POST /api/saves`, `/api/reports`, `/api/reviews` | signed in | Save, report, review |
+| `GET /api/saves` | signed in | My saved creators as search cards (24 a page) |
 | `POST /api/inquiries`, `/[id]/messages`, `/[id]/block` | verified adult | Inquiry pipeline |
+| `GET /api/inquiries`, `/api/inquiries/[id]` | signed in | Inbox (`as`, `status`, `page`) and one thread (`before`, `limit`); others' threads answer 404 |
+| `GET /api/auth/mfa`, `POST /api/auth/mfa/enroll`, `/verify` | signed in | Authenticator app: status, add (QR + secret), check a 6-digit code (session becomes aal2) |
 | `POST /api/billing/checkout`, `/portal` | creator | Stripe Checkout and Customer Portal |
 | `POST /api/stripe/webhook` | Stripe | Signature-checked, idempotent |
 | `GET /api/cron/[outbox|grace|reconcile|nightly|weekly]` | scheduler | Needs `CRON_SECRET` |
 | `/api/admin/*` | admin + MFA | Review queue, hide/unhide, moderation |
+| `GET /api/admin/applications/[id]`, `/api/admin/creators`, `/api/admin/analytics` | admin + MFA | Applicant detail, all-creators table (`q`, `status`, `page`), dashboard numbers |
 | `POST /api/admin/users` | admin + MFA | Reset a mistaken birth date (blocked or under 18), with a logged reason |
 | `DELETE /api/account` | signed in | Delete everything |
 | `GET/POST /api/unsubscribe` | link in email | Stop update emails |
 
 ## Setup (once the accounts exist)
 
-1. **Supabase**: create a project. Run the four files in `supabase/migrations/` in order
+1. **Supabase**: create a project. Run every file in `supabase/migrations/` in order, `0001` to `0007`
    (SQL editor or `supabase db push`). Turn on point-in-time recovery / daily backups.
 2. **Supabase Auth**:
    - Enable Email (set the email template to show the 6-digit `{{ .Token }}`) and Google.

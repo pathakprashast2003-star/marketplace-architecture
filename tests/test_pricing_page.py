@@ -1,4 +1,7 @@
+import os
 from playwright.sync_api import sync_playwright
+
+BASE_URL = os.environ.get("KINLO_BASE_URL", "http://localhost:3000")
 
 def test_pricing_page_render_and_calculator():
     with sync_playwright() as p:
@@ -10,7 +13,7 @@ def test_pricing_page_render_and_calculator():
         page.on("pageerror", lambda err: errors.append(str(err)))
         
         # 1. Load Pricing Page
-        page.goto("http://localhost:3000/pricing", wait_until="networkidle")
+        page.goto(f"{BASE_URL}/pricing", wait_until="networkidle")
         assert "Pricing" in page.title()
         assert page.locator(".ct-title").is_visible()
         assert "One platform. Different economics." in page.locator(".ct-title").inner_text()
@@ -29,12 +32,12 @@ def test_pricing_page_render_and_calculator():
         assert saved_new == "+$3,750"
         assert "$15,000" in page.locator("[data-calc-budget]").first.inner_text()
         
-        # 4. Check 3 Comparison Cards (Freelance, Nexus Hero, Agency)
+        # 4. Check 3 Comparison Cards (Freelance, Kinlo Hero, Agency)
         cards = page.locator(".ct-card")
         assert cards.count() == 3
         hero_card = page.locator(".ct-card.is-hero")
         assert hero_card.is_visible()
-        assert "Nexus" in hero_card.inner_text()
+        assert "Kinlo" in hero_card.inner_text()
         assert "0% Commission" in hero_card.inner_text()
         assert hero_card.locator(".ct-hero-top-badge").is_visible()
         assert "Claim a founding spot" in hero_card.locator(".is-hero-cta").inner_text()
@@ -101,7 +104,7 @@ def test_pricing_page_mobile_layout():
         page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
         page.on("pageerror", lambda err: errors.append(str(err)))
         
-        page.goto("http://localhost:3000/pricing", wait_until="networkidle")
+        page.goto(f"{BASE_URL}/pricing", wait_until="networkidle")
         
         # 1. Verify no horizontal overflow
         scroll_width = page.evaluate("() => document.documentElement.scrollWidth")
